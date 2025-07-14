@@ -1,0 +1,19 @@
+﻿@page
+@model WebLibrary.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "登录";
+}
+<h2 class="mb-3">用户登录</h2>
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">用户名</label>
+        <input asp-for="UserName" class="form-control" required />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">密码</label>
+        <input asp-for="Password" type="password" class="form-control" required />
+    </div>
+    <button type="submit" class="btn btn-primary me-2">登录</button>
+    <a class="btn btn-link" href="/Account/ForgotPassword">忘记密码？</a>
+</form>
+<p class="text-danger mt-2">@Model.ErrorMessage</p>

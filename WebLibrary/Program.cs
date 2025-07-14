@@ -1,7 +1,18 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+
+//ÐÂÔö
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Welcome";
+    });
+
 
 var app = builder.Build();
 
@@ -13,6 +24,11 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+
+app.UseAuthentication();
+
+app.UseMiddleware<WebLibrary.Middleware.AuthRedirectMiddleware>();
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
@@ -21,5 +37,7 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapRazorPages();
+
+app.MapGet("/", () => Results.Redirect("/Welcome"));
 
 app.Run();

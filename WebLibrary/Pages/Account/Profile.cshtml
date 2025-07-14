@@ -1,0 +1,32 @@
+﻿@page
+@model WebLibrary.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = "个人信息";
+}
+<h2 class="mb-4">个人信息</h2>
+
+<div class="card" style="max-width: 500px;">
+    <div class="card-body">
+        <div class="mb-3">
+            <label class="fw-bold">用户名：</label>
+            @Model.UserInfo.UserName
+        </div>
+        <div class="mb-3">
+            <label class="fw-bold">邮箱：</label>
+            @Model.UserInfo.Email
+        </div>
+        <div class="mb-3">
+            <label class="fw-bold">手机号：</label>
+            @Model.UserInfo.Phone
+        </div>
+        <div class="mb-3">
+            <label class="fw-bold">用户类型：</label>
+            @Model.UserInfo.UserType
+        </div>
+        <div class="mb-3">
+            <label class="fw-bold">账户状态：</label>
+            @Model.UserInfo.Status
+        </div>
+        <a class="btn btn-primary" asp-page="/Account/EditProfile">编辑信息</a>
+    </div>
+</div>
