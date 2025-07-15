@@ -19,9 +19,4 @@
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.9.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Pages\Admin\" />
-    <Folder Include="Pages\Review\" />
-  </ItemGroup>
-
 </Project>

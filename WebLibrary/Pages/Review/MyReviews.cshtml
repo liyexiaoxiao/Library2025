@@ -1,0 +1,22 @@
+﻿@page
+@model WebLibrary.Pages.Review.MyReviewsModel
+@{
+    ViewData["Title"] = "我的评论";
+}
+
+<h5 class="text-primary mb-3">我的评论</h5>
+
+<table class="table table-hover">
+    <thead><tr><th>图书</th><th>评分</th><th>内容</th><th>操作</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>深入理解计算机系统</td>
+            <td><span class="text-warning">★★★★★</span></td>
+            <td>经典教材，翻译到位！</td>
+            <td>
+                <button class="btn btn-sm btn-outline-primary">编辑</button>
+                <button class="btn btn-sm btn-outline-danger">删除</button>
+            </td>
+        </tr>
+    </tbody>
+</table>

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace WebLibrary.Pages.Book
+namespace WebLibrary.Pages.Books
 {
     public class IndexModel : PageModel
     {

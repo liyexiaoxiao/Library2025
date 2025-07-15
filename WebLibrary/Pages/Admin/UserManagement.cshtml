@@ -1,0 +1,21 @@
+﻿@page
+@model WebLibrary.Pages.Admin.UserManagementModel
+@{
+    ViewData["Title"] = "用户管理";
+}
+<h5 class="text-primary mb-3">用户列表</h5>
+<table class="table table-hover">
+    <thead><tr><th>ID</th><th>姓名</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>1001</td>
+            <td>Alice</td>
+            <td>学生</td>
+            <td><span class="badge bg-success">启用</span></td>
+            <td>
+                <button class="btn btn-sm btn-outline-primary">重置密码</button>
+                <button class="btn btn-sm btn-outline-warning">禁用</button>
+            </td>
+        </tr>
+    </tbody>
+</table>

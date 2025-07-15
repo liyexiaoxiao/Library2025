@@ -1,0 +1,22 @@
+﻿@page
+@model WebLibrary.Pages.Admin.DashboardModel
+@{
+    ViewData["Title"] = "管理员控制台";
+}
+<div class="d-flex justify-content-between mb-3">
+    <h4 class="text-primary">控制台</h4>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card text-center text-white bg-primary"><div class="card-body"><h5>1 035</h5><p>用户数</p></div></div></div>
+    <div class="col-md-3"><div class="card text-center text-white bg-info"><div class="card-body"><h5>1 245</h5><p>藏书量</p></div></div></div>
+    <div class="col-md-3"><div class="card text-center text-white bg-warning"><div class="card-body"><h5>187</h5><p>在借数</p></div></div></div>
+    <div class="col-md-3"><div class="card text-center text-white bg-danger"><div class="card-body"><h5>23</h5><p>逾期数</p></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6"><a asp-page="/Admin/UserManagement" class="btn btn-primary w-100 py-3">用户管理</a></div>
+    <div class="col-md-6"><a asp-page="/Admin/BookManagement" class="btn btn-primary w-100 py-3">图书管理</a></div>
+    <div class="col-md-6"><a asp-page="/Admin/FineRules" class="btn btn-primary w-100 py-3">罚款规则</a></div>
+    <div class="col-md-6"><a asp-page="/Admin/StatsReport" class="btn btn-primary w-100 py-3">数据报表</a></div>
+</div>

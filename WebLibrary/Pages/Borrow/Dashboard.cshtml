@@ -1,0 +1,20 @@
+﻿@page
+@model WebLibrary.Pages.Borrow.DashboardModel
+@{
+    ViewData["Title"] = "借阅服务";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><a asp-page="/Borrow/BorrowBook" class="btn btn-primary w-100 py-4">借书</a></div>
+    <div class="col-6 col-md-3"><a asp-page="/Borrow/ReturnBook" class="btn btn-primary w-100 py-4">还书</a></div>
+    <div class="col-6 col-md-3"><a asp-page="/Borrow/RenewBook" class="btn btn-primary w-100 py-4">续借</a></div>
+    <div class="col-6 col-md-3"><a asp-page="/Borrow/Reservation" class="btn btn-primary w-100 py-4">我的预约</a></div>
+</div>
+
+<h6 class="text-primary mb-2">当前在借（即将到期提醒）</h6>
+<table class="table table-hover">
+    <thead><tr><th>书名</th><th>应还日期</th><th>状态</th></tr></thead>
+    <tbody>
+        <tr><td>算法导论</td><td>2025-07-30</td><td><span class="badge bg-warning">3 天后到期</span></td></tr>
+    </tbody>
+</table>
