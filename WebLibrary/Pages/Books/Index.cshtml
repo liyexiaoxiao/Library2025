@@ -1,0 +1,46 @@
+﻿@page
+@model WebLibrary.Pages.Book.IndexModel
+@{
+	ViewData["Title"] = "图书管理";
+}
+
+<h1>图书管理</h1>
+
+<form method="post">
+    <div class="mb-3">
+        <label for="Title" class="form-label">书名</label>
+        <input type="text" class="form-control" id="Title" name="Title" required />
+    </div>
+    <div class="mb-3">
+        <label for="Author" class="form-label">作者</label>
+        <input type="text" class="form-control" id="Author" name="Author" required />
+    </div>
+    <button type="submit" class="btn btn-primary">添加图书</button>
+</form>
+
+<hr />
+
+<h2>图书列表</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>书名</th>
+            <th>作者</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var book in Model.Books)
+    {
+        <tr>
+            <td>@book.Title</td>
+            <td>@book.Author</td>
+            <td>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@book.Id" style="display:inline">
+                    <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table> 

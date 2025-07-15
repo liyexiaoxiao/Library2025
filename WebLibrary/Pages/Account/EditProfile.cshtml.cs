@@ -1,8 +1,8 @@
-Ôªøusing Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
-using WebLibrary.Utils;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Account
 {
@@ -41,7 +41,7 @@ namespace WebLibrary.Pages.Account
 
             if (!string.IsNullOrWhiteSpace(NewPassword) && NewPassword != ConfirmPassword)
             {
-                ModelState.AddModelError(string.Empty, "‰∏§Ê¨°Êñ∞ÂØÜÁ†Å‰∏ç‰∏ÄËá¥");
+                ModelState.AddModelError(string.Empty, "¡Ω¥Œ–¬√‹¬Î≤ª“ª÷¬");
                 return Page();
             }
 

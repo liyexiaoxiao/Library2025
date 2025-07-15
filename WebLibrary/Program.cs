@@ -1,43 +1,36 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// 1. 基础服务
 builder.Services.AddRazorPages();
 
-//����
+// 2. Cookie 认证
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Welcome";
-    });
-
+       .AddCookie(options =>
+       {
+           options.LoginPath = "/Welcome";   
+       });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
-
-app.UseAuthentication();
-
-app.UseMiddleware<WebLibrary.Middleware.AuthRedirectMiddleware>();
-
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
 
-app.UseAuthorization();
+app.UseAuthentication();   // 认证
+app.UseAuthorization();    // 授权
 
 app.MapRazorPages();
 
+// 4. 根路径 → 欢迎页
 app.MapGet("/", () => Results.Redirect("/Welcome"));
 
 app.Run();

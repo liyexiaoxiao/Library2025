@@ -3,28 +3,56 @@
 @{
     ViewData["Title"] = "注册";
 }
+
 <h2 class="mb-3">注册新用户</h2>
 <form method="post">
     <div class="mb-3">
-        <label class="form-label">用户名</label>
-        <input asp-for="UserName" class="form-control" required />
+        <label class="form-label">
+            用户名 <span class="text-danger">*</span>
+        </label>
+        <input asp-for="UserName" class="form-control" maxlength="20" required />
     </div>
+
     <div class="mb-3">
-        <label class="form-label">密码</label>
-        <input asp-for="Password" type="password" class="form-control" required />
+        <label class="form-label">
+            密码 <span class="text-danger">*</span>
+        </label>
+        <input asp-for="Password" type="password" class="form-control" minlength="6" required />
     </div>
+
     <div class="mb-3">
-        <label class="form-label">确认密码</label>
+        <label class="form-label">
+            确认密码 <span class="text-danger">*</span>
+        </label>
         <input asp-for="ConfirmPassword" type="password" class="form-control" required />
     </div>
+
     <div class="mb-3">
-        <label class="form-label">邮箱</label>
-        <input asp-for="Email" type="email" class="form-control" required />
+        <label class="form-label">
+            用户类型 <span class="text-danger">*</span>
+        </label>
+        <select asp-for="UserType" class="form-select">
+            <option value="学生" selected>学生</option>
+            <option value="图书馆管理员">图书馆管理员</option>
+            <option value="其他教职工">其他教职工</option>
+        </select>
     </div>
+
     <div class="mb-3">
-        <label class="form-label">手机号</label>
+        <label class="form-label">
+            邮箱 <small class="text-muted">(选填)</small>
+        </label>
+        <input asp-for="Email" type="email" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            手机号 <small class="text-muted">(选填)</small>
+        </label>
         <input asp-for="Phone" class="form-control" />
     </div>
+
     <button type="submit" class="btn btn-success">注册</button>
 </form>
+
 <p class="text-danger mt-2">@Model.ErrorMessage</p>

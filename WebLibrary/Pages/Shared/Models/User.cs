@@ -1,4 +1,4 @@
-﻿namespace WebLibrary.Models
+﻿namespace WebLibrary.Pages.Shared.Models
 {
     public class User
     {
