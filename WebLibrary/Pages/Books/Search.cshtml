@@ -12,7 +12,7 @@
         <form method="post">
             <div class="row">
                 <div class="col-md-10">
-                    <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="请输入书名、作者或关键词进行搜索..." />
+                    <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="请输入书名、作者或ISBN进行搜索..." />
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-primary w-100">
@@ -57,6 +57,9 @@
                                 <option value="历史">历史</option>
                                 <option value="教育">教育</option>
                                 <option value="艺术">艺术</option>
+                                <option value="计算机">计算机</option>
+                                <option value="医学">医学</option>
+                                <option value="经济">经济</option>
                             </select>
                         </div>
                     </div>
@@ -80,32 +83,87 @@
 @if (Model.SearchResults != null && Model.SearchResults.Any())
 {
     <div class="card">
-        <div class="card-header">
+        <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">搜索结果</h5>
+            <span class="badge bg-primary">共找到 @Model.SearchResults.Count 本图书</span>
         </div>
         <div class="card-body">
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>书名</th>
-                        <th>作者</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
                 @foreach (var book in Model.SearchResults)
                 {
-                    <tr>
-                        <td>@book.Title</td>
-                        <td>@book.Author</td>
-                        <td>
-                            <a href="#" class="btn btn-info btn-sm">查看详情</a>
-                            <a href="#" class="btn btn-warning btn-sm">预约</a>
-                        </td>
-                    </tr>
+                    <div class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">@book.Title</h5>
+                                <div class="card-text">
+                                    <div><strong>作者:</strong> @book.Author</div>
+                                    @if (!string.IsNullOrEmpty(book.ISBN))
+                                    {
+                                        <div><strong>ISBN:</strong> @book.ISBN</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(book.CategoryName))
+                                    {
+                                        <div><strong>分类:</strong> @book.CategoryName</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(book.Publisher))
+                                    {
+                                        <div><strong>出版社:</strong> @book.Publisher</div>
+                                    }
+                                    @if (book.PublicationDate.HasValue)
+                                    {
+                                        <div><strong>出版日期:</strong> @book.PublicationDate.Value.ToString("yyyy-MM-dd")</div>
+                                    }
+                                    @if (book.BookRating.HasValue)
+                                    {
+                                        <div><strong>评分:</strong> 
+                                            <span class="text-warning">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= book.BookRating.Value)
+                                                    {
+                                                        <i class="bi bi-star-fill"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star"></i>
+                                                    }
+                                                }
+                                                @book.BookRating.Value.ToString("F1")
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                                @if (book.AvailableCopies.HasValue && book.TotalCopies.HasValue)
+                                {
+                                    <div class="mb-2">
+                                        @if (book.AvailableCopies > 0)
+                                        {
+                                            <span class="badge bg-success">可借 @book.AvailableCopies/@book.TotalCopies</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">已借完 0/@book.TotalCopies</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="card-footer">
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <a href="/Books/BookDetail?id=@book.BookId" class="btn btn-outline-primary btn-sm">查看详情</a>
+                                    @if (book.AvailableCopies > 0)
+                                    {
+                                        <a href="/Borrow/BorrowBook?bookId=@book.BookId" class="btn btn-primary btn-sm">立即借阅</a>
+                                    }
+                                    else
+                                    {
+                                        <a href="/Borrow/Reservation?bookId=@book.BookId" class="btn btn-warning btn-sm">预约</a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 }
-                </tbody>
-            </table>
+            </div>
         </div>
     </div>
 }
@@ -114,4 +172,16 @@ else if (ViewContext.HttpContext.Request.Method == "POST")
     <div class="alert alert-info" role="alert">
         <i class="bi bi-info-circle"></i> 没有找到符合条件的图书，请尝试其他搜索条件。
     </div>
+}
+
+@section Scripts {
+    <script>
+        // 重置高级搜索表单
+        document.querySelector('button[type="reset"]').addEventListener('click', function() {
+            // 清空所有输入字段
+            document.getElementById('SearchTitle').value = '';
+            document.getElementById('SearchAuthor').value = '';
+            document.getElementById('SearchCategory').value = '';
+        });
+    </script>
 }
