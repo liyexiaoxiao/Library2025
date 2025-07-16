@@ -1,0 +1,117 @@
+@page
+@model WebLibrary.Pages.Book.SearchModel
+@{
+    ViewData["Title"] = "图书检索";
+}
+
+<h1>图书检索</h1>
+
+<!-- 基本搜索区域 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post">
+            <div class="row">
+                <div class="col-md-10">
+                    <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="请输入书名、作者或关键词进行搜索..." />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 高级搜索区域（默认折叠） -->
+<div class="card mb-4">
+    <div class="card-header">
+        <button class="btn btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#advancedSearch" aria-expanded="false" aria-controls="advancedSearch">
+            <i class="bi bi-chevron-down"></i> 高级搜索
+        </button>
+    </div>
+    <div class="collapse" id="advancedSearch">
+        <div class="card-body">
+            <form method="post" asp-page-handler="AdvancedSearch">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="SearchTitle" class="form-label">书名</label>
+                            <input type="text" class="form-control" asp-for="SearchTitle" placeholder="请输入书名" />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="SearchAuthor" class="form-label">作者</label>
+                            <input type="text" class="form-control" asp-for="SearchAuthor" placeholder="请输入作者姓名" />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="SearchCategory" class="form-label">分类</label>
+                            <select class="form-select" asp-for="SearchCategory">
+                                <option value="">请选择分类</option>
+                                <option value="文学">文学</option>
+                                <option value="科技">科技</option>
+                                <option value="历史">历史</option>
+                                <option value="教育">教育</option>
+                                <option value="艺术">艺术</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-search"></i> 高级搜索
+                        </button>
+                        <button type="reset" class="btn btn-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 重置
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索结果区域 -->
+@if (Model.SearchResults != null && Model.SearchResults.Any())
+{
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">搜索结果</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>书名</th>
+                        <th>作者</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var book in Model.SearchResults)
+                {
+                    <tr>
+                        <td>@book.Title</td>
+                        <td>@book.Author</td>
+                        <td>
+                            <a href="#" class="btn btn-info btn-sm">查看详情</a>
+                            <a href="#" class="btn btn-warning btn-sm">预约</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (ViewContext.HttpContext.Request.Method == "POST")
+{
+    <div class="alert alert-info" role="alert">
+        <i class="bi bi-info-circle"></i> 没有找到符合条件的图书，请尝试其他搜索条件。
+    </div>
+}
