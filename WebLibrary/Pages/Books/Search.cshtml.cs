@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -28,16 +29,39 @@ namespace WebLibrary.Pages.Books
 
         public void OnPost()
         {
-            // 目前先不实现实际搜索功能，只是搭建界面
-            // 后续会实现从IndexModel.BookList中搜索的逻辑
-            SearchResults = new List<IndexModel.BookItem>();
+            // 执行基本搜索
+            if (!string.IsNullOrWhiteSpace(SearchKeyword))
+            {
+                SearchResults = IndexModel.BookList
+                    .Where(book => book.Title.Contains(SearchKeyword, StringComparison.OrdinalIgnoreCase) ||
+                                   book.Author.Contains(SearchKeyword, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+            else
+            {
+                SearchResults = new List<IndexModel.BookItem>();
+            }
         }
 
         public void OnPostAdvancedSearch()
         {
-            // 目前先不实现实际搜索功能，只是搭建界面
-            // 后续会实现高级搜索的逻辑
-            SearchResults = new List<IndexModel.BookItem>();
+            // 执行高级搜索
+            var results = IndexModel.BookList.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(SearchTitle))
+            {
+                results = results.Where(book => book.Title.Contains(SearchTitle, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(SearchAuthor))
+            {
+                results = results.Where(book => book.Author.Contains(SearchAuthor, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // 注意：这里需要扩展BookItem类来包含Category属性，或者使用其他方式处理分类筛选
+            // 目前暂时忽略SearchCategory的筛选
+
+            SearchResults = results.ToList();
         }
     }
 }
