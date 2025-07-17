@@ -1,0 +1,65 @@
+﻿@page
+@model WebLibrary.Pages.Admin.BookCopiesModel
+@{
+    ViewData["Title"] = "图书副本列表";
+}
+
+<div class="d-flex justify-content-between mb-3">
+    <h5 class="text-primary">图书副本列表 - @Model.Book.Title</h5>
+    <a href="/Admin/BookManagement" class="btn btn-secondary">
+        返回图书管理
+    </a>
+</div>
+
+<table class="table table-hover">
+    <thead>
+        <tr>
+            <th>副本ID</th>
+            <th>状态</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var copy in Model.BookCopies)
+        {
+            <tr>
+                <td>@copy.CopyId</td>
+                <td>
+                    @if (copy.IsAvailable)
+                    {
+                        <span class="badge bg-success">可借</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">已借出</span>
+                    }
+                </td>
+                <td>
+                    @if (!copy.IsAvailable)
+                    {
+                        <button class="btn btn-sm btn-outline-secondary disabled">
+                            归还
+                        </button>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Borrow"
+                              asp-route-copyId="@copy.CopyId" class="d-inline"
+                              onsubmit="return confirm('确认借出？');">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">借出</button>
+                        </form>
+                    }
+                    <form method="post" asp-page-handler="Delete"
+                          asp-route-copyId="@copy.CopyId" class="d-inline"
+                          onsubmit="return confirm('确认删除？');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+}
