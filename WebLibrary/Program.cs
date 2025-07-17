@@ -13,7 +13,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Welcome";
     });
 
-
+builder.Services.AddTransient<IEmailService, WebLibrary.Services.SmtpEmailService>();
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
