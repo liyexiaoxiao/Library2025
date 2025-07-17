@@ -5,9 +5,9 @@ using Oracle.ManagedDataAccess.Client;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using WebLibrary.Utils;
-namespace WebLibrary.Pages.Administrative
+namespace WebLibrary.Pages.Admin
 {
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "π‹¿Ì‘±")]
     public class UserManagementModel : PageModel
     {
         private readonly IConfiguration _config;

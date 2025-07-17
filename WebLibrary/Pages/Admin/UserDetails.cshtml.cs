@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using WebLibrary.Models;
 
-namespace WebLibrary.Pages.Administrative
+namespace WebLibrary.Pages.Admin
 {
     public class UserDetailsModel : PageModel
     {
