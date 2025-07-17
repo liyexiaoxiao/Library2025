@@ -3,9 +3,13 @@
     var hideNav = path.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase)
                || path.Equals("/Account/Register", StringComparison.OrdinalIgnoreCase)
                || path.Equals("/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase);
+
+    // 直接通过User对象判断角色（无需依赖_LayoutModel）
+    var isAdmin = User.Identity?.IsAuthenticated == true
+               && User.IsInRole("图书馆管理员"); // 使用IsInRole简化判断
 }
 
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -25,7 +29,7 @@
                 <div class="container">
                     <a class="navbar-brand" asp-area="" asp-page="/Index">WebLibrary</a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
-                    aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
                         <span class="navbar-toggler-icon"></span>
                     </button>
                     <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -36,8 +40,16 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-page="/Account/Profile">个人中心</a>
                             </li>
+                            <!-- 控制台导航项：使用上面定义的isAdmin变量 -->
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-page="/Admin/Dashboard">控制台</a>
+                                @if (isAdmin)
+                                {
+                                    <a class="nav-link text-dark" asp-area="" asp-page="/Admin/Dashboard">控制台</a>
+                                }
+                                else
+                                {
+                                    <a class="nav-link text-dark" href="javascript:showAdminWarning()">控制台</a>
+                                }
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-page="/Books/Index">图书管理</a>
@@ -73,6 +85,40 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        function showAdminWarning() {
+            const modalHtml = `
+                <div class="modal fade show" id="adminWarningModal" style="display: block;" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title text-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> 权限不足
+                                </h5>
+                                <button type="button" class="btn-close" onclick="closeWarningModal()"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>仅图书馆管理员可访问控制台。</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-primary" onclick="closeWarningModal()">确定</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-backdrop fade show"></div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        function closeWarningModal() {
+            const modal = document.getElementById('adminWarningModal');
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (modal) modal.remove();
+            if (backdrop) backdrop.remove();
+        }
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>
