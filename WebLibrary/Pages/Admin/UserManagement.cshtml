@@ -3,91 +3,19 @@
 @{
     ViewData["Title"] = "用户管理";
 }
-
 <h5 class="text-primary mb-3">用户列表</h5>
-
-<!-- 搜索框（可选，用于筛选用户） -->
-<div class="mb-3">
-    <input type="text" id="searchName" class="form-control w-25 d-inline" placeholder="搜索用户名..." />
-    <button class="btn btn-primary ms-2" onclick="location.href=`?search=${document.getElementById('searchName').value}`">
-        搜索
-    </button>
-</div>
-
 <table class="table table-hover">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>姓名</th>
-            <th>类型</th>
-            <th>状态</th>
-            <th>信用分</th> <!-- 新增信用分显示 -->
-            <th>操作</th>
-        </tr>
-    </thead>
+    <thead><tr><th>ID</th><th>姓名</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
     <tbody>
-        @foreach (var user in Model.Users)
-        {
-            <tr>
-                <td>@user.UserId</td>
-                <td>@user.UserName</td>
-                <td>@user.UserType</td>
-                <td>
-                    <span class="badge @(user.Status == "启用" ? "bg-success" : "bg-danger")">
-                        @user.Status
-                    </span>
-                </td>
-                <td>@user.CreditScore</td> <!-- 显示信用分 -->
-                <td>
-                    <button class="btn btn-sm btn-outline-primary"
-                            onclick="location.href=`/Admin/ResetPassword?userId=${user.UserId}`">
-                        重置密码
-                    </button>
-                    <button class="btn btn-sm btn-outline-warning ms-1"
-                            onclick="confirmStatusChange(@user.UserId, '@user.Status')">
-                        @(user.Status == "启用" ? "禁用" : "启用")
-                    </button>
-                </td>
-            </tr>
-        }
-
-        @if (!Model.Users.Any())
-        {
-            <tr>
-                <td colspan="6" class="text-center text-muted">暂无用户数据</td>
-            </tr>
-        }
+        <tr>
+            <td>1001</td>
+            <td>Alice</td>
+            <td>学生</td>
+            <td><span class="badge bg-success">启用</span></td>
+            <td>
+                <button class="btn btn-sm btn-outline-primary">重置密码</button>
+                <button class="btn btn-sm btn-outline-warning">禁用</button>
+            </td>
+        </tr>
     </tbody>
 </table>
-
-<!-- 状态变更确认弹窗（可选） -->
-<div class="modal fade" id="statusModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-body">
-                <p>确定要<span id="changeAction">禁用</span>该用户吗？</p>
-                <input type="hidden" id="targetUserId" />
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                <button class="btn btn-warning" onclick="submitStatusChange()">确认</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    // 显示状态变更确认弹窗
-    function confirmStatusChange(userId, currentStatus) {
-        const action = currentStatus === "启用" ? "禁用" : "启用";
-        document.getElementById("changeAction").textContent = action;
-        document.getElementById("targetUserId").value = userId;
-        new bootstrap.Modal(document.getElementById("statusModal")).show();
-    }
-
-    // 提交状态变更
-    function submitStatusChange() {
-        const userId = document.getElementById("targetUserId").value;
-        location.href = `/Admin/UserManagement?handler=ChangeStatus&userId=${userId}`;
-    }
-</script>
