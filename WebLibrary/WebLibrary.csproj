@@ -7,6 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Pages\Administrative\**" />
+    <Content Remove="Pages\Administrative\**" />
+    <EmbeddedResource Remove="Pages\Administrative\**" />
+    <None Remove="Pages\Administrative\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Remove="Pages\Account\SecurityQuestions.cshtml" />
     <Content Remove="Pages\Account\UserManagement.cshtml" />
   </ItemGroup>
@@ -26,7 +33,6 @@
 
   <ItemGroup>
     <None Include="Pages\Account\SecurityQuestions.cshtml" />
-    <None Include="Pages\Administrative\UserManagement.cshtml" />
   </ItemGroup>
 
   <ItemGroup>
