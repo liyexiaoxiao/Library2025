@@ -1,0 +1,22 @@
+﻿@page
+@model WebLibrary.Pages.Borrow.ReturnBookModel
+@{
+    ViewData["Title"] = "还书";
+}
+<h5 class="text-primary mb-3">归还图书</h5>
+
+<div class="mb-3">
+    <label class="form-label">扫描或输入书号</label>
+    <input class="form-control w-auto d-inline-block" placeholder="条码或书号">
+    <button class="btn btn-primary ms-2">查询</button>
+</div>
+
+<div class="card d-none" id="returnConfirm">
+    <div class="card-header bg-success text-white">归还确认</div>
+    <div class="card-body">
+        <p><strong>书名：</strong>算法导论</p>
+        <p><strong>逾期天数：</strong>2 天</p>
+        <p><strong>罚款：</strong>￥2.00</p>
+        <button class="btn btn-success">完成归还</button>
+    </div>
+</div>

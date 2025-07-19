@@ -1,7 +1,7 @@
 ﻿@page
 @model WebLibrary.Pages.Admin.UserManagementModel
 @{
-	ViewData["Title"] = "用户管理";
+    ViewData["Title"] = "用户管理";
 }
 
 <h2 class="mb-4">用户管理</h2>
@@ -12,7 +12,7 @@
         <form method="get" class="row g-3">
             <div class="col-md-4">
                 <input asp-for="SearchTerm" class="form-control" placeholder="搜索用户名或邮箱..." />
-            </div>
+</div>
             <div class="col-md-3">
                 <select asp-for="UserTypeFilter" class="form-select">
                     <option value="">所有类型</option>
@@ -40,31 +40,33 @@
 <div class="card">
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
+<table class="table table-hover">
+    <thead>
+        <tr>
                         <th>用户名</th>
                         <th>邮箱</th>
                         <th>用户类型</th>
-                        <th>状态</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var user in Model.Users)
-                    {
-                            <tr>
-                                <td>@user.UserName</td>
+            <th>状态</th>
+            <th>信用分</th> <!-- 新增信用分显示 -->
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr>
+                <td>@user.UserName</td>
                                 <td>@user.Email</td>
-                                <td>
+                <td>
                                     <span class="badge 
                                     @(user.UserType == "学生" ? "bg-primary" : 
                                       user.UserType == "教师" ? "bg-success" : 
                                       "bg-danger")">
                                     @(user.UserType)
-                                    </span>
-                                </td>
-                                <td>
+                    </span>
+                </td>
+                <td>@user.CreditScore</td> <!-- 显示信用分 -->
+                <td>
                                     <span class="badge bg-@(user.IsActive ? "success" : "warning")">
                                     @(user.IsActive ? "可用" : "已禁用")
                                     </span>
@@ -74,7 +76,7 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" 
                                                 data-bs-toggle="dropdown" aria-expanded="false">
                                             操作
-                                        </button>
+                    </button>
                                         <ul class="dropdown-menu">
                                             <li>
                                                 <a class="dropdown-item" href="#" 
@@ -119,9 +121,9 @@
                                             </li>
                                         </ul>
                                     </div>
-                                </td>
-                            </tr>
-                    }
+                </td>
+            </tr>
+        }
                 </tbody>
             </table>
         </div>
@@ -134,11 +136,11 @@
                 </li>
 
                 @for (int i = 1; i <= Model.TotalPages; i++)
-                {
+        {
                         <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
                             <a class="page-link" asp-route-page="@i">@i</a>
                         </li>
-                }
+        }
 
                 <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
                     <a class="page-link" asp-route-page="@(Model.CurrentPage + 1)">下一页</a>
@@ -190,14 +192,14 @@
 
 <!--禁用/解禁用户模态框-->
 <div class="modal fade" id="banUserModal" tabindex="-1">
-     <div class="modal-dialog">
+    <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">禁用用户</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" asp-page-handler="banUser">
-                <div class="modal-body">
+            <div class="modal-body">
                     <input type="hidden" id="banUserId" name="UserId" />
                     <p>您将禁用用户 <strong id="banUsername"></strong> 的账户。</p>
 
@@ -206,11 +208,11 @@
                         <textarea class="form-control" name="Reason" rows="3" 
                                   placeholder="请输入禁用用户的原因（例如：用户多次违规）"></textarea>
                     </div>
-                </div>
-                <div class="modal-footer">
+            </div>
+            <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                     <button type="submit" class="btn btn-danger">确认禁用</button>
-                </div>
+            </div>
             </form>
         </div>
     </div>
@@ -237,7 +239,7 @@
     </div>
 </div>
 @section Scripts {
-        <script>
+<script>
             // 重置密码模态框初始化
             $('#resetPasswordModal').on('show.bs.modal', function(event) {
                 const button = $(event.relatedTarget);
@@ -278,6 +280,6 @@
                 const modal = $(this);
                 modal.find('#activateUserId').val(userId);
                 modal.find('#activateUsername').text(userName)
-            }
-        </script>
+    }
+</script>
 }

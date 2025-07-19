@@ -1,0 +1,32 @@
+﻿@page
+@model WebLibrary.Pages.Review.BookReviewsModel
+@{
+    ViewData["Title"] = "图书评论";
+}
+
+<div class="row">
+    <div class="col-md-3">
+        <img src="https://via.placeholder.com/220x300/e3f2fd/0056b3?text=BOOK" class="img-fluid rounded">
+    </div>
+    <div class="col-md-9">
+        <h4 class="text-primary mb-1">深入理解计算机系统</h4>
+        <p class="mb-2"><strong>综合评分：</strong><span class="text-warning">★ 4.8</span> (128 人评价)</p>
+
+        <!-- 打分分布图 -->
+        <canvas id="ratingChart" height="80"></canvas>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            new Chart(document.getElementById('ratingChart'), {
+                type:'bar', data:{
+                    labels:['5星','4星','3星','2星','1星'],
+                    datasets:[{label:'人数', data:[80,32,10,4,2], backgroundColor:'#0056b3'}]
+                }, options:{indexAxis:'y', plugins:{legend:{display:false}}}
+            });
+        </script>
+
+        <!-- 评论列表 -->
+        <hr>
+        <div class="d-flex mb-3">
+            <img src="https://via.placeholder.com/48x48/0056b3/ffffff?text=U" class="rounded-circle me-3">
+            <div>
+

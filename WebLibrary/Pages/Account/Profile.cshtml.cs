@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
-using WebLibrary.Models;
+using WebLibrary.Pages.Shared.Models;
 
 namespace WebLibrary.Pages.Account
 {

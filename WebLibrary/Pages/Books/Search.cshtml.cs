@@ -1,0 +1,319 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Oracle.ManagedDataAccess.Client;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using WebLibrary.Pages.Shared.Models;
+
+namespace WebLibrary.Pages.Books
+{
+    public class SearchModel : PageModel
+    {
+        private readonly IConfiguration _cfg;
+
+        public SearchModel(IConfiguration cfg) => _cfg = cfg;
+
+        [BindProperty]
+        public string? SearchKeyword { get; set; }
+
+        [BindProperty]
+        public string? SearchTitle { get; set; }
+
+        [BindProperty]
+        public string? SearchAuthor { get; set; }
+
+        [BindProperty]
+        public string? SearchCategory { get; set; }
+
+        public List<Book> SearchResults { get; set; } = new List<Book>();
+
+        public void OnGet()
+        {
+            // 页面初始加载时不显示任何结果
+        }
+
+        public async Task OnPostAsync()
+        {
+            // 执行基本搜索
+            if (!string.IsNullOrWhiteSpace(SearchKeyword))
+            {
+                SearchResults = await SearchBooksAsync(SearchKeyword);
+            }
+            else
+            {
+                SearchResults = new List<Book>();
+            }
+        }
+
+        public async Task OnPostAdvancedSearchAsync()
+        {
+            // 执行高级搜索
+            SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory);
+        }
+
+        private async Task<List<Book>> SearchBooksAsync(string keyword)
+        {
+            var books = new List<Book>();
+
+            try
+            {
+                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                // 更新SQL查询以匹配您的数据库架构
+                var sql = @"
+                    SELECT b.BOOK_ID, b.TITLE, b.AUTHOR, b.ISBN, b.CATEGORY_ID, 
+                           b.PUBLISHER, b.PUBLICATION_DATE, b.DESCRIPTION, b.BOOK_RATING,
+                           b.TOTAL_COPIES, b.AVAILABLE_COPIES,
+                           c.CATEGORY_NAME
+                    FROM ADMINISTRATOR.BOOK b
+                    LEFT JOIN ADMINISTRATOR.CATEGORY c ON b.CATEGORY_ID = c.CATEGORY_ID
+                    WHERE (UPPER(b.TITLE) LIKE :keyword 
+                           OR UPPER(b.AUTHOR) LIKE :keyword 
+                           OR UPPER(b.ISBN) LIKE :keyword
+                           OR UPPER(c.CATEGORY_NAME) LIKE :keyword)
+                    ORDER BY b.TITLE";
+
+                using var cmd = new OracleCommand(sql, conn);
+                cmd.Parameters.Add("keyword", $"%{keyword.ToUpper()}%");
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    books.Add(MapReaderToBook(reader));
+                }
+            }
+            catch (Exception ex)
+            {
+                // 记录错误（实际项目中应该使用日志框架）
+                Console.WriteLine($"搜索书籍时发生错误: {ex.Message}");
+                
+                // 如果CATEGORY表不存在，使用简化查询
+                if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
+                {
+                    books = await SearchBooksSimpleAsync(keyword);
+                }
+            }
+
+            return books;
+        }
+
+        private async Task<List<Book>> SearchBooksSimpleAsync(string keyword)
+        {
+            var books = new List<Book>();
+
+            try
+            {
+                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                // 简化的SQL查询，不包含分类表连接
+                var sql = @"
+                    SELECT BOOK_ID, TITLE, AUTHOR, ISBN, CATEGORY_ID, 
+                           PUBLISHER, PUBLICATION_DATE, DESCRIPTION, BOOK_RATING,
+                           TOTAL_COPIES, AVAILABLE_COPIES
+                    FROM ADMINISTRATOR.BOOK
+                    WHERE (UPPER(TITLE) LIKE :keyword 
+                           OR UPPER(AUTHOR) LIKE :keyword 
+                           OR UPPER(ISBN) LIKE :keyword)
+                    ORDER BY TITLE";
+
+                using var cmd = new OracleCommand(sql, conn);
+                cmd.Parameters.Add("keyword", $"%{keyword.ToUpper()}%");
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    books.Add(MapReaderToBookSimple(reader));
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"简化搜索书籍时发生错误: {ex.Message}");
+            }
+
+            return books;
+        }
+
+        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? category)
+        {
+            var books = new List<Book>();
+
+            try
+            {
+                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                var conditions = new List<string>();
+                var parameters = new List<OracleParameter>();
+
+                // 构建动态WHERE条件
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    conditions.Add("UPPER(b.TITLE) LIKE :title");
+                    parameters.Add(new OracleParameter("title", $"%{title.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(author))
+                {
+                    conditions.Add("UPPER(b.AUTHOR) LIKE :author");
+                    parameters.Add(new OracleParameter("author", $"%{author.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(category))
+                {
+                    conditions.Add("UPPER(c.CATEGORY_NAME) = :category");
+                    parameters.Add(new OracleParameter("category", category.ToUpper()));
+                }
+
+                // 基础查询
+                var sql = @"
+                    SELECT b.BOOK_ID, b.TITLE, b.AUTHOR, b.ISBN, b.CATEGORY_ID, 
+                           b.PUBLISHER, b.PUBLICATION_DATE, b.DESCRIPTION, b.BOOK_RATING,
+                           b.TOTAL_COPIES, b.AVAILABLE_COPIES,
+                           c.CATEGORY_NAME
+                    FROM ADMINISTRATOR.BOOK b
+                    LEFT JOIN ADMINISTRATOR.CATEGORY c ON b.CATEGORY_ID = c.CATEGORY_ID";
+
+                // 添加搜索条件
+                if (conditions.Count > 0)
+                {
+                    sql += " WHERE " + string.Join(" AND ", conditions);
+                }
+
+                sql += " ORDER BY b.TITLE";
+
+                using var cmd = new OracleCommand(sql, conn);
+                foreach (var param in parameters)
+                {
+                    cmd.Parameters.Add(param);
+                }
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    books.Add(MapReaderToBook(reader));
+                }
+            }
+            catch (Exception ex)
+            {
+                // 记录错误（实际项目中应该使用日志框架）
+                Console.WriteLine($"高级搜索书籍时发生错误: {ex.Message}");
+                
+                // 如果CATEGORY表不存在，使用简化查询
+                if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
+                {
+                    books = await AdvancedSearchBooksSimpleAsync(title, author, category);
+                }
+            }
+
+            return books;
+        }
+
+        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? category)
+        {
+            var books = new List<Book>();
+
+            try
+            {
+                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                var conditions = new List<string>();
+                var parameters = new List<OracleParameter>();
+
+                // 构建动态WHERE条件（简化版本）
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    conditions.Add("UPPER(TITLE) LIKE :title");
+                    parameters.Add(new OracleParameter("title", $"%{title.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(author))
+                {
+                    conditions.Add("UPPER(AUTHOR) LIKE :author");
+                    parameters.Add(new OracleParameter("author", $"%{author.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(category))
+                {
+                    conditions.Add("UPPER(CATEGORY_ID) = :category");
+                    parameters.Add(new OracleParameter("category", category.ToUpper()));
+                }
+
+                // 基础查询
+                var sql = @"
+                    SELECT BOOK_ID, TITLE, AUTHOR, ISBN, CATEGORY_ID, 
+                           PUBLISHER, PUBLICATION_DATE, DESCRIPTION, BOOK_RATING,
+                           TOTAL_COPIES, AVAILABLE_COPIES
+                    FROM ADMINISTRATOR.BOOK";
+
+                // 添加搜索条件
+                if (conditions.Count > 0)
+                {
+                    sql += " WHERE " + string.Join(" AND ", conditions);
+                }
+
+                sql += " ORDER BY TITLE";
+
+                using var cmd = new OracleCommand(sql, conn);
+                foreach (var param in parameters)
+                {
+                    cmd.Parameters.Add(param);
+                }
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    books.Add(MapReaderToBookSimple(reader));
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"简化高级搜索书籍时发生错误: {ex.Message}");
+            }
+
+            return books;
+        }
+
+        private Book MapReaderToBook(OracleDataReader reader)
+        {
+            return new Book
+            {
+                BookId = reader["BOOK_ID"]?.ToString(),
+                Title = reader["TITLE"]?.ToString(),
+                Author = reader["AUTHOR"]?.ToString(),
+                ISBN = reader["ISBN"]?.ToString(),
+                CategoryId = reader["CATEGORY_ID"]?.ToString(),
+                CategoryName = reader["CATEGORY_NAME"]?.ToString(),
+                Publisher = reader["PUBLISHER"]?.ToString(),
+                PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
+                Description = reader["DESCRIPTION"]?.ToString(),
+                BookRating = reader["BOOK_RATING"] == DBNull.Value ? null : Convert.ToDecimal(reader["BOOK_RATING"]),
+                TotalCopies = reader["TOTAL_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["TOTAL_COPIES"]),
+                AvailableCopies = reader["AVAILABLE_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["AVAILABLE_COPIES"])
+            };
+        }
+
+        private Book MapReaderToBookSimple(OracleDataReader reader)
+        {
+            return new Book
+            {
+                BookId = reader["BOOK_ID"]?.ToString(),
+                Title = reader["TITLE"]?.ToString(),
+                Author = reader["AUTHOR"]?.ToString(),
+                ISBN = reader["ISBN"]?.ToString(),
+                CategoryId = reader["CATEGORY_ID"]?.ToString(),
+                CategoryName = reader["CATEGORY_ID"]?.ToString(), // 使用CATEGORY_ID作为名称（如果没有分类表）
+                Publisher = reader["PUBLISHER"]?.ToString(),
+                PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
+                Description = reader["DESCRIPTION"]?.ToString(),
+                BookRating = reader["BOOK_RATING"] == DBNull.Value ? null : Convert.ToDecimal(reader["BOOK_RATING"]),
+                TotalCopies = reader["TOTAL_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["TOTAL_COPIES"]),
+                AvailableCopies = reader["AVAILABLE_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["AVAILABLE_COPIES"])
+            };
+        }
+    }
+}

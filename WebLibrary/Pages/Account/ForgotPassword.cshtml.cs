@@ -1,4 +1,4 @@
-ï»¿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -21,18 +21,18 @@ namespace WebLibrary.Pages.Account
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             await conn.OpenAsync();
 
-            // éªŒè¯é‚®ç®±æ˜¯å¦å­˜åœ¨
+            // ÑéÖ¤ÓÊÏäÊÇ·ñ´æÔÚ
             var cmd = new OracleCommand(
             "SELECT user_id FROM Users WHERE Email = :email", conn);
             cmd.Parameters.Add("email", Email);
             var userId = (int?)await cmd.ExecuteScalarAsync();
             if (userId == null)
             {
-                ModelState.AddModelError("", "ç”¨æˆ·ä¸å­˜åœ¨");
+                ModelState.AddModelError("", "ÓÃ»§²»´æÔÚ");
                 return Page();
             }
 
-            //æŸ¥è¯¢å¯†ä¿é—®é¢˜
+            //²éÑ¯ÃÜ±£ÎÊÌâ
             var questioncmd = new OracleCommand(
                 "SELECT question_text"+"FROM SequrityQuestions"+"WHERE user_id = :id"+"ORDER BY question_number", conn);
             questioncmd.Parameters.Add("id", userId.Value);
@@ -45,7 +45,7 @@ namespace WebLibrary.Pages.Account
             }
 
             if (questions.Count < 2) {
-                ModelState.AddModelError("", "è®¾ç½®çš„å¯†ä¿é—®é¢˜å°‘äºä¸¤ä¸ªï¼Œæ— æ³•é€šè¿‡å¯†ä¿é—®é¢˜é‡ç½®å¯†ç ï¼Œè¯·è”ç³»ç®¡ç†å‘˜ä»¥ååŠ©");
+                ModelState.AddModelError("", "ÉèÖÃµÄÃÜ±£ÎÊÌâÉÙÓÚÁ½¸ö£¬ÎŞ·¨Í¨¹ıÃÜ±£ÎÊÌâÖØÖÃÃÜÂë£¬ÇëÁªÏµ¹ÜÀíÔ±ÒÔĞ­Öú");
                 return Page();
             }
             HttpContext.Session.SetInt32("ResetUserId", userId.Value);

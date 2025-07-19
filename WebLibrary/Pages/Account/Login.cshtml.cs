@@ -1,17 +1,17 @@
-Ôªøusing Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.Security.Claims;
-using WebLibrary.Utils;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Account
 {
     public class LoginModel : PageModel
     {
-        private readonly IConfiguration _c;
-        public LoginModel(IConfiguration c) => _c = c;
+        private readonly IConfiguration _cfg;
+        public LoginModel(IConfiguration cfg) => _cfg = cfg;
 
         [BindProperty] public string UserName { get; set; } = "";
         [BindProperty] public string Password { get; set; } = "";
@@ -19,35 +19,43 @@ namespace WebLibrary.Pages.Account
 
         public async Task<IActionResult> OnPostAsync()
         {
-            using var conn = new OracleConnection(_c.GetConnectionString("OracleDb"));
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
-            using var cmd = new OracleCommand("SELECT user_id, password, user_type, status FROM Users WHERE user_name=:un", conn);
+
+            using var cmd = new OracleCommand(
+                "SELECT USER_ID, PASSWORD, USER_TYPE, STATUS " +
+                "FROM ADMINISTRATOR.USERS WHERE USER_NAME = :un", conn);
             cmd.Parameters.Add("un", UserName);
+
             using var r = cmd.ExecuteReader();
             if (!r.Read())
             {
-                ErrorMessage = "Áî®Êà∑‰∏çÂ≠òÂú®";
+                ErrorMessage = "”√ªß≤ª¥Ê‘⁄";
                 return Page();
             }
-            if (!PasswordHelper.Verify(Password, r["password"].ToString()))
+
+            if (!PasswordHelper.Verify(Password, r["PASSWORD"].ToString()))
             {
-                ErrorMessage = "ÂØÜÁ†ÅÈîôËØØ";
+                ErrorMessage = "√‹¬Î¥ÌŒÛ";
                 return Page();
             }
-            if (r["status"].ToString() != "ÂêØÁî®")
+
+            if (r["STATUS"].ToString() != "∆Ù”√")
             {
-                ErrorMessage = "Ë¥¶Êà∑Ë¢´Á¶ÅÁî®";
+                ErrorMessage = "’Àªß±ªΩ˚”√";
                 return Page();
             }
 
             var claims = new List<Claim>
             {
                 new(ClaimTypes.Name, UserName),
-                new("UserId", r["user_id"].ToString()!),
-                new(ClaimTypes.Role, r["user_type"].ToString()!)
+                new("UserId", r["USER_ID"].ToString()!),
+                new(ClaimTypes.Role, r["USER_TYPE"].ToString()!)
             };
-            await HttpContext.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
-            return Redirect("/");
+            await HttpContext.SignInAsync(
+                new ClaimsPrincipal(
+                    new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
+            return Redirect("/home");
         }
     }
 }

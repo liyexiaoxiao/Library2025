@@ -1,0 +1,25 @@
+﻿@page
+@model WebLibrary.Pages.Admin.BookManagementModel
+@{
+    ViewData["Title"] = "图书管理";
+}
+<div class="d-flex justify-content-between mb-3">
+    <h5 class="text-primary">图书列表</h5>
+    <a asp-page="/Catalog/BookCreate" class="btn btn-primary">+ 新增图书</a>
+</div>
+<table class="table table-hover">
+    <thead><tr><th>封面</th><th>书名</th><th>ISBN</th><th>可借/总</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><img src="https://via.placeholder.com/40x55/e3f2fd/0056b3?text=B"></td>
+            <td>深入理解计算机系统</td>
+            <td>9787111544937</td>
+            <td>5/7</td>
+            <td><span class="badge bg-success">可借</span></td>
+            <td>
+                <a asp-page="/Catalog/BookEdit" asp-route-id="1" class="btn btn-sm btn-outline-primary">编辑</a>
+                <button class="btn btn-sm btn-outline-danger">删除</button>
+            </td>
+        </tr>
+    </tbody>
+</table>

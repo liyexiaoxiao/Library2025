@@ -1,0 +1,38 @@
+﻿@page
+@model WebLibrary.Pages.Review.IndexModel
+@{
+    ViewData["Title"] = "书评社区";
+}
+
+<div class="d-flex justify-content-between mb-3">
+    <h4 class="text-primary">热门书评</h4>
+    <a asp-page="/Review/CreateReview" class="btn btn-primary">写书评</a>
+</div>
+
+<!-- 滚动热门书评卡片 -->
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm">
+            <img src="https://via.placeholder.com/300x180/e3f2fd/0056b3?text=BOOK" class="card-img-top">
+            <div class="card-body">
+                <h6 class="card-title">深入理解计算机系统</h6>
+                <small class="text-muted">★ 4.8 (128 条)</small>
+                <a asp-page="/Review/BookReviews" asp-route-id="1" class="stretched-link"></a>
+            </div>
+        </div>
+    </div>
+    <!-- 复制 2~3 个示例 -->
+</div>
+
+<!-- 其它图书列表 -->
+<h5 class="mt-4 mb-3">发现更多</h5>
+<div class="row row-cols-2 row-cols-md-6 g-2">
+    @for (int i = 2; i <= 6; i++)
+    {
+        <div class="col">
+            <a asp-page="/Review/BookReviews" asp-route-id="@i">
+                <img src="https://via.placeholder.com/120x160/e3f2fd/0056b3?text=B" class="img-fluid rounded">
+            </a>
+        </div>
+    }
+</div>

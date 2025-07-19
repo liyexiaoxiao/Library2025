@@ -1,49 +1,74 @@
-ï»¿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
-using WebLibrary.Utils;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Account
 {
     public class RegisterModel : PageModel
     {
-        private readonly IConfiguration _c;
-        public RegisterModel(IConfiguration c) => _c = c;
+        private readonly IConfiguration _cfg;
+        public RegisterModel(IConfiguration cfg) => _cfg = cfg;
 
         [BindProperty] public string UserName { get; set; } = "";
         [BindProperty] public string Password { get; set; } = "";
         [BindProperty] public string ConfirmPassword { get; set; } = "";
-        [BindProperty] public string Email { get; set; } = "";
-        [BindProperty] public string Phone { get; set; } = "";
+        [BindProperty] public string UserType { get; set; } = "Ñ§Éú";
+        [BindProperty] public string? Email { get; set; }
+        [BindProperty] public string? Phone { get; set; }
+
         public string? ErrorMessage { get; set; }
 
         public IActionResult OnPost()
         {
+            // 1. ¼òµ¥Ð£Ñé
+            if (string.IsNullOrWhiteSpace(UserName) || UserName.Length > 20)
+            {
+                ErrorMessage = "ÓÃ»§ÃûÎª 1-20 Î»×Ö·û";
+                return Page();
+            }
+            if (string.IsNullOrWhiteSpace(Password) || Password.Length < 6)
+            {
+                ErrorMessage = "ÃÜÂëÖÁÉÙ 6 Î»";
+                return Page();
+            }
             if (Password != ConfirmPassword)
             {
-                ErrorMessage = "ä¸¤æ¬¡å¯†ç ä¸ä¸€è‡´";
+                ErrorMessage = "Á½´ÎÃÜÂë²»Ò»ÖÂ";
+                return Page();
+            }
+            if (!new[] { "Ñ§Éú", "Í¼Êé¹Ý¹ÜÀíÔ±", "ÆäËû½ÌÖ°¹¤" }.Contains(UserType))
+            {
+                ErrorMessage = "ÇëÑ¡ÔñÕýÈ·µÄÓÃ»§ÀàÐÍ";
                 return Page();
             }
 
-            using var conn = new OracleConnection(_c.GetConnectionString("OracleDb"));
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            var check = new OracleCommand("SELECT 1 FROM Users WHERE user_name=:un OR email=:em", conn);
+            // 2. Î¨Ò»ÐÔ¼ì²é
+            var check = new OracleCommand(
+                "SELECT 1 FROM ADMINISTRATOR.USERS WHERE USER_NAME = :un", conn);
             check.Parameters.Add("un", UserName);
-            check.Parameters.Add("em", Email);
             if (check.ExecuteScalar() != null)
             {
-                ErrorMessage = "ç”¨æˆ·åæˆ–é‚®ç®±å·²å­˜åœ¨";
+                ErrorMessage = "ÓÃ»§ÃûÒÑ´æÔÚ";
                 return Page();
             }
 
-            var cmd = new OracleCommand(@"
-                INSERT INTO Users (user_name, password, email, phone)
-                VALUES (:un, :pw, :em, :ph)", conn);
+            // 3. ²åÈë
+            var cmd = new OracleCommand(
+                @"INSERT INTO ADMINISTRATOR.USERS
+                  (USER_ID, USER_NAME, PASSWORD, USER_TYPE, EMAIL, PHONE)
+                  VALUES
+                  (ADMINISTRATOR.USERS_SEQ.NEXTVAL, :un, :pw, :ut, :em, :ph)", conn);
+
             cmd.Parameters.Add("un", UserName);
             cmd.Parameters.Add("pw", PasswordHelper.HashPassword(Password));
-            cmd.Parameters.Add("em", Email);
-            cmd.Parameters.Add("ph", Phone);
+            cmd.Parameters.Add("ut", UserType);
+            cmd.Parameters.Add("em", (object?)Email ?? DBNull.Value);
+            cmd.Parameters.Add("ph", (object?)Phone ?? DBNull.Value);
+
             cmd.ExecuteNonQuery();
             return RedirectToPage("/Account/Login");
         }

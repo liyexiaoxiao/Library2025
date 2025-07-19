@@ -110,14 +110,14 @@ namespace WebLibrary.Pages.Admin
         private void AddParameters(OracleCommand cmd)
         {
             if (!string.IsNullOrEmpty(SearchTerm))
-            {
+                    {
                 cmd.Parameters.Add("search", $"%{SearchTerm.ToLower()}%");
             }
 
             if (!string.IsNullOrEmpty(UserTypeFilter))
             {
                 cmd.Parameters.Add("userType", UserTypeFilter);
-            }
+        }
 
             if (!string.IsNullOrEmpty(StatusFilter))
             {
@@ -129,7 +129,7 @@ namespace WebLibrary.Pages.Admin
             // 获取当前管理员ID
             var adminId = User.FindFirst("UserId")?.Value;
             if (adminId == null)
-            {
+        {
                 TempData["ErrorMessage"] = "管理员身份验证失败";
                 return RedirectToPage();
             }

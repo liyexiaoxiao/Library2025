@@ -1,7 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 
-namespace WebLibrary.Utils
+namespace WebLibrary.Pages.Shared.Utils
 {
     public static class PasswordHelper
     {

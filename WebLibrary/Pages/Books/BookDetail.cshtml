@@ -1,0 +1,26 @@
+﻿@page
+@model WebLibrary.Pages.Books.BookDetailModel
+@{
+    ViewData["Title"] = "图书详情";
+}
+
+<div class="row">
+    <div class="col-md-3">
+        <img src="https://via.placeholder.com/260x350/e3f2fd/0056b3?text=BOOK" class="img-fluid rounded">
+    </div>
+    <div class="col-md-9">
+        <h3 class="text-primary mb-2">深入理解计算机系统</h3>
+        <p class="mb-1"><strong>作者：</strong>Randal E. Bryant</p>
+        <p class="mb-1"><strong>ISBN：</strong>9787111544937</p>
+        <p class="mb-1"><strong>简介：</strong>本书是一本计算机系统经典教材...</p>
+        <p class="mb-3"><strong>评分：</strong><span class="text-warning">★★★★☆ 4.7</span></p>
+
+        <div class="mb-2">
+            <span class="badge bg-info">可借副本：5</span>
+            <span class="badge bg-secondary">馆藏总量：7</span>
+        </div>
+
+        <button class="btn btn-primary me-2">立即借阅</button>
+        <button class="btn btn-outline-primary">预约</button>
+    </div>
+</div>
