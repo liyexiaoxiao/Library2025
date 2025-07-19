@@ -1,11 +1,6 @@
-using System;
-using System.ComponentModel.DataAnnotations;
-using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
-using WebLibrary.Utils;
 
 namespace WebLibrary.Pages.Account
 {

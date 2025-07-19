@@ -25,7 +25,6 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
-app.UseMiddleware<WebLibrary.Middleware.AuthRedirectMiddleware>();
 app.UseAuthentication();   // 认证
 app.UseAuthorization();    // 授权
 

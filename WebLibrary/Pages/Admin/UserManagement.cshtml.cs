@@ -2,9 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
-using System.ComponentModel.DataAnnotations;
 using System.Data;
-using WebLibrary.Utils;
+using WebLibrary.Pages.Shared.Utils;
 namespace WebLibrary.Pages.Admin
 {
     [Authorize(Roles = "管理员")]
@@ -34,6 +33,7 @@ namespace WebLibrary.Pages.Admin
             public string Email { get; set; } = "";
             public string UserType { get; set; } = "学生";
             public bool IsActive { get; set; } = true;
+            public int CreditScore { get; set; } = 100;
         }
         [BindProperty]
         public int UserId { get; set; }
@@ -53,7 +53,7 @@ namespace WebLibrary.Pages.Admin
 
             // 构建基础查询
             string baseQuery = @"
-                SELECT UserId, UserName, Email, UserType, Status
+                SELECT UserId, UserName, Email, UserType, Status, CreditScore
                 FROM Users 
                 WHERE 1=1";
 
@@ -103,6 +103,7 @@ namespace WebLibrary.Pages.Admin
                     Email = reader.GetString(2),
                     UserType = reader.GetString(3),
                     IsActive = reader.GetString(4) == "启用",
+                    CreditScore = reader.GetInt32(5),
                 });
             }
         }

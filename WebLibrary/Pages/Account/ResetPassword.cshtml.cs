@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Account
 {
@@ -23,6 +24,19 @@ namespace WebLibrary.Pages.Account
                 return Page();
             }
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            await conn.OpenAsync();
+
+            var cmd = new OracleCommand(
+                "UPDATE Users SET password = :pwd" +
+                "WHERE UserId = :id", conn);
+
+            cmd.Parameters.Add("pwd", PasswordHelper.HashPassword(NewPassword));
+            cmd.Parameters.Add("id", UserId);
+
+            await cmd.ExecuteNonQueryAsync();
+
+            HttpContext.Session.Remove("ResetUserId");
+            return RedirectToPage("/Account/Login");
         }
     }
 }
