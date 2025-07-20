@@ -1,0 +1,51 @@
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Oracle.ManagedDataAccess.Client;
+using WebLibrary.Pages.Shared.Utils;
+
+namespace WebLibrary.Pages.Admin
+{
+    public class UserDetailsModel : PageModel
+    {
+        private readonly IConfiguration _config;
+        public UserDetailsModel(IConfiguration config) => _config = config;
+
+        public UserDetailsInfo UserInfo { get; set; } = new UserDetailsInfo();
+        public void OnGet(int userId)
+        {
+            LoadUserDetails(userId);
+        }
+
+        private void LoadUserDetails(int userId)
+        {
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            var cmd = new OracleCommand(
+                @"SELECT u.UserName, u.Email, u.UserType, u.Status
+                  FROM Users u
+                  WHERE u.user_id = :id", conn);
+
+            cmd.Parameters.Add("id", userId);
+            using var reader = cmd.ExecuteReader();
+
+            if (reader.Read())
+            {
+                UserInfo = new UserDetailsInfo
+                {
+                    UserName = reader["UserName"].ToString(),
+                    Email = reader["Email"].ToString(),
+                    UserType = reader["UserType"].ToString(),
+                    IsActive = reader["Status"].ToString() == "∆Ù”√",
+                };
+            }
+        }
+
+        public class UserDetailsInfo
+        {
+            public string UserName { get; set; } = "";
+            public string Email { get; set; } = "";
+            public string UserType { get; set; } = "student";
+            public bool IsActive { get; set; }
+        }
+    }
+}

@@ -2,95 +2,209 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
-using WebLibrary.Pages.Shared.Models;
-
+using System.Data;
+using WebLibrary.Pages.Shared.Utils;
 namespace WebLibrary.Pages.Admin
 {
-    [Authorize(Roles = "图书馆管理员")] // 仅管理员可访问
+    [Authorize(Roles = "管理员")]
     public class UserManagementModel : PageModel
     {
         private readonly IConfiguration _config;
+        public UserManagementModel(IConfiguration config) => _config = config;
+        public List<UserInfo> Users { get; set; } = new List<UserInfo>();
 
-        // 绑定前端的用户列表数据
-        public List<User> Users { get; set; } = new();
+        public int CurrentPage { get; set; } = 1;
+        public int TotalPages { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
 
-        // 构造函数注入配置（用于获取数据库连接字符串）
-        public UserManagementModel(IConfiguration config)
+        [BindProperty(SupportsGet = true)]
+        public string? SearchTerm { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public string? UserTypeFilter { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public string? StatusFilter { get; set; }
+
+        public class UserInfo
         {
-            _config = config;
+            public int UserId { get; set; }
+            public string UserName { get; set; } = "";
+            public string Email { get; set; } = "";
+            public string UserType { get; set; } = "学生";
+            public bool IsActive { get; set; } = true;
+            public int CreditScore { get; set; } = 100;
+        }
+        [BindProperty]
+        public int UserId { get; set; }
+
+        [BindProperty]
+        public bool ForceChange { get; set; } = true;
+        public void OnGet(int page = 1)
+        {
+            CurrentPage = page;
+            LoadUsers();
         }
 
-        // GET请求：加载用户列表（支持搜索筛选）
-        public void OnGet(string? search)
+        private void LoadUsers()
         {
-            // 1. 连接数据库
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 2. 构建查询SQL（支持按用户名搜索）
-            var sql = @"
-                SELECT user_id, user_name, user_type, status, credit_score 
-                FROM users 
+            // 构建基础查询
+            string baseQuery = @"
+                SELECT UserId, UserName, Email, UserType, Status, CreditScore
+                FROM Users 
                 WHERE 1=1";
 
-            // 若有搜索关键词，添加筛选条件
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrEmpty(SearchTerm))
             {
-                sql += " AND user_name LIKE :search";
+                baseQuery += " AND (LOWER(UserName) LIKE :search OR LOWER(Email) LIKE :search)";
+            }
+            if (!string.IsNullOrEmpty(UserTypeFilter))
+            {
+                baseQuery += " AND UserType = :userType";
             }
 
-            // 3. 执行查询
-            using var cmd = new OracleCommand(sql, conn);
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrEmpty(StatusFilter))
             {
-                cmd.Parameters.Add("search", $"%{search}%"); // 模糊匹配
+                baseQuery += " AND Status = :isActive";
             }
+
+            var countCmd = new OracleCommand($"SELECT COUNT(*) FROM ({baseQuery})", conn);
+            AddParameters(countCmd);
+            int totalCount = Convert.ToInt32(countCmd.ExecuteScalar());
+
+            TotalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
+            CurrentPage = Math.Clamp(CurrentPage, 1, TotalPages);
+            int offset = (CurrentPage - 1) * PageSize;
+
+            string pagedQuery = $@"
+                SELECT * 
+                FROM (
+                    SELECT a.*, ROWNUM rnum 
+                    FROM ({baseQuery} ORDER BY user_id) a 
+                    WHERE ROWNUM <= :endRow
+                ) 
+                WHERE rnum > :startRow";
+
+            using var cmd = new OracleCommand(pagedQuery, conn);
+            AddParameters(cmd);
+            cmd.Parameters.Add("endRow", offset + PageSize);
+            cmd.Parameters.Add("startRow", offset);
 
             using var reader = cmd.ExecuteReader();
-
-            // 4. 读取数据并绑定到Users列表
             while (reader.Read())
             {
-                Users.Add(new User
+                Users.Add(new UserInfo
                 {
-                    UserId = Convert.ToInt32(reader["user_id"]),
-                    UserName = reader["user_name"].ToString()!,
-                    UserType = reader["user_type"].ToString()! switch
-                    {
-                        "student" => "学生",
-                        "teacher" => "教职工",
-                        "admin" => "图书馆管理员",
-                        _ => "其他"
-                    },
-                    Status = reader["status"].ToString()!,
-                    CreditScore = Convert.ToInt32(reader["credit_score"])
+                    UserId = reader.GetInt32(0),
+                    UserName = reader.GetString(1),
+                    Email = reader.GetString(2),
+                    UserType = reader.GetString(3),
+                    IsActive = reader.GetString(4) == "启用",
+                    CreditScore = reader.GetInt32(5),
                 });
             }
         }
 
-        // 处理用户状态变更（启用/禁用）
-        public IActionResult OnGetChangeStatus(int userId)
+        private void AddParameters(OracleCommand cmd)
         {
+            if (!string.IsNullOrEmpty(SearchTerm))
+                    {
+                cmd.Parameters.Add("search", $"%{SearchTerm.ToLower()}%");
+            }
+
+            if (!string.IsNullOrEmpty(UserTypeFilter))
+            {
+                cmd.Parameters.Add("userType", UserTypeFilter);
+        }
+
+            if (!string.IsNullOrEmpty(StatusFilter))
+            {
+                cmd.Parameters.Add("isActive", StatusFilter == "active" ? "启用" : "禁用");
+            }
+        }
+        public IActionResult OnPostResetPassword()
+        {
+            // 获取当前管理员ID
+            var adminId = User.FindFirst("UserId")?.Value;
+            if (adminId == null)
+        {
+                TempData["ErrorMessage"] = "管理员身份验证失败";
+                return RedirectToPage();
+            }
+
+            // 生成随机密码
+            string newPassword = GenerateRandomPassword();
+
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1. 查询当前状态
-            var getCmd = new OracleCommand(
-                "SELECT status FROM users WHERE user_id = :id", conn);
-            getCmd.Parameters.Add("id", userId);
-            var currentStatus = getCmd.ExecuteScalar()?.ToString() ?? "禁用";
+            using var transaction = conn.BeginTransaction();
+            try
+            {
+                // 更新用户密码
+                var updateCmd = new OracleCommand(
+                    "UPDATE Users SET password = :pwd" +
+                    "WHERE user_id = :id", conn);
+                updateCmd.Parameters.Add("pwd", PasswordHelper.HashPassword(newPassword));
+                updateCmd.Parameters.Add("id", UserId);
+                updateCmd.ExecuteNonQuery();
 
-            // 2. 切换状态（启用→禁用，禁用→启用）
-            var newStatus = currentStatus == "启用" ? "禁用" : "启用";
+                transaction.Commit();
 
-            // 3. 更新数据库
-            var updateCmd = new OracleCommand(
-                "UPDATE users SET status = :status WHERE user_id = :id", conn);
-            updateCmd.Parameters.Add("status", newStatus);
-            updateCmd.Parameters.Add("id", userId);
-            updateCmd.ExecuteNonQuery();
+                // 获取用户名用于显示
+                var nameCmd = new OracleCommand(
+                    "SELECT user_name FROM Users WHERE user_id = :id", conn);
+                nameCmd.Parameters.Add("id", UserId);
+                string userName = nameCmd.ExecuteScalar()?.ToString() ?? "用户";
 
-            // 4. 重定向回用户列表页（刷新数据）
+                TempData["SuccessMessage"] = $"用户 {userName} 的密码已重置！新密码为: <strong>{newPassword}</strong>。请告知用户及时修改密码。";
+            }
+            catch (Exception ex)
+            {
+                transaction.Rollback();
+                TempData["ErrorMessage"] = $"密码重置失败: {ex.Message}";
+            }
+
+            return RedirectToPage();
+        }
+
+        private string GenerateRandomPassword()
+        {
+            const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*";
+            var rng = new Random();
+            return new string(Enumerable.Repeat(chars, 10)
+                .Select(s => s[rng.Next(s.Length)]).ToArray());
+        }
+
+        public IActionResult OnPostbanUser(int userId)
+        {
+            var adminId = User.FindFirst("UserId")?.Value;
+            if (adminId == null)
+            {
+                TempData["ErrorMessage"] = "管理员身份验证失败";
+                return RedirectToPage();
+            }
+
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            try
+            {
+                // 更新用户状态
+                var cmd = new OracleCommand(
+                    "UPDATE Users SET Status = :status WHERE UserId = :id", conn);
+                cmd.Parameters.Add("status", "禁用");
+                cmd.Parameters.Add("id", userId);
+                cmd.ExecuteNonQuery();
+                TempData["SuccessMessage"] = $"用户状态已禁用";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"状态更新失败: {ex.Message}";
+            }
             return RedirectToPage();
         }
     }
