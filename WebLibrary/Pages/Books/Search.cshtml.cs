@@ -27,6 +27,14 @@ namespace WebLibrary.Pages.Books
         [BindProperty]
         public string? SearchCategory { get; set; }
 
+        [BindProperty]
+        public string? SearchISBN { get; set; }
+
+        [BindProperty]
+        public string? SearchPublisher { get; set; }
+
+        [BindProperty]
+        public DateTime? SearchPublicationDate { get; set; }
         public List<Book> SearchResults { get; set; } = new List<Book>();
 
         public void OnGet()
@@ -50,7 +58,7 @@ namespace WebLibrary.Pages.Books
         public async Task OnPostAdvancedSearchAsync()
         {
             // 执行高级搜索
-            SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory);
+            SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory, SearchISBN, SearchPublisher, SearchPublicationDate);
         }
 
         private async Task<List<Book>> SearchBooksAsync(string keyword)
@@ -73,7 +81,8 @@ namespace WebLibrary.Pages.Books
                     WHERE (UPPER(b.TITLE) LIKE :keyword 
                            OR UPPER(b.AUTHOR) LIKE :keyword 
                            OR UPPER(b.ISBN) LIKE :keyword
-                           OR UPPER(c.CATEGORY_NAME) LIKE :keyword)
+                           OR UPPER(c.CATEGORY_NAME) LIKE :keyword
+                           OR UPPER(b.PUBLISHER) LIKE :keyword)
                     ORDER BY b.TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
@@ -137,7 +146,7 @@ namespace WebLibrary.Pages.Books
             return books;
         }
 
-        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? category)
+        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? category, string? isbn, string? publisher, DateTime? publicationDate)
         {
             var books = new List<Book>();
 
@@ -166,6 +175,24 @@ namespace WebLibrary.Pages.Books
                 {
                     conditions.Add("UPPER(c.CATEGORY_NAME) = :category");
                     parameters.Add(new OracleParameter("category", category.ToUpper()));
+                }
+
+                if (!string.IsNullOrWhiteSpace(SearchISBN))
+                {
+                    conditions.Add("UPPER(ISBN) LIKE :isbn");
+                    parameters.Add(new OracleParameter("isbn", $"%{SearchISBN.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(SearchPublisher))
+                {
+                    conditions.Add("UPPER(PUBLISHER) LIKE :publisher");
+                    parameters.Add(new OracleParameter("publisher", $"%{SearchPublisher.ToUpper()}%"));
+                }
+
+                if (DateTime.TryParse(SearchPublicationDate?.ToString(), out var pubDate))
+                {
+                    conditions.Add("PUBLICATION_DATE >= :publicationDate");
+                    parameters.Add(new OracleParameter("publicationDate", pubDate));
                 }
 
                 // 基础查询
@@ -205,14 +232,14 @@ namespace WebLibrary.Pages.Books
                 // 如果CATEGORY表不存在，使用简化查询
                 if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
                 {
-                    books = await AdvancedSearchBooksSimpleAsync(title, author, category);
+                    books = await AdvancedSearchBooksSimpleAsync(title, author, category, isbn, publisher, publicationDate);
                 }
             }
 
             return books;
         }
 
-        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? category)
+        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? category, string? isbn, string? publisher, DateTime? publicationDate)
         {
             var books = new List<Book>();
 
@@ -241,6 +268,24 @@ namespace WebLibrary.Pages.Books
                 {
                     conditions.Add("UPPER(CATEGORY_ID) = :category");
                     parameters.Add(new OracleParameter("category", category.ToUpper()));
+                }
+
+                if (!string.IsNullOrWhiteSpace(SearchISBN))
+                {
+                    conditions.Add("UPPER(ISBN) LIKE :isbn");
+                    parameters.Add(new OracleParameter("isbn", $"%{SearchISBN.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(SearchPublisher))
+                {
+                    conditions.Add("UPPER(PUBLISHER) LIKE :publisher");
+                    parameters.Add(new OracleParameter("publisher", $"%{SearchPublisher.ToUpper()}%"));
+                }
+
+                if (DateTime.TryParse(SearchPublicationDate?.ToString(), out var pubDate))
+                {
+                    conditions.Add("PUBLICATION_DATE >= :publicationDate");
+                    parameters.Add(new OracleParameter("publicationDate", pubDate));
                 }
 
                 // 基础查询
