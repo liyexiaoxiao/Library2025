@@ -9,7 +9,7 @@
 <!-- 基本搜索区域 -->
 <div class="card mb-4">
     <div class="card-body">
-        <form method="post">
+        <form method="post" asp-page-handler="BasicSearch">
             <div class="row">
                 <div class="col-md-10">
                     <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="请输入书名、作者或ISBN进行搜索..." />
@@ -46,6 +46,23 @@
                             <label for="SearchAuthor" class="form-label">作者</label>
                             <input type="text" class="form-control" asp-for="SearchAuthor" placeholder="请输入作者姓名" />
                         </div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+                            <label for="SearchISBN" class="form-label">ISBN</label>
+                            <input type="text" class="form-control" asp-for="SearchISBN" placeholder="请输入ISBN号" />
+						</div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+                            <label for="SearchPublisher" class="form-label">出版社</label>
+                            <input type="text" class="form-control" asp-for="SearchPublisher" placeholder="请输入出版社名称" />
+						</div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+							<label for="SearchPublicationDate" class="form-label">在这一天或之后出版</label>
+                            <input type="date" class="form-control" asp-for="SearchPublicationDate" />
                     </div>
                     <div class="col-md-4">
                         <div class="mb-3">
