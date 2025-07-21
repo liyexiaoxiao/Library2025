@@ -28,7 +28,9 @@ namespace WebLibrary.Pages.Account
                     Email = r["email"].ToString()!,
                     Phone = r["phone"].ToString()!,
                     UserType = r["user_type"].ToString()!,
-                    Status = r["status"].ToString()!
+                    Status = r["status"].ToString()!,
+                    CreditScore = Convert.ToInt32(r["credit_score"]),
+                    IsLimited = Convert.ToBoolean(r["is_limited"])
                 };
             }
         }

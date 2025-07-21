@@ -3,25 +3,32 @@
 @{
     ViewData["Title"] = "编辑个人信息";
 }
+
 <h2 class="mb-4">编辑个人信息</h2>
 
 <form method="post" class="needs-validation" novalidate style="max-width: 500px;">
+    <!-- 全局错误提示 -->
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
     <!-- 用户名 -->
     <div class="mb-3">
         <label asp-for="UserName" class="form-label">用户名</label>
         <input asp-for="UserName" class="form-control" />
+        <span asp-validation-for="UserName" class="text-danger"></span>
     </div>
 
-    <!-- 邮箱 -->
+    <!-- 邮箱（允许为空） -->
     <div class="mb-3">
         <label asp-for="Email" class="form-label">邮箱</label>
-        <input asp-for="Email" type="email" class="form-control" required />
+        <input asp-for="Email" type="email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
     </div>
 
     <!-- 手机号 -->
     <div class="mb-3">
         <label asp-for="Phone" class="form-label">手机号</label>
         <input asp-for="Phone" class="form-control" />
+        <span asp-validation-for="Phone" class="text-danger"></span>
     </div>
 
     <hr />
@@ -30,13 +37,19 @@
     <div class="mb-3">
         <label asp-for="NewPassword" class="form-label">新密码（留空不修改）</label>
         <input asp-for="NewPassword" type="password" class="form-control" />
+        <span asp-validation-for="NewPassword" class="text-danger"></span>
     </div>
 
     <div class="mb-3">
         <label asp-for="ConfirmPassword" class="form-label">确认新密码</label>
         <input asp-for="ConfirmPassword" type="password" class="form-control" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
     </div>
 
     <button type="submit" class="btn btn-success">保存</button>
     <a class="btn btn-secondary ms-2" asp-page="/Account/Profile">取消</a>
 </form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
