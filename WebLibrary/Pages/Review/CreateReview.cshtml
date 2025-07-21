@@ -6,140 +6,38 @@
 
 <div class="container mt-4">
     <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <!-- 页面标题和返回链接（右上角） -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2 class="text-primary mb-0">发表书评</h2>
-                <a asp-page="/Review/Index" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left"></i> 返回
-                </a>
-            </div>
-
-            <!-- 书评表单 -->
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <form>
-                        <!-- 图书选择 -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">输入图书名称</label>
-                            <input type="text" class="form-control" placeholder="请输入要评价的图书名称">
-                        </div>
-
-                        <!-- 评分选择 -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">评分</label>
-                            <div class="d-flex align-items-center">
-                                <div class="rating-stars me-3">
-                                    <input type="radio" id="star5" name="rating" value="5" class="d-none">
-                                    <label for="star5" class="star-label">★</label>
-                                    <input type="radio" id="star4" name="rating" value="4" class="d-none">
-                                    <label for="star4" class="star-label">★</label>
-                                    <input type="radio" id="star3" name="rating" value="3" class="d-none">
-                                    <label for="star3" class="star-label">★</label>
-                                    <input type="radio" id="star2" name="rating" value="2" class="d-none">
-                                    <label for="star2" class="star-label">★</label>
-                                    <input type="radio" id="star1" name="rating" value="1" class="d-none">
-                                    <label for="star1" class="star-label">★</label>
-                                </div>
-                                <span id="rating-text" class="text-muted">请选择评分</span>
-                            </div>
-                        </div>
-
-                        <!-- 评论内容 -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">评论内容</label>
-                            <textarea class="form-control" rows="6" placeholder="请详细分享您对这本书的看法..."></textarea>
-                            <small class="text-muted">至少填写20个字</small>
-                        </div>
-
-                        <!-- 标签选择 -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">添加标签</label>
-                            <div class="d-flex flex-wrap gap-2 mb-2">
-                                <input type="checkbox" class="btn-check" id="tag1" autocomplete="off">
-                                <label class="btn btn-sm btn-outline-primary" for="tag1">经典著作</label>
-                                
-                                <input type="checkbox" class="btn-check" id="tag2" autocomplete="off">
-                                <label class="btn btn-sm btn-outline-primary" for="tag2">适合初学者</label>
-                                
-                                <input type="checkbox" class="btn-check" id="tag3" autocomplete="off">
-                                <label class="btn btn-sm btn-outline-primary" for="tag3">进阶必备</label>
-                                
-                                <input type="checkbox" class="btn-check" id="tag4" autocomplete="off">
-                                <label class="btn btn-sm btn-outline-primary" for="tag4">内容全面</label>
-                                
-                                <input type="checkbox" class="btn-check" id="tag5" autocomplete="off">
-                                <label class="btn btn-sm btn-outline-primary" for="tag5">实践性强</label>
-                            </div>
-                            <input type="text" class="form-control form-control-sm w-50" placeholder="自定义标签 (按回车添加)">
-                        </div>
-
-                        <!-- 提交按钮 -->
-                        <div class="d-flex justify-content-between mt-4">
-                            <button type="button" class="btn btn-outline-secondary">保存草稿</button>
-                            <button type="submit" class="btn btn-primary px-4">
-                                <i class="bi bi-send-fill me-2"></i>提交评论
-                            </button>
-                        </div>
-                    </form>
+        <div class="col-md-6">
+            <h2>发表书评</h2>
+            
+            <form method="post">
+                <!-- 图书ID输入 -->
+                <div class="mb-3">
+                    <label asp-for="Input.BookId" class="form-label">图书ID</label>
+                    <input asp-for="Input.BookId" class="form-control" type="number">
+                    <span asp-validation-for="Input.BookId" class="text-danger"></span>
                 </div>
-            </div>
-
-            <!-- 书评指南 -->
-            <div class="card mt-4">
-                <div class="card-header bg-light">
-                    <h5 class="mb-0">📝 书评撰写指南</h5>
+                
+                <!-- 评分 -->
+                <div class="mb-3">
+                    <label asp-for="Input.Rating" class="form-label">评分 (1-5星)</label>
+                    <input asp-for="Input.Rating" class="form-control" type="number" min="1" max="5">
+                    <span asp-validation-for="Input.Rating" class="text-danger"></span>
                 </div>
-                <div class="card-body">
-                    <ul class="mb-0">
-                        <li>分享您对书籍内容的真实感受</li>
-                        <li>可以讨论书籍的优点和不足之处</li>
-                        <li>适合哪些读者群体阅读</li>
-                        <li>与其他同类书籍的比较</li>
-                        <li>您的个人收获和体会</li>
-                    </ul>
+                
+                <!-- 评论内容 -->
+                <div class="mb-3">
+                    <label asp-for="Input.Content" class="form-label">评论内容</label>
+                    <textarea asp-for="Input.Content" class="form-control" rows="4"></textarea>
+                    <span asp-validation-for="Input.Content" class="text-danger"></span>
                 </div>
-            </div>
+                
+                <button type="submit" class="btn btn-primary">提交评论</button>
+                <a asp-page="/Review/Index" class="btn btn-secondary">取消</a>
+            </form>
         </div>
     </div>
 </div>
 
-<style>
-    .rating-stars {
-        display: flex;
-        flex-direction: row-reverse;
-        justify-content: flex-end;
-    }
-    .star-label {
-        font-size: 2rem;
-        color: #ddd;
-        cursor: pointer;
-        transition: color 0.2s;
-    }
-    .star-label:hover,
-    .star-label:hover ~ .star-label,
-    input[type="radio"]:checked ~ .star-label {
-        color: #ffc107;
-    }
-    input[type="radio"]:checked + .star-label ~ .star-label {
-        color: #ffc107;
-    }
-</style>
-
-<script>
-    // 星级评分交互
-    document.querySelectorAll('.rating-stars input[type="radio"]').forEach(radio => {
-        radio.addEventListener('change', function() {
-            const ratingText = document.getElementById('rating-text');
-            const ratings = {
-                '1': '很差',
-                '2': '较差',
-                '3': '一般',
-                '4': '推荐',
-                '5': '力荐'
-            };
-            ratingText.textContent = `${this.value}星 - ${ratings[this.value]}`;
-            ratingText.className = 'text-warning';
-        });
-    });
-</script>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
