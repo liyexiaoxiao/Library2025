@@ -4,6 +4,22 @@
     ViewData["Title"] = "借阅服务";
 }
 
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Message"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3"><a asp-page="/Borrow/BorrowBook" class="btn btn-primary w-100 py-4">借书</a></div>
     <div class="col-6 col-md-3"><a asp-page="/Borrow/RenewBook" class="btn btn-primary w-100 py-4">续借</a></div>
@@ -24,7 +40,7 @@
                 <td>@book.DueDate.ToString("yyyy-MM-dd")</td>
                 <td><span class="badge @(book.Status.Contains("到期") ? "bg-warning" : "bg-success")">@book.Status</span></td>
                 <td>
-                    <form method="post" asp-page-handler="Return" asp-route-title="@book.BookTitle" asp-route-dueDate="@book.DueDate.ToString("yyyy-MM-dd")" style="display:inline;">
+                    <form method="post" asp-page-handler="Return" asp-route-recordId="@book.RecordId" asp-route-copyId="@book.CopyId" style="display:inline;">
                         <button type="submit" class="btn btn-sm btn-outline-primary">还书</button>
                     </form>
                 </td>

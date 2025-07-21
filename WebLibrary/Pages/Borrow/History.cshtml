@@ -27,25 +27,25 @@
                 <td>@record.Author</td>
                 <td>@record.BorrowDate.ToString("yyyy-MM-dd")</td>
                 <td>@record.DueDate.ToString("yyyy-MM-dd")</td>
-                <td>@(record.ReturnDate.HasValue ? record.ReturnDate.Value.ToString("yyyy-MM-dd") : "未归还")</td>
+                <td>@(record.ReturnDate.HasValue ? record.ReturnDate.Value.ToString("yyyy-MM-dd") : "无")</td>
                 <td>@record.RenewTimes</td>
                 <td>
                     @switch(record.Status)
                     {
                         case "lending":
-                            <span class="badge bg-primary">借阅中</span>;
+                            <span class="badge bg-primary">借阅中</span>
                             break;
                         case "returned":
-                            <span class="badge bg-success">已归还</span>;
+                            <span class="badge bg-success">已归还</span>
                             break;
                         case "overdue":
-                            <span class="badge bg-danger">逾期未还</span>;
+                            <span class="badge bg-danger">逾期未还</span>
                             break;
                         case "overdue_returned":
-                            <span class="badge bg-warning">逾期归还</span>;
+                            <span class="badge bg-warning">逾期归还</span>
                             break;
                         default:
-                            <span class="badge bg-secondary">未知</span>;
+                            <span class="badge bg-secondary">未知</span>
                             break;
                     }
                 </td>

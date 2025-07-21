@@ -25,7 +25,7 @@ namespace WebLibrary.Pages.Borrow
             using var conn = new OracleConnection(_configuration.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = new OracleCommand(
-                @"SELECT br.record_id, b.title, b.author, br.borrow_date, br.due_date, br.status, br.renew_times
+                @"SELECT br.record_id, b.title, b.author, br.borrow_date, br.due_date, br.status, br.renew_times, br.return_date
                   FROM BorrowRecord br
                   JOIN Copy c ON br.copy_id = c.copy_id
                   JOIN Book b ON c.book_id = b.book_id
@@ -44,6 +44,7 @@ namespace WebLibrary.Pages.Borrow
                     DueDate = Convert.ToDateTime(reader["due_date"]),
                     Status = reader["status"].ToString(),
                     RenewTimes = Convert.ToInt32(reader["renew_times"]),
+                    ReturnDate = reader["return_date"] != DBNull.Value ? Convert.ToDateTime(reader["return_date"]) : null
                 });
             }
         }
