@@ -39,7 +39,7 @@ namespace WebLibrary.Pages.Borrow
                 cmd_find_available_copy.Parameters.Add("bookId", bookId);
                 var copyId = cmd_find_available_copy.ExecuteScalar();
 
-                if (copyId != null)
+                if (copyId != null) // 更新BORROWRECORD表、COPY表和 BOOK表
                 {
                     using var cmd_insert_record = new Oracle.ManagedDataAccess.Client.OracleCommand(
                         "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES) " +
@@ -56,6 +56,10 @@ namespace WebLibrary.Pages.Borrow
                         "UPDATE COPY SET status = 'BORROWED' WHERE copy_id = :copyId", conn);
                     cmd_update_copy_status.Parameters.Add("copyId", int.Parse(copyId.ToString()!));
                     cmd_update_copy_status.ExecuteNonQuery();
+                    using var com_update_available_copy = new Oracle.ManagedDataAccess.Client.OracleCommand(
+                        "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES - 1 WHERE BOOK_ID = :bookId", conn);
+                    com_update_available_copy.Parameters.Add("bookId", int.Parse(bookId.ToString()!));
+                    com_update_available_copy.ExecuteNonQuery();
 
                     TempData["Message"] = "借阅成功！请在30天内归还或续借。";
                 }
