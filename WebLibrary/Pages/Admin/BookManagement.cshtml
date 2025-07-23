@@ -1,14 +1,13 @@
 ﻿@page
 @model WebLibrary.Pages.Admin.BookManagementModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "图书管理";
 }
 
 <div class="d-flex justify-content-between mb-3">
     <h5 class="text-primary">图书列表</h5>
-    <button class="btn btn-primary"
-            data-bs-toggle="modal"
-            data-bs-target="#createBookModal">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createBookModal">
         + 新增图书
     </button>
 </div>
@@ -26,52 +25,51 @@
         </tr>
     </thead>
     <tbody>
-@foreach (var b in Model.Books)
-{
-    <tr>
-        <td>@b.BookId</td>
-        <td>@b.Title</td>
-        <td>@b.CategoryName</td>
-        <td>@b.ISBN</td>
-        <td>@b.AvailableCopies/@b.TotalCopies</td>
-        <td>
-            @if (b.AvailableCopies > 0)
-            {
-                <span class="badge bg-success">可借</span>
-            }
-            else
-            {
-                <span class="badge bg-secondary">不可借</span>
-            }
-        </td>
-        <td>
-            <!-- 使用 data-* 携带所有字段，彻底避免字符串转义问题 -->
-            <button type="button"
-                    class="btn btn-sm btn-outline-primary js-edit"
-                    data-id="@b.BookId"
-                    data-title="@b.Title"
-                    data-author="@b.Author"
-                    data-isbn="@b.ISBN"
-                    data-publisher="@(b.Publisher ?? "")"
-                    data-pubdate="@(b.PublicationDate?.ToString("yyyy-MM-dd") ?? "")"
-                    data-categoryid="@b.CategoryId"
-                    data-totalcopies="@b.TotalCopies"
-                    data-description="@(b.Description ?? "")"
-                    data-bs-toggle="modal"
-                    data-bs-target="#editBookModal">
-                编辑
-            </button>
+        @foreach (var b in Model.Books)
+        {
+            <tr>
+                <td>@b.BookId</td>
+                <td>@b.Title</td>
+                <td>@b.CategoryName</td>
+                <td>@b.ISBN</td>
+                <td>@b.AvailableCopies/@b.TotalCopies</td>
+                <td>
+                    @if (b.AvailableCopies > 0)
+                    {
+                        <span class="badge bg-success">可借</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">不可借</span>
+                    }
+                </td>
+                <td>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary js-edit"
+                            data-id="@b.BookId"
+                            data-title="@b.Title"
+                            data-author="@b.Author"
+                            data-isbn="@b.ISBN"
+                            data-publisher="@(b.Publisher ?? "")"
+                            data-pubdate="@(b.PublicationDate?.ToString("yyyy-MM-dd") ?? "")"
+                            data-categoryid="@b.CategoryId"
+                            data-totalcopies="@b.TotalCopies"
+                            data-description="@(b.Description ?? "")"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editBookModal">
+                        编辑
+                    </button>
 
-            <form method="post"
-                  asp-page-handler="Delete"
-                  asp-route-id="@b.BookId"
-                  class="d-inline"
-                  onsubmit="return confirm('确认删除？');">
-                <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
-            </form>
-        </td>
-    </tr>
-}
+                    <form method="post"
+                          asp-page-handler="Delete"
+                          asp-route-id="@b.BookId"
+                          class="d-inline"
+                          onsubmit="return confirm('确认删除？');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+        }
     </tbody>
 </table>
 
@@ -84,6 +82,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div id="createErrorBox" class="alert alert-danger d-none"></div>
+
                 <form asp-page-handler="Create" method="post" class="row g-3">
                     @Html.AntiForgeryToken()
 
@@ -109,10 +109,7 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="NewBook.CategoryId" class="form-label"></label>
-                        <select asp-for="NewBook.CategoryId"
-                                asp-items="Model.CategoryOptions"
-                                class="form-select"
-                                required>
+                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required>
                             <option value="">-- 请选择分类 --</option>
                         </select>
                     </div>
@@ -144,6 +141,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div id="editErrorBox" class="alert alert-danger d-none"></div>
+
                 <form asp-page-handler="Edit" method="post" class="row g-3">
                     @Html.AntiForgeryToken()
                     <input asp-for="NewBook.BookId" type="hidden" />
@@ -170,10 +169,7 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="NewBook.CategoryId" class="form-label"></label>
-                        <select asp-for="NewBook.CategoryId"
-                                asp-items="Model.CategoryOptions"
-                                class="form-select"
-                                required>
+                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required>
                             <option value="">-- 请选择分类 --</option>
                         </select>
                     </div>
@@ -196,27 +192,43 @@
     </div>
 </div>
 
-@section Scripts{
-<script>
-    // 统一监听所有编辑按钮
-    document.addEventListener('click', function (e) {
-        if (!e.target.classList.contains('js-edit')) return;
+@section Scripts {
+    <script>
+        // 编辑按钮填充
+        document.addEventListener('click', function (e) {
+            if (!e.target.classList.contains('js-edit')) return;
+            const d = e.target.dataset;
+            const m = document.getElementById('editBookModal');
 
-        const btn = e.target;
-        const modal = document.getElementById('editBookModal');
+            m.querySelector('[name="NewBook.BookId"]').value          = d.id;
+            m.querySelector('[name="NewBook.Title"]').value           = d.title ?? '';
+            m.querySelector('[name="NewBook.Author"]').value          = d.author ?? '';
+            m.querySelector('[name="NewBook.ISBN"]').value            = d.isbn ?? '';
+            m.querySelector('[name="NewBook.Publisher"]').value       = d.publisher ?? '';
+            m.querySelector('[name="NewBook.PublicationDate"]').value = d.pubdate ?? '';
+            m.querySelector('[name="NewBook.CategoryId"]').value      = d.categoryid ?? '';
+            m.querySelector('[name="NewBook.TotalCopies"]').value     = d.totalcopies ?? '';
+            m.querySelector('[name="NewBook.Description"]').value     = d.description ?? '';
 
-        // dataset 自动把 data-xxx 转成 camelCase 属性
-        const d = btn.dataset;
+            document.getElementById('editErrorBox').classList.add('d-none');
+        });
 
-        modal.querySelector('[name="NewBook.BookId"]').value          = d.id;
-        modal.querySelector('[name="NewBook.Title"]').value           = d.title ?? '';
-        modal.querySelector('[name="NewBook.Author"]').value          = d.author ?? '';
-        modal.querySelector('[name="NewBook.ISBN"]').value            = d.isbn ?? '';
-        modal.querySelector('[name="NewBook.Publisher"]').value       = d.publisher ?? '';
-        modal.querySelector('[name="NewBook.PublicationDate"]').value = d.pubdate ?? '';
-        modal.querySelector('[name="NewBook.CategoryId"]').value      = d.categoryid ?? '';
-        modal.querySelector('[name="NewBook.TotalCopies"]').value     = d.totalcopies ?? '';
-        modal.querySelector('[name="NewBook.Description"]').value     = d.description ?? '';
-    });
-</script>
+        // 后端错误回显（ISBN重复等）
+        const errMsg    = @Html.Raw(JsonSerializer.Serialize(Model.ErrorMessage ?? ""));
+        const errorFrom = @Html.Raw(JsonSerializer.Serialize(Model.ErrorModal ?? ""));
+
+        if (errMsg) {
+            if (errorFrom === "create") {
+                const box = document.getElementById('createErrorBox');
+                box.textContent = errMsg; // 显示 “ISBN重复”
+                box.classList.remove('d-none');
+                new bootstrap.Modal(document.getElementById('createBookModal')).show();
+            } else if (errorFrom === "edit") {
+                const box = document.getElementById('editErrorBox');
+                box.textContent = errMsg;
+                box.classList.remove('d-none');
+                new bootstrap.Modal(document.getElementById('editBookModal')).show();
+            }
+        }
+    </script>
 }
