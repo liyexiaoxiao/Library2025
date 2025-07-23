@@ -30,6 +30,7 @@ namespace WebLibrary.Pages.Admin
         // 表单 DTO
         public class NewBookInputModel
         {
+            public int BookId { get; set; }
             [Required] public string Title { get; set; } = "";
             [Required] public string Author { get; set; } = "";
             [Required] public string ISBN { get; set; } = "";
@@ -50,8 +51,7 @@ namespace WebLibrary.Pages.Admin
         // 处理新增
         public IActionResult OnPostCreate()
         {
-            LoadBooks();
-            LoadCategories();
+            OnGet();
 
             if (!ModelState.IsValid)
             {
@@ -65,6 +65,7 @@ namespace WebLibrary.Pages.Admin
             // ISBN 唯一性检查
             using (var chk = conn.CreateCommand())
             {
+                chk.BindByName = true;
                 chk.CommandText = "SELECT 1 FROM ADMINISTRATOR.BOOK WHERE ISBN = :isbn";
                 chk.Parameters.Add("isbn", NewBook.ISBN);
                 if (chk.ExecuteScalar() != null)
@@ -74,7 +75,7 @@ namespace WebLibrary.Pages.Admin
                 }
             }
 
-            // 插入新书（不指定 BOOK_RATING）
+            // 插入新书
             const string sql = @"
 INSERT INTO ADMINISTRATOR.BOOK
  (BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER,
@@ -88,6 +89,8 @@ VALUES
 
             using (var cmd = new OracleCommand(sql, conn))
             {
+                cmd.BindByName = true;
+
                 cmd.Parameters.Add("title", NewBook.Title);
                 cmd.Parameters.Add("author", NewBook.Author);
                 cmd.Parameters.Add("isbn", NewBook.ISBN);
@@ -97,10 +100,69 @@ VALUES
                 cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
                 cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
                 cmd.Parameters.Add("avail", NewBook.TotalCopies!.Value);
+
                 cmd.ExecuteNonQuery();
             }
 
-            // 刷新页面（会自动关闭 Modal）
+            return RedirectToPage();
+        }
+
+        // 处理编辑（更新）操作
+        public IActionResult OnPostEdit()
+        {
+            OnGet();
+
+            if (!ModelState.IsValid || NewBook.BookId <= 0)
+            {
+                ErrorMessage = "请检查输入后再试。";
+                return Page();
+            }
+
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // 确认该 BOOK_ID 存在
+            using (var chk = conn.CreateCommand())
+            {
+                chk.BindByName = true;
+                chk.CommandText = "SELECT 1 FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
+                chk.Parameters.Add("id", NewBook.BookId);
+                if (chk.ExecuteScalar() == null)
+                {
+                    ErrorMessage = "未找到要编辑的图书";
+                    return Page();
+                }
+            }
+
+            // 执行更新
+            const string sql = @"
+UPDATE ADMINISTRATOR.BOOK
+   SET TITLE            = :title,
+       AUTHOR           = :author,
+       ISBN             = :isbn,
+       PUBLISHER        = :publisher,
+       PUBLICATION_DATE = :pubDate,
+       CATEGORY_ID      = :catId,
+       DESCRIPTION      = :descr,
+       TOTAL_COPIES     = :total,
+       AVAILABLE_COPIES = :total
+ WHERE BOOK_ID         = :id";
+
+            using var cmd = new OracleCommand(sql, conn);
+            cmd.BindByName = true;
+
+            cmd.Parameters.Add("title", NewBook.Title);
+            cmd.Parameters.Add("author", NewBook.Author);
+            cmd.Parameters.Add("isbn", NewBook.ISBN);
+            cmd.Parameters.Add("publisher", (object?)NewBook.Publisher ?? DBNull.Value);
+            cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
+            cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
+            cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
+            cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
+            cmd.Parameters.Add("id", NewBook.BookId);
+
+            cmd.ExecuteNonQuery();
+
             return RedirectToPage();
         }
 
@@ -110,6 +172,7 @@ VALUES
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
+            cmd.BindByName = true;
             cmd.CommandText = "DELETE FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
             cmd.Parameters.Add("id", id);
             cmd.ExecuteNonQuery();
@@ -128,13 +191,16 @@ SELECT b.BOOK_ID,
        b.TITLE,
        b.AUTHOR,
        b.ISBN,
+       b.PUBLISHER,
+       b.PUBLICATION_DATE,
+       b.CATEGORY_ID,
+       b.DESCRIPTION,
        b.TOTAL_COPIES,
        b.AVAILABLE_COPIES,
        c.CATEGORY_NAME
   FROM ADMINISTRATOR.BOOK b
   LEFT JOIN ADMINISTRATOR.CATEGORY c
-    ON b.CATEGORY_ID = c.CATEGORY_ID
- ORDER BY b.TITLE";
+    ON b.CATEGORY_ID = c.CATEGORY_ID";
             using var rdr = cmd.ExecuteReader();
             while (rdr.Read())
             {
@@ -144,9 +210,13 @@ SELECT b.BOOK_ID,
                     Title = rdr.GetString(1),
                     Author = rdr.GetString(2),
                     ISBN = rdr.GetString(3),
-                    TotalCopies = rdr.GetInt32(4),
-                    AvailableCopies = rdr.GetInt32(5),
-                    CategoryName = rdr.IsDBNull(6) ? "—" : rdr.GetString(6)
+                    Publisher = rdr.IsDBNull(4) ? null : rdr.GetString(4),
+                    PublicationDate = rdr.IsDBNull(5) ? null : rdr.GetDateTime(5),
+                    CategoryId = rdr.IsDBNull(6) ? 0 : rdr.GetInt32(6),
+                    Description = rdr.IsDBNull(7) ? null : rdr.GetString(7),
+                    TotalCopies = rdr.GetInt32(8),
+                    AvailableCopies = rdr.GetInt32(9),
+                    CategoryName = rdr.IsDBNull(10) ? "—" : rdr.GetString(10)
                 });
             }
         }
