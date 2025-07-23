@@ -28,6 +28,7 @@ namespace WebLibrary.Pages.Borrow
                 var userId = User.FindFirst("UserId")?.Value;
                 var borrowDate = DateTime.Now;
                 var dueDate = DateTime.Now.AddDays(30); // Borrow for 30 days
+                var lastFinedDate = DateTime.Now; // Default to now, can be updated later if needed
                 var status = "lending";
                 var renewTimes = 0;
                 using var cmd_find_book_id = new Oracle.ManagedDataAccess.Client.OracleCommand(
@@ -42,13 +43,14 @@ namespace WebLibrary.Pages.Borrow
                 if (copyId != null) // 更新BORROWRECORD表、COPY表和 BOOK表
                 {
                     using var cmd_insert_record = new Oracle.ManagedDataAccess.Client.OracleCommand(
-                        "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES) " +
-                        "VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :status, :renewTimes)", conn);
+                        "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, LAST_FINED_DATE, STATUS, RENEW_TIMES) " +
+                        "VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :lastFinedDate, :status, :renewTimes)", conn);
                     cmd_insert_record.Parameters.Add("recordId", newRecordId);
                     cmd_insert_record.Parameters.Add("userId", int.Parse(userId!));
                     cmd_insert_record.Parameters.Add("copyId", int.Parse(copyId.ToString()!));
                     cmd_insert_record.Parameters.Add("borrowDate", borrowDate);
                     cmd_insert_record.Parameters.Add("dueDate", dueDate);
+                    cmd_insert_record.Parameters.Add("lastFinedDate", lastFinedDate);
                     cmd_insert_record.Parameters.Add("status", status);
                     cmd_insert_record.Parameters.Add("renewTimes", renewTimes);
                     cmd_insert_record.ExecuteNonQuery();
