@@ -1,33 +1,36 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
 using Microsoft.Extensions.Configuration;
 using WebLibrary.Pages.Shared.Models;
+using System.Data;
 
 namespace WebLibrary.Pages.Admin
 {
     public class BookManagementModel : PageModel
     {
         private readonly IConfiguration _cfg;
+
         public BookManagementModel(IConfiguration cfg) => _cfg = cfg;
 
-        // ÁĞ±íÊı¾İ
+        // åˆ—è¡¨æ•°æ®
         public List<Book> Books { get; set; } = new();
 
-        // ·ÖÀàÏÂÀ­
+        // åˆ†ç±»ä¸‹æ‹‰
         public List<SelectListItem> CategoryOptions { get; set; } = new();
 
-        // Modal µÄ°ó¶¨Ä£ĞÍ
+        // Modal çš„ç»‘å®šæ¨¡å‹
         [BindProperty] public NewBookInputModel NewBook { get; set; } = new();
 
-        // ´íÎóÌáÊ¾
+        // é”™è¯¯æç¤º
         public string? ErrorMessage { get; set; }
 
-        // ±íµ¥ DTO
+        // è¡¨å• DTO
         public class NewBookInputModel
         {
             [Required] public string Title { get; set; } = "";
@@ -40,14 +43,14 @@ namespace WebLibrary.Pages.Admin
             public string? Description { get; set; }
         }
 
-        // Ò³Ãæ¼ÓÔØ
+        // é¡µé¢åŠ è½½
         public void OnGet()
         {
             LoadBooks();
             LoadCategories();
         }
 
-        // ´¦ÀíĞÂÔö
+        // å¤„ç†æ–°å¢
         public IActionResult OnPostCreate()
         {
             LoadBooks();
@@ -55,37 +58,30 @@ namespace WebLibrary.Pages.Admin
 
             if (!ModelState.IsValid)
             {
-                ErrorMessage = "ÇëÌîĞ´ËùÓĞ±ØÌîÏî²¢±£Ö¤ÊıÖµºÏ·¨¡£";
+                ErrorMessage = "è¯·å¡«å†™æ‰€æœ‰å¿…å¡«é¡¹å¹¶ä¿è¯æ•°å€¼åˆæ³•ã€‚";
                 return Page();
             }
 
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // ISBN Î¨Ò»ĞÔ¼ì²é
+            // ISBN å”¯ä¸€æ€§æ£€æŸ¥
             using (var chk = conn.CreateCommand())
             {
                 chk.CommandText = "SELECT 1 FROM ADMINISTRATOR.BOOK WHERE ISBN = :isbn";
                 chk.Parameters.Add("isbn", NewBook.ISBN);
                 if (chk.ExecuteScalar() != null)
                 {
-                    ErrorMessage = "ISBN ÒÑ´æÔÚ";
+                    ErrorMessage = "ISBN å·²å­˜åœ¨";
                     return Page();
                 }
             }
 
-            // ²åÈëĞÂÊé£¨²»Ö¸¶¨ BOOK_RATING£©
-            const string sql = @"
-INSERT INTO ADMINISTRATOR.BOOK
- (BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER,
-  PUBLICATION_DATE, CATEGORY_ID, DESCRIPTION,
-  TOTAL_COPIES, AVAILABLE_COPIES)
-VALUES
- (BOOK_SEQ.NEXTVAL,
-  :title, :author, :isbn, :publisher,
-  :pubDate, :catId, :descr,
-  :total, :avail)";
-
+            // æ’å…¥æ–°ä¹¦ï¼ˆä¸æŒ‡å®š BOOK_RATINGï¼‰
+            const string sql = @"INSERT INTO ADMINISTRATOR.BOOK (BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER, PUBLICATION_DATE, CATEGORY_ID, DESCRIPTION, TOTAL_COPIES, AVAILABLE_COPIES)
+                                 VALUES (BOOK_SEQ.NEXTVAL, :title, :author, :isbn, :publisher, :pubDate, :catId, :descr, :total, :avail)
+                                 RETURNING BOOK_ID INTO :bookId";
+            int bookId;
             using (var cmd = new OracleCommand(sql, conn))
             {
                 cmd.Parameters.Add("title", NewBook.Title);
@@ -97,14 +93,30 @@ VALUES
                 cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
                 cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
                 cmd.Parameters.Add("avail", NewBook.TotalCopies!.Value);
+                var bookIdParam = cmd.Parameters.Add("bookId", OracleDbType.Decimal, 0, ParameterDirection.Output);
+
                 cmd.ExecuteNonQuery();
+                bookId = Convert.ToInt32(bookIdParam.Value);
             }
 
-            // Ë¢ĞÂÒ³Ãæ£¨»á×Ô¶¯¹Ø±Õ Modal£©
-            return RedirectToPage();
+            // æ’å…¥å‰¯æœ¬
+            for (int i = 0; i < NewBook.TotalCopies!.Value; i++)
+            {
+                using (var cmd = new OracleCommand("INSERT INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT) VALUES (COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE)", conn))
+                {
+                    cmd.Parameters.Add("bookId", bookId);
+                    cmd.Parameters.Add("shelfLocation", ""); // é»˜è®¤ä¸ºç©ºï¼Œå¯ä»¥æ ¹æ®éœ€è¦ä¿®æ”¹
+                    cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM"); // é»˜è®¤ä¸ºå½“å‰ç”¨æˆ·ï¼Œå¯ä»¥æ ¹æ®éœ€è¦ä¿®æ”¹
+
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            // åˆ·æ–°é¡µé¢å¹¶ä¼ é€’ bookId åˆ° BookCopies é¡µé¢
+            return RedirectToPage("/Admin/BookCopies", new { bookId = bookId });
         }
 
-        // ´¦ÀíÉ¾³ı
+        // å¤„ç†åˆ é™¤
         public IActionResult OnPostDelete(int id)
         {
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
@@ -116,25 +128,17 @@ VALUES
             return RedirectToPage();
         }
 
-        // ÔØÈëÍ¼ÊéÁĞ±í
+        // è½½å…¥å›¾ä¹¦åˆ—è¡¨
         private void LoadBooks()
         {
             Books.Clear();
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = @"
-SELECT b.BOOK_ID,
-       b.TITLE,
-       b.AUTHOR,
-       b.ISBN,
-       b.TOTAL_COPIES,
-       b.AVAILABLE_COPIES,
-       c.CATEGORY_NAME
-  FROM ADMINISTRATOR.BOOK b
-  LEFT JOIN ADMINISTRATOR.CATEGORY c
-    ON b.CATEGORY_ID = c.CATEGORY_ID
- ORDER BY b.TITLE";
+            cmd.CommandText = @"SELECT b.BOOK_ID, b.TITLE, b.AUTHOR, b.ISBN, b.TOTAL_COPIES, b.AVAILABLE_COPIES, c.CATEGORY_NAME
+                                FROM ADMINISTRATOR.BOOK b
+                                LEFT JOIN ADMINISTRATOR.CATEGORY c ON b.CATEGORY_ID = c.CATEGORY_ID
+                                ORDER BY b.TITLE";
             using var rdr = cmd.ExecuteReader();
             while (rdr.Read())
             {
@@ -146,12 +150,12 @@ SELECT b.BOOK_ID,
                     ISBN = rdr.GetString(3),
                     TotalCopies = rdr.GetInt32(4),
                     AvailableCopies = rdr.GetInt32(5),
-                    CategoryName = rdr.IsDBNull(6) ? "¡ª" : rdr.GetString(6)
+                    CategoryName = rdr.IsDBNull(6) ? "â€”" : rdr.GetString(6)
                 });
             }
         }
 
-        // ÔØÈë·ÖÀàÏÂÀ­
+        // è½½å…¥åˆ†ç±»ä¸‹æ‹‰
         private void LoadCategories()
         {
             CategoryOptions.Clear();
@@ -168,6 +172,41 @@ SELECT b.BOOK_ID,
                     Text = rdr.GetString(1)
                 });
             }
+        }
+
+        public IActionResult OnPostCreateCategory(string categoryName)
+        {
+            if (string.IsNullOrWhiteSpace(categoryName))
+            {
+                ModelState.AddModelError("CategoryName", "åˆ†ç±»åç§°ä¸èƒ½ä¸ºç©º");
+                LoadBooks();
+                LoadCategories();
+                return Page();
+            }
+
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"
+        INSERT INTO ADMINISTRATOR.CATEGORY (CATEGORY_ID, CATEGORY_NAME)
+        SELECT CATEGORY_SEQ.NEXTVAL, :name
+        FROM dual
+        WHERE NOT EXISTS (
+            SELECT 1 FROM ADMINISTRATOR.CATEGORY WHERE CATEGORY_NAME = :name
+        )";
+            cmd.Parameters.Add("name", categoryName);
+            int rows = cmd.ExecuteNonQuery();
+
+            if (rows == 0)
+            {
+                ModelState.AddModelError("CategoryName", "è¯¥åˆ†ç±»å·²å­˜åœ¨");
+                LoadBooks();
+                LoadCategories();
+                return Page();
+            }
+
+            return RedirectToPage();
         }
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using WebLibrary.Pages.Shared.Models;
 using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
 using Microsoft.Extensions.Configuration;
 
 namespace WebLibrary.Pages.Admin
@@ -32,8 +33,8 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE ADMINISTRATOR.BOOK_COPY SET IS_AVAILABLE = :isAvailable, BORROW_DATE = :borrowDate WHERE COPY_ID = :copyId";
-            cmd.Parameters.Add("isAvailable", false);
+            cmd.CommandText = "UPDATE ADMINISTRATOR.COPY SET STATUS = :status, BORROW_DATE = :borrowDate WHERE COPY_ID = :copyId";
+            cmd.Parameters.Add("status", "N"); // 假设 'Y' 表示可借，'N' 表示已借出
             cmd.Parameters.Add("borrowDate", DateTime.Now);
             cmd.Parameters.Add("copyId", copyId);
             cmd.ExecuteNonQuery();
@@ -46,7 +47,7 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "DELETE FROM ADMINISTRATOR.BOOK_COPY WHERE COPY_ID = :copyId";
+            cmd.CommandText = "DELETE FROM ADMINISTRATOR.COPY WHERE COPY_ID = :copyId";
             cmd.Parameters.Add("copyId", copyId);
             cmd.ExecuteNonQuery();
             return RedirectToPage("/Admin/BookCopies", new { bookId = BookId });
@@ -90,10 +91,12 @@ namespace WebLibrary.Pages.Admin
             {
                 BookCopies.Add(new BookCopy
                 {
-                    CopyId = rdr.GetInt32(0),
-                    IsAvailable = rdr.GetBoolean(1),
-                    BorrowDate = rdr.IsDBNull(2) ? (DateTime?)null : rdr.GetDateTime(2),
-                    ReturnDate = rdr.IsDBNull(3) ? (DateTime?)null : rdr.GetDateTime(3)
+                    CopyId = Convert.ToInt32(rdr.GetDecimal(0)), // COPY_ID
+                    BookId = Convert.ToInt32(rdr.GetDecimal(1)), // BOOK_ID
+                    Status = rdr.GetString(2) == "Y", // STATUS
+                    ShelfLocation = rdr.IsDBNull(3) ? null : rdr.GetString(3), // SHELF_LOCATION
+                    CreatedBy = rdr.IsDBNull(4) ? null : rdr.GetString(4), // CREATED_BY
+                    CreatedAt = rdr.IsDBNull(5) ? (DateTime?)null : rdr.GetDateTime(5) // CREATED_AT
                 });
             }
         }

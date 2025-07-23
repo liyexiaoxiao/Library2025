@@ -25,7 +25,7 @@
             <tr>
                 <td>@copy.CopyId</td>
                 <td>
-                    @if (copy.IsAvailable)
+                    @if (copy.Status)
                     {
                         <span class="badge bg-success">可借</span>
                     }
@@ -35,7 +35,7 @@
                     }
                 </td>
                 <td>
-                    @if (!copy.IsAvailable)
+                    @if (!copy.Status)
                     {
                         <button class="btn btn-sm btn-outline-secondary disabled">
                             归还
