@@ -1,22 +1,22 @@
-@page
+ï»¿@page
 @model WebLibrary.Pages.Books.SearchModel
 @{
-    ViewData["Title"] = "Í¼Êé¼ìË÷";
+    ViewData["Title"] = "å›¾ä¹¦æ£€ç´¢";
 }
 
-<h1>Í¼Êé¼ìË÷</h1>
+<h1>å›¾ä¹¦æ£€ç´¢</h1>
 
-<!-- »ù±¾ËÑË÷ÇøÓò -->
+<!-- åŸºæœ¬æœç´¢åŒºåŸŸ -->
 <div class="card mb-4">
     <div class="card-body">
-        <form method="post">
+        <form method="post" asp-page-handler="BasicSearch">
             <div class="row">
                 <div class="col-md-10">
-                    <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="ÇëÊäÈëÊéÃû¡¢×÷Õß»òISBN½øĞĞËÑË÷..." />
+                    <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="è¯·è¾“å…¥ä¹¦åã€ä½œè€…æˆ–ISBNè¿›è¡Œæœç´¢..." />
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-search"></i> ËÑË÷
+                        <i class="bi bi-search"></i> æœç´¢
                     </button>
                 </div>
             </div>
@@ -24,11 +24,11 @@
     </div>
 </div>
 
-<!-- ¸ß¼¶ËÑË÷ÇøÓò£¨Ä¬ÈÏÕÛµş£© -->
+<!-- é«˜çº§æœç´¢åŒºåŸŸï¼ˆé»˜è®¤æŠ˜å ï¼‰ -->
 <div class="card mb-4">
     <div class="card-header">
         <button class="btn btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#advancedSearch" aria-expanded="false" aria-controls="advancedSearch">
-            <i class="bi bi-chevron-down"></i> ¸ß¼¶ËÑË÷
+            <i class="bi bi-chevron-down"></i> é«˜çº§æœç´¢
         </button>
     </div>
     <div class="collapse" id="advancedSearch">
@@ -37,29 +37,42 @@
                 <div class="row">
                     <div class="col-md-4">
                         <div class="mb-3">
-                            <label for="SearchTitle" class="form-label">ÊéÃû</label>
-                            <input type="text" class="form-control" asp-for="SearchTitle" placeholder="ÇëÊäÈëÊéÃû" />
+                            <label for="SearchTitle" class="form-label">ä¹¦å</label>
+                            <input type="text" class="form-control" asp-for="SearchTitle" placeholder="è¯·è¾“å…¥ä¹¦å" />
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="mb-3">
-                            <label for="SearchAuthor" class="form-label">×÷Õß</label>
-                            <input type="text" class="form-control" asp-for="SearchAuthor" placeholder="ÇëÊäÈë×÷ÕßĞÕÃû" />
+                            <label for="SearchAuthor" class="form-label">ä½œè€…</label>
+                            <input type="text" class="form-control" asp-for="SearchAuthor" placeholder="è¯·è¾“å…¥ä½œè€…å§“å" />
                         </div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+                            <label for="SearchISBN" class="form-label">ISBN</label>
+                            <input type="text" class="form-control" asp-for="SearchISBN" placeholder="è¯·è¾“å…¥ISBNå·" />
+						</div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+                            <label for="SearchPublisher" class="form-label">å‡ºç‰ˆç¤¾</label>
+                            <input type="text" class="form-control" asp-for="SearchPublisher" placeholder="è¯·è¾“å…¥å‡ºç‰ˆç¤¾åç§°" />
+						</div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+							<label for="SearchPublicationDate" class="form-label">åœ¨è¿™ä¸€å¤©æˆ–ä¹‹åå‡ºç‰ˆ</label>
+                            <input type="date" class="form-control" asp-for="SearchPublicationDate" />
                     </div>
                     <div class="col-md-4">
                         <div class="mb-3">
-                            <label for="SearchCategory" class="form-label">·ÖÀà</label>
+                            <label for="SearchCategory" class="form-label">åˆ†ç±»</label>
                             <select class="form-select" asp-for="SearchCategory">
-                                <option value="">ÇëÑ¡Ôñ·ÖÀà</option>
-                                <option value="ÎÄÑ§">ÎÄÑ§</option>
-                                <option value="¿Æ¼¼">¿Æ¼¼</option>
-                                <option value="ÀúÊ·">ÀúÊ·</option>
-                                <option value="½ÌÓı">½ÌÓı</option>
-                                <option value="ÒÕÊõ">ÒÕÊõ</option>
-                                <option value="¼ÆËã»ú">¼ÆËã»ú</option>
-                                <option value="Ò½Ñ§">Ò½Ñ§</option>
-                                <option value="¾­¼Ã">¾­¼Ã</option>
+                                <option value="">è¯·é€‰æ‹©åˆ†ç±»</option>
+                                <option value="è®¡ç®—æœºç§‘å­¦">è®¡ç®—æœºç§‘å­¦</option>
+                                <option value="æ–‡å­¦">æ–‡å­¦</option>
+                                <option value="å†å²">å†å²</option>
+                                <option value="è‰ºæœ¯">è‰ºæœ¯</option>
                             </select>
                         </div>
                     </div>
@@ -67,10 +80,10 @@
                 <div class="row">
                     <div class="col-12">
                         <button type="submit" class="btn btn-success">
-                            <i class="bi bi-search"></i> ¸ß¼¶ËÑË÷
+                            <i class="bi bi-search"></i> é«˜çº§æœç´¢
                         </button>
                         <button type="reset" class="btn btn-secondary ms-2">
-                            <i class="bi bi-x-circle"></i> ÖØÖÃ
+                            <i class="bi bi-x-circle"></i> é‡ç½®
                         </button>
                     </div>
                 </div>
@@ -79,13 +92,27 @@
     </div>
 </div>
 
-<!-- ËÑË÷½á¹ûÇøÓò -->
+<!-- æœç´¢ç»“æœåŒºåŸŸ -->
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Message"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
 @if (Model.SearchResults != null && Model.SearchResults.Any())
 {
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">ËÑË÷½á¹û</h5>
-            <span class="badge bg-primary">¹²ÕÒµ½ @Model.SearchResults.Count ±¾Í¼Êé</span>
+            <h5 class="mb-0">æœç´¢ç»“æœ</h5>
+            <span class="badge bg-primary">å…±æ‰¾åˆ° @Model.SearchResults.Count æœ¬å›¾ä¹¦</span>
         </div>
         <div class="card-body">
             <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
@@ -96,26 +123,26 @@
                             <div class="card-body">
                                 <h5 class="card-title text-primary">@book.Title</h5>
                                 <div class="card-text">
-                                    <div><strong>×÷Õß:</strong> @book.Author</div>
+                                    <div><strong>ä½œè€…:</strong> @book.Author</div>
                                     @if (!string.IsNullOrEmpty(book.ISBN))
                                     {
                                         <div><strong>ISBN:</strong> @book.ISBN</div>
                                     }
                                     @if (!string.IsNullOrEmpty(book.CategoryName))
                                     {
-                                        <div><strong>·ÖÀà:</strong> @book.CategoryName</div>
+                                        <div><strong>åˆ†ç±»:</strong> @book.CategoryName</div>
                                     }
                                     @if (!string.IsNullOrEmpty(book.Publisher))
                                     {
-                                        <div><strong>³ö°æÉç:</strong> @book.Publisher</div>
+                                        <div><strong>å‡ºç‰ˆç¤¾:</strong> @book.Publisher</div>
                                     }
                                     @if (book.PublicationDate.HasValue)
                                     {
-                                        <div><strong>³ö°æÈÕÆÚ:</strong> @book.PublicationDate.Value.ToString("yyyy-MM-dd")</div>
+                                        <div><strong>å‡ºç‰ˆæ—¥æœŸ:</strong> @book.PublicationDate.Value.ToString("yyyy-MM-dd")</div>
                                     }
                                     @if (book.BookRating.HasValue)
                                     {
-                                        <div><strong>ÆÀ·Ö:</strong> 
+                                        <div><strong>è¯„åˆ†:</strong> 
                                             <span class="text-warning">
                                                 @for (int i = 1; i <= 5; i++)
                                                 {
@@ -138,25 +165,27 @@
                                     <div class="mb-2">
                                         @if (book.AvailableCopies > 0)
                                         {
-                                            <span class="badge bg-success">¿É½è @book.AvailableCopies/@book.TotalCopies</span>
+                                            <span class="badge bg-success">å¯å€Ÿ @book.AvailableCopies/@book.TotalCopies</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-danger">ÒÑ½èÍê 0/@book.TotalCopies</span>
+                                            <span class="badge bg-danger">å·²å€Ÿå®Œ 0/@book.TotalCopies</span>
                                         }
                                     </div>
                                 }
                             </div>
                             <div class="card-footer">
                                 <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                                    <a href="/Books/BookDetail?id=@book.BookId" class="btn btn-outline-primary btn-sm">²é¿´ÏêÇé</a>
+                                    <a href="/Books/BookDetail?id=@book.BookId" class="btn btn-outline-primary btn-sm">æŸ¥çœ‹è¯¦æƒ…</a>
                                     @if (book.AvailableCopies > 0)
                                     {
-                                        <a href="/Borrow/BorrowBook?bookId=@book.BookId" class="btn btn-primary btn-sm">Á¢¼´½èÔÄ</a>
+                                        <form method="post" asp-page-handler="Borrow" asp-route-bookId="@book.BookId" class="d-inline">
+                                            <button type="submit" class="btn btn-primary btn-sm">ç«‹å³å€Ÿé˜…</button>
+                                        </form>
                                     }
                                     else
                                     {
-                                        <a href="/Borrow/Reservation?bookId=@book.BookId" class="btn btn-warning btn-sm">Ô¤Ô¼</a>
+                                        <a href="/Borrow/Reservation?bookId=@book.BookId" class="btn btn-warning btn-sm">é¢„çº¦</a>
                                     }
                                 </div>
                             </div>
@@ -170,15 +199,15 @@
 else if (ViewContext.HttpContext.Request.Method == "POST")
 {
     <div class="alert alert-info" role="alert">
-        <i class="bi bi-info-circle"></i> Ã»ÓĞÕÒµ½·ûºÏÌõ¼şµÄÍ¼Êé£¬Çë³¢ÊÔÆäËûËÑË÷Ìõ¼ş¡£
+        <i class="bi bi-info-circle"></i> æ²¡æœ‰æ‰¾åˆ°ç¬¦åˆæ¡ä»¶çš„å›¾ä¹¦ï¼Œè¯·å°è¯•å…¶ä»–æœç´¢æ¡ä»¶ã€‚
     </div>
 }
 
 @section Scripts {
     <script>
-        // ÖØÖÃ¸ß¼¶ËÑË÷±íµ¥
+        // é‡ç½®é«˜çº§æœç´¢è¡¨å•
         document.querySelector('button[type="reset"]').addEventListener('click', function() {
-            // Çå¿ÕËùÓĞÊäÈë×Ö¶Î
+            // æ¸…ç©ºæ‰€æœ‰è¾“å…¥å­—æ®µ
             document.getElementById('SearchTitle').value = '';
             document.getElementById('SearchAuthor').value = '';
             document.getElementById('SearchCategory').value = '';

@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Mvc;
+Ôªøusing Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using WebLibrary.Pages.Shared.Models;
 
@@ -12,47 +12,127 @@ namespace WebLibrary.Pages.Books
     public class SearchModel : PageModel
     {
         private readonly IConfiguration _cfg;
-
         public SearchModel(IConfiguration cfg) => _cfg = cfg;
 
-        [BindProperty]
-        public string? SearchKeyword { get; set; }
+        /* ---- ÁÆÄÂçïÊêúÁ¥¢ÂÖ≥ÈîÆÂ≠ó ---- */
+        [BindProperty] public string? SearchKeyword { get; set; }
 
-        [BindProperty]
-        public string? SearchTitle { get; set; }
+        /* ---- È´òÁ∫ßÊêúÁ¥¢Â≠óÊÆµ ---- */
+        [BindProperty] public string? SearchTitle { get; set; }
+        [BindProperty] public string? SearchAuthor { get; set; }
+        [BindProperty] public string? SearchCategory { get; set; }   // ÂàÜÁ±ªÂêçÁß∞ÔºàÂ≠óÁ¨¶‰∏≤Ôºâ
+        [BindProperty] public string? SearchISBN { get; set; }
+        [BindProperty] public string? SearchPublisher { get; set; }
+        [BindProperty] public DateTime? SearchPublicationDate { get; set; }
 
-        [BindProperty]
-        public string? SearchAuthor { get; set; }
+        public List<Book> SearchResults { get; set; } = new();
 
-        [BindProperty]
-        public string? SearchCategory { get; set; }
-
-        public List<Book> SearchResults { get; set; } = new List<Book>();
-
-        public void OnGet()
-        {
-            // “≥√Ê≥ı ºº”‘ÿ ±≤ªœ‘ æ»Œ∫ŒΩ·π˚
-        }
+        public void OnGet() { /* ÂàùÊ¨°Âä†ËΩΩ‰∏çÊêúÁ¥¢ */ }
 
         public async Task OnPostAsync()
         {
-            // ÷¥––ª˘±æÀ—À˜
             if (!string.IsNullOrWhiteSpace(SearchKeyword))
-            {
                 SearchResults = await SearchBooksAsync(SearchKeyword);
-            }
             else
-            {
                 SearchResults = new List<Book>();
-            }
         }
 
         public async Task OnPostAdvancedSearchAsync()
         {
-            // ÷¥––∏ﬂº∂À—À˜
-            SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory);
+            SearchResults = await AdvancedSearchBooksAsync(
+                SearchTitle, SearchAuthor, SearchCategory, SearchISBN, SearchPublisher, SearchPublicationDate);
         }
 
+        public async Task<IActionResult> OnPostBorrowAsync(int bookId)
+        {
+            if (bookId <= 0)
+            {
+                TempData["ErrorMessage"] = "Êó†ÊïàÁöÑÂõæ‰π¶ID„ÄÇ";
+                return Page();
+            }
+
+            try
+            {
+                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                // 1. Êâæ‰∏Ä‰∏™ÂèØÁî®ÂâØÊú¨
+                var cmdFindCopy = new OracleCommand(
+                    "SELECT COPY_ID FROM COPY WHERE BOOK_ID = :bookId AND STATUS = 'AVAILABLE' AND ROWNUM = 1", conn);
+                cmdFindCopy.Parameters.Add("bookId", bookId);
+                var copyIdObj = await cmdFindCopy.ExecuteScalarAsync();
+                if (copyIdObj == null)
+                {
+                    TempData["ErrorMessage"] = "Ê≤°ÊúâÂèØÁî®ÂâØÊú¨ÔºåËØ∑Â∞ùËØïÈ¢ÑÁ∫¶„ÄÇ";
+                    await RefreshSearchResults();
+                    return Page();
+                }
+                var copyId = Convert.ToInt32(copyIdObj);
+
+                // 2. ÁîüÊàêÂÄüÈòÖËÆ∞ÂΩïID
+                var cmdMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
+                var newRecordId = Convert.ToInt32(await cmdMaxRecordId.ExecuteScalarAsync()) + 1;
+
+                // 3. ÂΩìÂâçÁî®Êà∑
+                var userIdStr = User.FindFirst("UserId")?.Value;
+                if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
+                {
+                    TempData["ErrorMessage"] = "Áî®Êà∑Êú™ÁôªÂΩï„ÄÇ";
+                    await RefreshSearchResults();
+                    return Page();
+                }
+
+                // 4. ÊèíÂÖ•ÂÄüÈòÖËÆ∞ÂΩï
+                var borrowDate = DateTime.Now;
+                var dueDate = borrowDate.AddDays(30);
+
+                var cmdInsert = new OracleCommand(
+                    @"INSERT INTO BORROWRECORD 
+                      (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES) 
+                      VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :status, :renewTimes)", conn);
+                cmdInsert.Parameters.Add("recordId", newRecordId);
+                cmdInsert.Parameters.Add("userId", userId);
+                cmdInsert.Parameters.Add("copyId", copyId);
+                cmdInsert.Parameters.Add("borrowDate", borrowDate);
+                cmdInsert.Parameters.Add("dueDate", dueDate);
+                cmdInsert.Parameters.Add("status", "lending");
+                cmdInsert.Parameters.Add("renewTimes", 0);
+                await cmdInsert.ExecuteNonQueryAsync();
+
+                // 5. Êõ¥Êñ∞ÂâØÊú¨Áä∂ÊÄÅ
+                var cmdUpdateCopy = new OracleCommand(
+                    "UPDATE COPY SET STATUS = 'BORROWED' WHERE COPY_ID = :copyId", conn);
+                cmdUpdateCopy.Parameters.Add("copyId", copyId);
+                await cmdUpdateCopy.ExecuteNonQueryAsync();
+
+                TempData["Message"] = "ÂÄüÈòÖÊàêÂäüÔºÅËØ∑Âú®30Â§©ÂÜÖÂΩíËøò„ÄÇ";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"ÂÄüÈòÖÂ§±Ë¥•: {ex.Message}";
+            }
+
+            await RefreshSearchResults();
+            return Page();
+        }
+
+        /* ----------------- Âà∑Êñ∞ÁªìÊûúÔºà‰øùÊåÅÂéüÊù°‰ª∂Ôºâ ----------------- */
+        private async Task RefreshSearchResults()
+        {
+            if (!string.IsNullOrWhiteSpace(SearchKeyword))
+                SearchResults = await SearchBooksAsync(SearchKeyword);
+            else if (!string.IsNullOrWhiteSpace(SearchTitle)
+                  || !string.IsNullOrWhiteSpace(SearchAuthor)
+                  || !string.IsNullOrWhiteSpace(SearchCategory)
+                  || !string.IsNullOrWhiteSpace(SearchISBN)
+                  || !string.IsNullOrWhiteSpace(SearchPublisher)
+                  || SearchPublicationDate != null)
+                SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory, SearchISBN, SearchPublisher, SearchPublicationDate);
+            else
+                SearchResults = new List<Book>();
+        }
+
+        /* ---------------------- ÁÆÄÂçïÊêúÁ¥¢ ---------------------- */
         private async Task<List<Book>> SearchBooksAsync(string keyword)
         {
             var books = new List<Book>();
@@ -62,7 +142,6 @@ namespace WebLibrary.Pages.Books
                 using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
                 await conn.OpenAsync();
 
-                // ∏¸–¬SQL≤È—Ø“‘∆•≈‰ƒ˙µƒ ˝æ›ø‚º‹ππ
                 var sql = @"
                     SELECT b.BOOK_ID, b.TITLE, b.AUTHOR, b.ISBN, b.CATEGORY_ID, 
                            b.PUBLISHER, b.PUBLICATION_DATE, b.DESCRIPTION, b.BOOK_RATING,
@@ -73,7 +152,8 @@ namespace WebLibrary.Pages.Books
                     WHERE (UPPER(b.TITLE) LIKE :keyword 
                            OR UPPER(b.AUTHOR) LIKE :keyword 
                            OR UPPER(b.ISBN) LIKE :keyword
-                           OR UPPER(c.CATEGORY_NAME) LIKE :keyword)
+                           OR UPPER(c.CATEGORY_NAME) LIKE :keyword
+                           OR UPPER(b.PUBLISHER) LIKE :keyword)
                     ORDER BY b.TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
@@ -87,14 +167,10 @@ namespace WebLibrary.Pages.Books
             }
             catch (Exception ex)
             {
-                // º«¬º¥ÌŒÛ£® µº œÓƒø÷–”¶∏√ π”√»’÷æøÚº‹£©
-                Console.WriteLine($"À—À˜ ÈºÆ ±∑¢…˙¥ÌŒÛ: {ex.Message}");
-                
-                // »Áπ˚CATEGORY±Ì≤ª¥Ê‘⁄£¨ π”√ºÚªØ≤È—Ø
+                Console.WriteLine($"ÊêúÁ¥¢‰π¶Á±çÊó∂ÂèëÁîüÈîôËØØ: {ex.Message}");
+
                 if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
-                {
                     books = await SearchBooksSimpleAsync(keyword);
-                }
             }
 
             return books;
@@ -109,7 +185,6 @@ namespace WebLibrary.Pages.Books
                 using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
                 await conn.OpenAsync();
 
-                // ºÚªØµƒSQL≤È—Ø£¨≤ª∞¸∫¨∑÷¿‡±Ì¡¨Ω”
                 var sql = @"
                     SELECT BOOK_ID, TITLE, AUTHOR, ISBN, CATEGORY_ID, 
                            PUBLISHER, PUBLICATION_DATE, DESCRIPTION, BOOK_RATING,
@@ -131,13 +206,15 @@ namespace WebLibrary.Pages.Books
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"ºÚªØÀ—À˜ ÈºÆ ±∑¢…˙¥ÌŒÛ: {ex.Message}");
+                Console.WriteLine($"ÁÆÄÂåñÊêúÁ¥¢‰π¶Á±çÊó∂ÂèëÁîüÈîôËØØ: {ex.Message}");
             }
 
             return books;
         }
 
-        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? category)
+        /* ---------------------- È´òÁ∫ßÊêúÁ¥¢ ---------------------- */
+        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? categoryName,
+                                                                string? isbn, string? publisher, DateTime? publicationDate)
         {
             var books = new List<Book>();
 
@@ -149,7 +226,6 @@ namespace WebLibrary.Pages.Books
                 var conditions = new List<string>();
                 var parameters = new List<OracleParameter>();
 
-                // ππΩ®∂ØÃ¨WHEREÃıº˛
                 if (!string.IsNullOrWhiteSpace(title))
                 {
                     conditions.Add("UPPER(b.TITLE) LIKE :title");
@@ -162,34 +238,45 @@ namespace WebLibrary.Pages.Books
                     parameters.Add(new OracleParameter("author", $"%{author.ToUpper()}%"));
                 }
 
-                if (!string.IsNullOrWhiteSpace(category))
+                if (!string.IsNullOrWhiteSpace(categoryName))
                 {
                     conditions.Add("UPPER(c.CATEGORY_NAME) = :category");
-                    parameters.Add(new OracleParameter("category", category.ToUpper()));
+                    parameters.Add(new OracleParameter("category", categoryName.ToUpper()));
                 }
 
-                // ª˘¥°≤È—Ø
+                if (!string.IsNullOrWhiteSpace(isbn))
+                {
+                    conditions.Add("UPPER(b.ISBN) LIKE :isbn");
+                    parameters.Add(new OracleParameter("isbn", $"%{isbn.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(publisher))
+                {
+                    conditions.Add("UPPER(b.PUBLISHER) LIKE :publisher");
+                    parameters.Add(new OracleParameter("publisher", $"%{publisher.ToUpper()}%"));
+                }
+
+                if (publicationDate.HasValue)
+                {
+                    conditions.Add("b.PUBLICATION_DATE >= :publicationDate");
+                    parameters.Add(new OracleParameter("publicationDate", publicationDate.Value));
+                }
+
                 var sql = @"
                     SELECT b.BOOK_ID, b.TITLE, b.AUTHOR, b.ISBN, b.CATEGORY_ID, 
                            b.PUBLISHER, b.PUBLICATION_DATE, b.DESCRIPTION, b.BOOK_RATING,
                            b.TOTAL_COPIES, b.AVAILABLE_COPIES,
                            c.CATEGORY_NAME
-                    FROM ADMINISTRATOR.BOOK b
-                    LEFT JOIN ADMINISTRATOR.CATEGORY c ON b.CATEGORY_ID = c.CATEGORY_ID";
+                      FROM ADMINISTRATOR.BOOK b
+                 LEFT JOIN ADMINISTRATOR.CATEGORY c ON b.CATEGORY_ID = c.CATEGORY_ID";
 
-                // ÃÌº”À—À˜Ãıº˛
                 if (conditions.Count > 0)
-                {
                     sql += " WHERE " + string.Join(" AND ", conditions);
-                }
 
                 sql += " ORDER BY b.TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
-                foreach (var param in parameters)
-                {
-                    cmd.Parameters.Add(param);
-                }
+                foreach (var param in parameters) cmd.Parameters.Add(param);
 
                 using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -199,20 +286,17 @@ namespace WebLibrary.Pages.Books
             }
             catch (Exception ex)
             {
-                // º«¬º¥ÌŒÛ£® µº œÓƒø÷–”¶∏√ π”√»’÷æøÚº‹£©
-                Console.WriteLine($"∏ﬂº∂À—À˜ ÈºÆ ±∑¢…˙¥ÌŒÛ: {ex.Message}");
-                
-                // »Áπ˚CATEGORY±Ì≤ª¥Ê‘⁄£¨ π”√ºÚªØ≤È—Ø
+                Console.WriteLine($"È´òÁ∫ßÊêúÁ¥¢‰π¶Á±çÊó∂ÂèëÁîüÈîôËØØ: {ex.Message}");
+
                 if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
-                {
-                    books = await AdvancedSearchBooksSimpleAsync(title, author, category);
-                }
+                    books = await AdvancedSearchBooksSimpleAsync(title, author, categoryName, isbn, publisher, publicationDate);
             }
 
             return books;
         }
 
-        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? category)
+        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? categoryIdStr,
+                                                                      string? isbn, string? publisher, DateTime? publicationDate)
         {
             var books = new List<Book>();
 
@@ -224,7 +308,6 @@ namespace WebLibrary.Pages.Books
                 var conditions = new List<string>();
                 var parameters = new List<OracleParameter>();
 
-                // ππΩ®∂ØÃ¨WHEREÃıº˛£®ºÚªØ∞Ê±æ£©
                 if (!string.IsNullOrWhiteSpace(title))
                 {
                     conditions.Add("UPPER(TITLE) LIKE :title");
@@ -237,32 +320,43 @@ namespace WebLibrary.Pages.Books
                     parameters.Add(new OracleParameter("author", $"%{author.ToUpper()}%"));
                 }
 
-                if (!string.IsNullOrWhiteSpace(category))
+                if (!string.IsNullOrWhiteSpace(categoryIdStr) && int.TryParse(categoryIdStr, out var catId))
                 {
-                    conditions.Add("UPPER(CATEGORY_ID) = :category");
-                    parameters.Add(new OracleParameter("category", category.ToUpper()));
+                    conditions.Add("CATEGORY_ID = :category");
+                    parameters.Add(new OracleParameter("category", catId));
                 }
 
-                // ª˘¥°≤È—Ø
+                if (!string.IsNullOrWhiteSpace(isbn))
+                {
+                    conditions.Add("UPPER(ISBN) LIKE :isbn");
+                    parameters.Add(new OracleParameter("isbn", $"%{isbn.ToUpper()}%"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(publisher))
+                {
+                    conditions.Add("UPPER(PUBLISHER) LIKE :publisher");
+                    parameters.Add(new OracleParameter("publisher", $"%{publisher.ToUpper()}%"));
+                }
+
+                if (publicationDate.HasValue)
+                {
+                    conditions.Add("PUBLICATION_DATE >= :publicationDate");
+                    parameters.Add(new OracleParameter("publicationDate", publicationDate.Value));
+                }
+
                 var sql = @"
                     SELECT BOOK_ID, TITLE, AUTHOR, ISBN, CATEGORY_ID, 
                            PUBLISHER, PUBLICATION_DATE, DESCRIPTION, BOOK_RATING,
                            TOTAL_COPIES, AVAILABLE_COPIES
-                    FROM ADMINISTRATOR.BOOK";
+                      FROM ADMINISTRATOR.BOOK";
 
-                // ÃÌº”À—À˜Ãıº˛
                 if (conditions.Count > 0)
-                {
                     sql += " WHERE " + string.Join(" AND ", conditions);
-                }
 
                 sql += " ORDER BY TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
-                foreach (var param in parameters)
-                {
-                    cmd.Parameters.Add(param);
-                }
+                foreach (var param in parameters) cmd.Parameters.Add(param);
 
                 using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -272,47 +366,48 @@ namespace WebLibrary.Pages.Books
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"ºÚªØ∏ﬂº∂À—À˜ ÈºÆ ±∑¢…˙¥ÌŒÛ: {ex.Message}");
+                Console.WriteLine($"ÁÆÄÂåñÈ´òÁ∫ßÊêúÁ¥¢‰π¶Á±çÊó∂ÂèëÁîüÈîôËØØ: {ex.Message}");
             }
 
             return books;
         }
 
-        private Book MapReaderToBook(OracleDataReader reader)
+        /* ---------------------- Êò†Â∞ÑÂáΩÊï∞ ---------------------- */
+        private Book MapReaderToBook(OracleDataReader r)
         {
             return new Book
             {
-                BookId = reader["BOOK_ID"]?.ToString(),
-                Title = reader["TITLE"]?.ToString(),
-                Author = reader["AUTHOR"]?.ToString(),
-                ISBN = reader["ISBN"]?.ToString(),
-                CategoryId = reader["CATEGORY_ID"]?.ToString(),
-                CategoryName = reader["CATEGORY_NAME"]?.ToString(),
-                Publisher = reader["PUBLISHER"]?.ToString(),
-                PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
-                Description = reader["DESCRIPTION"]?.ToString(),
-                BookRating = reader["BOOK_RATING"] == DBNull.Value ? null : Convert.ToDecimal(reader["BOOK_RATING"]),
-                TotalCopies = reader["TOTAL_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["TOTAL_COPIES"]),
-                AvailableCopies = reader["AVAILABLE_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["AVAILABLE_COPIES"])
+                BookId = Convert.ToInt32(r["BOOK_ID"]),
+                Title = r["TITLE"]?.ToString(),
+                Author = r["AUTHOR"]?.ToString(),
+                ISBN = r["ISBN"]?.ToString(),
+                CategoryId = r["CATEGORY_ID"] == DBNull.Value ? 0 : Convert.ToInt32(r["CATEGORY_ID"]),
+                CategoryName = r["CATEGORY_NAME"]?.ToString(),
+                Publisher = r["PUBLISHER"]?.ToString(),
+                PublicationDate = r["PUBLICATION_DATE"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["PUBLICATION_DATE"]),
+                Description = r["DESCRIPTION"]?.ToString(),
+                BookRating = r["BOOK_RATING"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(r["BOOK_RATING"]),
+                TotalCopies = r["TOTAL_COPIES"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["TOTAL_COPIES"]),
+                AvailableCopies = r["AVAILABLE_COPIES"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["AVAILABLE_COPIES"])
             };
         }
 
-        private Book MapReaderToBookSimple(OracleDataReader reader)
+        private Book MapReaderToBookSimple(OracleDataReader r)
         {
             return new Book
             {
-                BookId = reader["BOOK_ID"]?.ToString(),
-                Title = reader["TITLE"]?.ToString(),
-                Author = reader["AUTHOR"]?.ToString(),
-                ISBN = reader["ISBN"]?.ToString(),
-                CategoryId = reader["CATEGORY_ID"]?.ToString(),
-                CategoryName = reader["CATEGORY_ID"]?.ToString(), //  π”√CATEGORY_ID◊˜Œ™√˚≥∆£®»Áπ˚√ª”–∑÷¿‡±Ì£©
-                Publisher = reader["PUBLISHER"]?.ToString(),
-                PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
-                Description = reader["DESCRIPTION"]?.ToString(),
-                BookRating = reader["BOOK_RATING"] == DBNull.Value ? null : Convert.ToDecimal(reader["BOOK_RATING"]),
-                TotalCopies = reader["TOTAL_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["TOTAL_COPIES"]),
-                AvailableCopies = reader["AVAILABLE_COPIES"] == DBNull.Value ? null : Convert.ToInt32(reader["AVAILABLE_COPIES"])
+                BookId = Convert.ToInt32(r["BOOK_ID"]),
+                Title = r["TITLE"]?.ToString(),
+                Author = r["AUTHOR"]?.ToString(),
+                ISBN = r["ISBN"]?.ToString(),
+                CategoryId = r["CATEGORY_ID"] == DBNull.Value ? 0 : Convert.ToInt32(r["CATEGORY_ID"]),
+                CategoryName = r["CATEGORY_ID"]?.ToString(), // Êó†ÂàÜÁ±ªË°®Êó∂‰∏¥Êó∂‰ª£Êõø
+                Publisher = r["PUBLISHER"]?.ToString(),
+                PublicationDate = r["PUBLICATION_DATE"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["PUBLICATION_DATE"]),
+                Description = r["DESCRIPTION"]?.ToString(),
+                BookRating = r["BOOK_RATING"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(r["BOOK_RATING"]),
+                TotalCopies = r["TOTAL_COPIES"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["TOTAL_COPIES"]),
+                AvailableCopies = r["AVAILABLE_COPIES"] == DBNull.Value ? (int?)null : Convert.ToInt32(r["AVAILABLE_COPIES"])
             };
         }
     }
