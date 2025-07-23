@@ -39,6 +39,14 @@ namespace WebLibrary.Pages.Borrow
                 var dueDate = Convert.ToDateTime(reader["due_date"]);
                 var daysLeft = (dueDate - DateTime.Now).Days;
                 string status = daysLeft <= 3 ? $"{daysLeft} 天后到期" : "正常";
+                if(daysLeft < 0)
+                {
+                    status = "逾期";
+                }
+                else if (daysLeft == 0)
+                {
+                    status = "今天到期";
+                }
                 BorrowingBooks.Add(new BorrowingBook
                 {
                     BookTitle = reader["title"].ToString(),

@@ -33,7 +33,7 @@
                     <td>@book.BookTitle</td>
                     <td>@book.DueDate.ToString("yyyy-MM-dd")</td>
                     <td>@book.Delay.Days</td>
-                    <td><span class="badge @(book.Status.Contains("到期") ? "bg-warning" : "bg-success")">@book.Status</span></td>
+                    <td><span class="badge @(book.Status != "正常" ? "bg-warning" : "bg-success")">@book.Status</span></td>
                     <td>
                         @if (book.Delay.Days > 0)
                         {
@@ -45,12 +45,12 @@
                         }
                     </td>
                     <td>
-                        <form method="post" asp-page-handler="Return" asp-route-recordId="@book.RecordId" asp-route-copyId="@book.CopyId" asp-route-FinePaid = "@book.FinePaid" style="display:inline;">
+                        <form method="post" asp-page-handler="Return" asp-route-recordId="@book.RecordId" asp-route-copyId="@book.CopyId" style="display:inline;">
                             <button type="submit" class="btn btn-sm btn-outline-primary">还书</button>
                         </form>
                     </td>
                     <td>
-                        <form method="post" asp-page-handler="PayFine" asp-route-copyId="@book.CopyId" asp-route-Fine="@book.Fine" asp-route-FinePaid="@book.FinePaid" style="display:inline">
+                        <form method="post" asp-page-handler="PayFine" asp-route-copyId="@book.CopyId" asp-route-Fine="@book.Fine" style="display:inline">
 							<button type="submit" class="btn btn-sm btn-outline-danger">交付罚款</button>
                         </form>
                     </td>
@@ -59,7 +59,7 @@
         }
         else
         {
-            <tr><td colspan="4" class="text-center">暂无在借图书</td></tr>
+            <tr><td colspan="5" class="text-center">暂无在借图书</td></tr>
         }
     </tbody>
 </table>

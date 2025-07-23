@@ -38,7 +38,7 @@
             <tr>
                 <td>@book.BookTitle</td>
                 <td>@book.DueDate.ToString("yyyy-MM-dd")</td>
-                <td><span class="badge @(book.Status.Contains("到期") ? "bg-warning" : "bg-success")">@book.Status</span></td>
+                    <td><span class="badge @(book.Status != "正常" ? "bg-warning" : "bg-success")">@book.Status</span></td>
                 <td>
                     <form style="display:inline;">
                         <button class="btn btn-sm btn-outline-primary" asp-page="/Borrow/ReturnBook">去还书</button>
