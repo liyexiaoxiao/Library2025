@@ -5,7 +5,6 @@
 }
 
 <div class="container mt-4">
-    <!-- 顶部标题和按钮 -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="text-primary">书评社区</h2>
         <a asp-page="/Review/CreateReview" class="btn btn-primary">
@@ -13,168 +12,41 @@
         </a>
     </div>
 
-    <!-- 搜索框 -->
-    <div class="mb-4">
-        <div class="input-group">
-            <input type="text" class="form-control" placeholder="搜索书籍或书评...">
-            <button class="btn btn-outline-primary" type="button">
-                <i class="bi bi-search"></i> 搜索
-            </button>
-        </div>
-    </div>
-
-    <!-- 热门书评 -->
-    <div class="mb-4">
-        <h4 class="text-primary mb-3">🔥 热门书评</h4>
-        <div class="row g-3">
-            <!-- 热门书评卡片1 -->
-            <div class="col-md-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="book-cover-small d-flex align-items-center justify-content-center bg-light p-4" style="height: 180px;">
-                        <h5 class="text-center">深入理解计算机系统</h5>
-                    </div>
-                    <div class="card-body">
-                        <h6 class="card-title">深入理解计算机系统</h6>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-warning">★ 4.8</span>
-                                <small class="text-muted ms-1">(128条评论)</small>
-                            </div>
-                            <small class="text-muted">最新: 2023-05-15</small>
-                        </div>
-                        <a asp-page="/Review/BookReviews" asp-route-id="1" class="stretched-link"></a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 热门书评卡片2 -->
-            <div class="col-md-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="book-cover-small d-flex align-items-center justify-content-center bg-light p-4" style="height: 180px;">
-                        <h5 class="text-center">C++ Primer</h5>
-                    </div>
-                    <div class="card-body">
-                        <h6 class="card-title">C++ Primer</h6>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-warning">★ 4.6</span>
-                                <small class="text-muted ms-1">(95条评论)</small>
-                            </div>
-                            <small class="text-muted">最新: 2023-05-10</small>
-                        </div>
-                        <a asp-page="/Review/BookReviews" asp-route-id="2" class="stretched-link"></a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 热门书评卡片3 -->
-            <div class="col-md-4">
-                <div class="card h-100 shadow-sm">
-                    <div class="book-cover-small d-flex align-items-center justify-content-center bg-light p-4" style="height: 180px;">
-                        <h5 class="text-center">算法导论</h5>
-                    </div>
-                    <div class="card-body">
-                        <h6 class="card-title">算法导论</h6>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <span class="text-warning">★ 4.7</span>
-                                <small class="text-muted ms-1">(112条评论)</small>
-                            </div>
-                            <small class="text-muted">最新: 2023-05-12</small>
-                        </div>
-                        <a asp-page="/Review/BookReviews" asp-route-id="3" class="stretched-link"></a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 书籍分类 -->
-    <div class="mb-4">
-        <h4 class="text-primary mb-3">📚 书籍分类</h4>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="#" class="btn btn-outline-primary">计算机科学</a>
-            <a href="#" class="btn btn-outline-primary">文学小说</a>
-            <a href="#" class="btn btn-outline-primary">经济管理</a>
-            <a href="#" class="btn btn-outline-primary">人文社科</a>
-            <a href="#" class="btn btn-outline-primary">自然科学</a>
-            <a href="#" class="btn btn-outline-primary">艺术设计</a>
-            <a href="#" class="btn btn-outline-primary">外语学习</a>
-            <a href="#" class="btn btn-outline-primary">考试教材</a>
-        </div>
-    </div>
-
-    <!-- 发现更多书籍 -->
-    <div class="mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="text-primary mb-0">🔍 发现更多</h4>
-            <a href="#" class="btn btn-sm btn-outline-primary">查看全部</a>
-        </div>
-        
-        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
-            @for (int i = 1; i <= 12; i++)
-            {
-                <div class="col">
-                    <div class="book-item text-center">
-                        <div class="book-cover-tiny d-flex align-items-center justify-content-center bg-light mb-2" style="height: 120px;">
-                            <span class="text-muted">书籍 @i</span>
-                        </div>
-                        <h6 class="mb-1">书籍标题 @i</h6>
-                    </div>
-                </div>
-            }
-        </div>
-    </div>
-
-    <!-- 最新评论 -->
     <div class="mb-4">
         <h4 class="text-primary mb-3">💬 最新评论</h4>
-        <div class="list-group">
-            <a href="#" class="list-group-item list-group-item-action">
-                <div class="d-flex w-100 justify-content-between">
-                    <h6 class="mb-1">《深入理解计算机系统》的评论</h6>
-                    <small class="text-muted">3天前</small>
-                </div>
-                <p class="mb-1">这本书是计算机科学的经典之作，内容深入浅出...</p>
-                <small class="text-muted">用户12345 ★★★★★</small>
-            </a>
-            <a href="#" class="list-group-item list-group-item-action">
-                <div class="d-flex w-100 justify-content-between">
-                    <h6 class="mb-1">《C++ Primer》的评论</h6>
-                    <small class="text-muted">5天前</small>
-                </div>
-                <p class="mb-1">非常适合C++初学者，讲解很详细...</p>
-                <small class="text-muted">编程小白 ★★★★☆</small>
-            </a>
-            <a href="#" class="list-group-item list-group-item-action">
-                <div class="d-flex w-100 justify-content-between">
-                    <h6 class="mb-1">《算法导论》的评论</h6>
-                    <small class="text-muted">1周前</small>
-                </div>
-                <p class="mb-1">算法学习的圣经，但需要一定数学基础...</p>
-                <small class="text-muted">算法爱好者 ★★★★☆</small>
-            </a>
-        </div>
+        
+        @if (Model.Comments.Count > 0)
+        {
+            <div class="list-group">
+                @foreach (var comment in Model.Comments)
+                {
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">@comment.BookTitle</h6>
+                            <small class="text-muted">@comment.CommentDate.ToString("yyyy-MM-dd HH:mm")</small>
+                        </div>
+                        <p class="mb-1">@comment.Content</p>
+                        <small class="text-muted">@comment.Username - 评分: @GetStars(comment.Rating)</small>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info">暂无评论</div>
+        }
     </div>
 </div>
 
+@functions {
+    string GetStars(int rating)
+    {
+        return new string('★', rating) + new string('☆', 5 - rating);
+    }
+}
+
 <style>
-    .book-cover-small {
-        transition: transform 0.3s;
-        border-bottom: 1px solid #eee;
-    }
-    .book-cover-tiny {
-        transition: transform 0.3s;
-        border: 1px solid #eee;
-    }
-    .book-cover-small:hover, .book-cover-tiny:hover {
-        transform: scale(1.02);
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    }
-    .book-item {
-        cursor: pointer;
-    }
-    .book-item:hover h6 {
-        color: #0056b3;
+    .list-group-item:hover {
+        background-color: #f8f9fa;
     }
 </style>

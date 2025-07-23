@@ -57,37 +57,64 @@ namespace WebLibrary.Pages.Review
                 using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
                 {
                     conn.Open();
-                    
-                    // 添加事务处理确保数据一致性
+
+                    //添加事务处理确保数据一致性
                     using (var transaction = conn.BeginTransaction())
                     {
                         try
                         {
-                            var cmd = new OracleCommand(
+                            //插入新评论
+                            var insertCmd = new OracleCommand(
                                 "INSERT INTO Comments (comment_id, user_id, book_id, content, comment_date, rating) " +
                                 "VALUES (COMMENTS_SEQ.NEXTVAL, :user_id, :book_id, :content, SYSDATE, :rating)", conn);
-                            
-                            cmd.BindByName = true; // 明确指定按名称绑定参数
-                            
-                            cmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
-                            cmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
-                            cmd.Parameters.Add("content", OracleDbType.NClob).Value = Input.Content;
-                            cmd.Parameters.Add("rating", OracleDbType.Int32).Value = Input.Rating;
-                            
-                            int rowsAffected = cmd.ExecuteNonQuery();
-                            
-                            if (rowsAffected == 1)
-                            {
-                                transaction.Commit();
-                                _logger.LogInformation("评论添加成功，图书ID: {BookId}, 用户ID: {UserId}", Input.BookId, userId);
-                                return RedirectToPage("/Review/Index");
-                            }
-                            else
+
+                            insertCmd.BindByName = true;
+                            insertCmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
+                            insertCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+                            insertCmd.Parameters.Add("content", OracleDbType.NClob).Value = Input.Content;
+                            insertCmd.Parameters.Add("rating", OracleDbType.Int32).Value = Input.Rating;
+
+                            int rowsAffected = insertCmd.ExecuteNonQuery();
+
+                            if (rowsAffected != 1)
                             {
                                 transaction.Rollback();
                                 _logger.LogError("评论添加失败，影响行数: {RowsAffected}", rowsAffected);
                                 ModelState.AddModelError("", "提交评论失败，请重试");
+                                return Page();
                             }
+
+                            //计算该图书所有评论的平均评分
+                            var avgCmd = new OracleCommand(
+                                "SELECT AVG(rating) FROM Comments WHERE book_id = :book_id", conn);
+                            avgCmd.BindByName = true;
+                            avgCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+
+                            var avgResult = avgCmd.ExecuteScalar();
+                            decimal newRating = avgResult != DBNull.Value ? Convert.ToDecimal(avgResult) : 0;
+
+                            //更新图书表中的评分
+                            var updateCmd = new OracleCommand(
+                                "UPDATE book SET book_rating = :new_rating WHERE book_id = :book_id", conn);
+                            updateCmd.BindByName = true;
+                            updateCmd.Parameters.Add("new_rating", OracleDbType.Decimal).Value = newRating;
+                            updateCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+
+                            int updateRows = updateCmd.ExecuteNonQuery();
+
+                            if (updateRows != 1)
+                            {
+                                transaction.Rollback();
+                                _logger.LogError("更新图书评分失败，影响行数: {RowsAffected}", updateRows);
+                                ModelState.AddModelError("", "提交评论失败，请重试");
+                                return Page();
+                            }
+
+                            //所有操作成功，提交事务
+                            transaction.Commit();
+                            _logger.LogInformation("评论添加成功并更新评分，图书ID: {BookId}, 用户ID: {UserId}, 新评分: {NewRating}",
+                                Input.BookId, userId, newRating);
+                            return RedirectToPage("/Review/Index");
                         }
                         catch (Exception ex)
                         {
@@ -108,7 +135,7 @@ namespace WebLibrary.Pages.Review
                 _logger.LogError(ex, "提交评论时发生未知错误");
                 ModelState.AddModelError("", "提交评论时出错: " + ex.Message);
             }
-            
+
             return Page();
         }
     }
