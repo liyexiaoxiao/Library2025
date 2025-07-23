@@ -21,13 +21,14 @@ namespace WebLibrary.Pages.Admin
         // 分类下拉
         public List<SelectListItem> CategoryOptions { get; set; } = new();
 
-        // Modal 的绑定模型
-        [BindProperty] public NewBookInputModel NewBook { get; set; } = new();
+        // Modal 绑定模型 —— 允许 GET 时绑定
+        [BindProperty(SupportsGet = true)]
+        public NewBookInputModel NewBook { get; set; } = new();
 
         // 错误提示
         public string? ErrorMessage { get; set; }
 
-        // 表单 DTO
+        // DTO
         public class NewBookInputModel
         {
             public int BookId { get; set; }
@@ -48,13 +49,54 @@ namespace WebLibrary.Pages.Admin
             LoadCategories();
         }
 
-        // 处理新增
+        // GET: /Admin/BookManagement?handler=Edit&id=123
+        public IActionResult OnGetEdit(int id)
+        {
+            LoadCategories(); // 下拉仍需
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+            const string sql = @"
+                SELECT BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER,
+                       PUBLICATION_DATE, CATEGORY_ID, DESCRIPTION,
+                       TOTAL_COPIES
+                  FROM ADMINISTRATOR.BOOK
+                 WHERE BOOK_ID = :id";
+            using var cmd = new OracleCommand(sql, conn) { BindByName = true };
+            cmd.Parameters.Add("id", id);
+
+            using var rdr = cmd.ExecuteReader();
+            if (rdr.Read())
+            {
+                NewBook = new NewBookInputModel
+                {
+                    BookId = rdr.GetInt32(0),
+                    Title = rdr.GetString(1),
+                    Author = rdr.GetString(2),
+                    ISBN = rdr.GetString(3),
+                    Publisher = rdr.IsDBNull(4) ? null : rdr.GetString(4),
+                    PublicationDate = rdr.IsDBNull(5) ? null : rdr.GetDateTime(5),
+                    CategoryId = rdr.IsDBNull(6) ? null : rdr.GetInt32(6),
+                    Description = rdr.IsDBNull(7) ? null : rdr.GetString(7),
+                    TotalCopies = rdr.GetInt32(8)
+                };
+            }
+            else
+            {
+                ErrorMessage = "未找到该图书。";
+            }
+
+            // 仍需列表供页面显示
+            LoadBooks();
+            return Page();
+        }
+
+        // 新增
         public IActionResult OnPostCreate()
         {
-            OnGet();
-
             if (!ModelState.IsValid)
             {
+                LoadBooks();
+                LoadCategories();
                 ErrorMessage = "请填写所有必填项并保证数值合法。";
                 return Page();
             }
@@ -70,12 +112,13 @@ namespace WebLibrary.Pages.Admin
                 chk.Parameters.Add("isbn", NewBook.ISBN);
                 if (chk.ExecuteScalar() != null)
                 {
+                    LoadBooks();
+                    LoadCategories();
                     ErrorMessage = "ISBN 已存在";
                     return Page();
                 }
             }
 
-            // 插入新书
             const string sql = @"
 INSERT INTO ADMINISTRATOR.BOOK
  (BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER,
@@ -90,7 +133,6 @@ VALUES
             using (var cmd = new OracleCommand(sql, conn))
             {
                 cmd.BindByName = true;
-
                 cmd.Parameters.Add("title", NewBook.Title);
                 cmd.Parameters.Add("author", NewBook.Author);
                 cmd.Parameters.Add("isbn", NewBook.ISBN);
@@ -100,20 +142,19 @@ VALUES
                 cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
                 cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
                 cmd.Parameters.Add("avail", NewBook.TotalCopies!.Value);
-
                 cmd.ExecuteNonQuery();
             }
 
             return RedirectToPage();
         }
 
-        // 处理编辑（更新）操作
+        // 更新
         public IActionResult OnPostEdit()
         {
-            OnGet();
-
             if (!ModelState.IsValid || NewBook.BookId <= 0)
             {
+                LoadBooks();
+                LoadCategories();
                 ErrorMessage = "请检查输入后再试。";
                 return Page();
             }
@@ -121,7 +162,7 @@ VALUES
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 确认该 BOOK_ID 存在
+            // 确认存在
             using (var chk = conn.CreateCommand())
             {
                 chk.BindByName = true;
@@ -129,12 +170,13 @@ VALUES
                 chk.Parameters.Add("id", NewBook.BookId);
                 if (chk.ExecuteScalar() == null)
                 {
+                    LoadBooks();
+                    LoadCategories();
                     ErrorMessage = "未找到要编辑的图书";
                     return Page();
                 }
             }
 
-            // 执行更新
             const string sql = @"
 UPDATE ADMINISTRATOR.BOOK
    SET TITLE            = :title,
@@ -148,9 +190,7 @@ UPDATE ADMINISTRATOR.BOOK
        AVAILABLE_COPIES = :total
  WHERE BOOK_ID         = :id";
 
-            using var cmd = new OracleCommand(sql, conn);
-            cmd.BindByName = true;
-
+            using var cmd = new OracleCommand(sql, conn) { BindByName = true };
             cmd.Parameters.Add("title", NewBook.Title);
             cmd.Parameters.Add("author", NewBook.Author);
             cmd.Parameters.Add("isbn", NewBook.ISBN);
@@ -160,13 +200,12 @@ UPDATE ADMINISTRATOR.BOOK
             cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
             cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
             cmd.Parameters.Add("id", NewBook.BookId);
-
             cmd.ExecuteNonQuery();
 
             return RedirectToPage();
         }
 
-        // 处理删除
+        // 删除
         public IActionResult OnPostDelete(int id)
         {
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
@@ -179,7 +218,7 @@ UPDATE ADMINISTRATOR.BOOK
             return RedirectToPage();
         }
 
-        // 载入图书列表
+        // 加载列表
         private void LoadBooks()
         {
             Books.Clear();
@@ -221,7 +260,7 @@ SELECT b.BOOK_ID,
             }
         }
 
-        // 载入分类下拉
+        // 加载分类下拉
         private void LoadCategories()
         {
             CategoryOptions.Clear();
