@@ -105,10 +105,10 @@ namespace WebLibrary.Pages.Borrow
                 await cmdUpdateCopy.ExecuteNonQueryAsync();
 
                 // 4. 更新图书的可用副本数
-                var cmdUpdateAvailableCopy = new OracleCommand(
-                    "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES + 1 WHERE BOOK_ID = (SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId)", conn);
-                cmdUpdateAvailableCopy.Parameters.Add("copyId", copyId);
-                await cmdUpdateAvailableCopy.ExecuteNonQueryAsync();
+                //var cmdUpdateAvailableCopy = new OracleCommand(
+                //    "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES + 1 WHERE BOOK_ID = (SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId)", conn);
+                //cmdUpdateAvailableCopy.Parameters.Add("copyId", copyId);
+                //await cmdUpdateAvailableCopy.ExecuteNonQueryAsync();
 
                 TempData["Message"] = "还书成功！";
             }

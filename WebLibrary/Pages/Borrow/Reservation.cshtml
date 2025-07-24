@@ -8,11 +8,39 @@
 <table class="table table-hover">
     <thead><tr><th>书名</th><th>排队位次</th><th>状态</th><th>操作</th></tr></thead>
     <tbody>
+    @foreach (var item in Model.Reservations)
+    {
         <tr>
-            <td>深入理解计算机系统</td>
-            <td>3</td>
-            <td><span class="badge bg-info">等待到货</span></td>
-            <td><button class="btn btn-sm btn-outline-danger">取消预约</button></td>
+            <td>@item.BookTitle</td>
+            <td>@(item.Status == "cancelled" ? "无" : item.QueuePosition)</td>
+            <td>
+                @if (item.Status == "pending")
+                {
+                    <span class="badge bg-info">等待到货</span>
+                }
+                else if (item.Status == "notified")
+                {
+                    <span class="badge bg-success">可借阅</span>
+                }
+                else if (item.Status == "expired")
+                {
+                    <span class="badge bg-secondary">已过期</span>
+                }
+                else if (item.Status == "cancelled")
+                {
+                    <span class="badge bg-danger">已取消</span>
+                }
+                else
+                {
+                    <span class="badge bg-light text-dark">@item.Status</span>
+                }
+            </td>
+            <td>
+                <form method="post" asp-page-handler="Cancel" asp-route-id="@item.ReservationId" style="display:inline">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" @(item.Status == "cancelled" ? "disabled" : "")>取消预约</button>
+                </form>
+            </td>
         </tr>
+    }
     </tbody>
 </table>
