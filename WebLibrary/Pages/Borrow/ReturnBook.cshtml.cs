@@ -91,9 +91,9 @@ namespace WebLibrary.Pages.Borrow
                     return RedirectToPage();
                 }
 
-                // 2. 更新借阅记录状态为'returned'并设置归还日期
+                // 2. 更新借阅记录状态为'RETURNED'并设置归还日期
                 var cmdUpdateRecord = new OracleCommand(
-                    "UPDATE BORROWRECORD SET STATUS = 'returned', RETURN_DATE = :returnDate WHERE RECORD_ID = :recordId", conn);
+                    "UPDATE BORROWRECORD SET STATUS = 'RETURNED', RETURN_DATE = :returnDate WHERE RECORD_ID = :recordId", conn);
                 cmdUpdateRecord.Parameters.Add("returnDate", DateTime.Now);
                 cmdUpdateRecord.Parameters.Add("recordId", recordId);
                 await cmdUpdateRecord.ExecuteNonQueryAsync();
@@ -104,11 +104,11 @@ namespace WebLibrary.Pages.Borrow
                 cmdUpdateCopy.Parameters.Add("copyId", copyId);
                 await cmdUpdateCopy.ExecuteNonQueryAsync();
 
-                // 4. 更新图书的可用副本数
+                /*// 4. 更新图书的可用副本数 现在由trigger自动处理
                 var cmdUpdateAvailableCopy = new OracleCommand(
                     "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES + 1 WHERE BOOK_ID = (SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId)", conn);
                 cmdUpdateAvailableCopy.Parameters.Add("copyId", copyId);
-                await cmdUpdateAvailableCopy.ExecuteNonQueryAsync();
+                await cmdUpdateAvailableCopy.ExecuteNonQueryAsync();*/
 
                 TempData["Message"] = "还书成功！";
             }
@@ -175,7 +175,7 @@ namespace WebLibrary.Pages.Borrow
                 conn.Close();
                 return 0;
             }
-            if (lastFinedDate == DateTime.MinValue)
+            if (lastFinedDate == DateTime.MinValue || lastFinedDate <= dueDate)
             {
                 lastFinedDate = dueDate; // 如果没有罚款记录，使用到期日作为最后罚款日期
             }

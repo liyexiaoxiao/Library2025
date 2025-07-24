@@ -58,10 +58,12 @@ namespace WebLibrary.Pages.Borrow
                         "UPDATE COPY SET status = 'BORROWED' WHERE copy_id = :copyId", conn);
                     cmd_update_copy_status.Parameters.Add("copyId", int.Parse(copyId.ToString()!));
                     cmd_update_copy_status.ExecuteNonQuery();
-                    using var com_update_available_copy = new Oracle.ManagedDataAccess.Client.OracleCommand(
+
+                    // This part is now done by trigger.
+                    /*using var com_update_available_copy = new Oracle.ManagedDataAccess.Client.OracleCommand(
                         "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES - 1 WHERE BOOK_ID = :bookId", conn);
                     com_update_available_copy.Parameters.Add("bookId", int.Parse(bookId.ToString()!));
-                    com_update_available_copy.ExecuteNonQuery();
+                    com_update_available_copy.ExecuteNonQuery();*/
 
                     TempData["Message"] = "借阅成功！请在30天内归还或续借。";
                 }
