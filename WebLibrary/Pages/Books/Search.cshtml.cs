@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using WebLibrary.Pages.Shared.Models;
+using System.IO; // Added for StreamReader
+using System.Text.Json; // Added for JsonDocument
 
 namespace WebLibrary.Pages.Books
 {
@@ -134,6 +136,69 @@ namespace WebLibrary.Pages.Books
             await RefreshSearchResults();
             return Page();
         }
+
+        // 预约功能：AJAX调用
+        [IgnoreAntiforgeryToken]
+        public async Task<IActionResult> OnPostReserveAsync(string bookId)
+        {
+            if (string.IsNullOrEmpty(bookId))
+            {
+                TempData["ErrorMessage"] = "无效的图书ID。";
+                await RefreshSearchResults();
+                return Page();
+            }
+
+            try
+            {
+                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                // 获取当前用户ID
+                var userId = User.FindFirst("UserId")?.Value;
+                if (string.IsNullOrEmpty(userId))
+                {
+                    TempData["ErrorMessage"] = "用户未登录。";
+                    await RefreshSearchResults();
+                    return Page();
+                }
+
+                // 获取下一个reservation_id
+                var cmdMaxReservationId = new OracleCommand("SELECT NVL(MAX(reservation_id),0) FROM Reservation", conn);
+                var maxReservationId = Convert.ToInt32(await cmdMaxReservationId.ExecuteScalarAsync());
+                var newReservationId = maxReservationId + 1;
+
+                // 获取当前该书的最大排队位次
+                var cmdMaxQueue = new OracleCommand("SELECT NVL(MAX(queue_position),0) FROM Reservation WHERE book_id = :bookId AND status IN ('pending','notified')", conn);
+                cmdMaxQueue.Parameters.Add("bookId", bookId);
+                var maxQueue = Convert.ToInt32(await cmdMaxQueue.ExecuteScalarAsync());
+                var newQueuePosition = maxQueue + 1;
+
+                // 插入预约记录
+                var now = DateTime.Now.Date;
+                var expiry = now.AddDays(30); // 预约有效期30天
+                var cmdInsert = new OracleCommand(
+                    "INSERT INTO Reservation (reservation_id, user_id, book_id, reservation_date, status, expiry_date, queue_position) " +
+                    "VALUES (:reservation_id, :user_id, :book_id, :reservation_date, :status, :expiry_date, :queue_position)", conn);
+                cmdInsert.Parameters.Add("reservation_id", newReservationId);
+                cmdInsert.Parameters.Add("user_id", int.Parse(userId));
+                cmdInsert.Parameters.Add("book_id", int.Parse(bookId));
+                cmdInsert.Parameters.Add("reservation_date", now);
+                cmdInsert.Parameters.Add("status", "pending");
+                cmdInsert.Parameters.Add("expiry_date", expiry);
+                cmdInsert.Parameters.Add("queue_position", newQueuePosition);
+                await cmdInsert.ExecuteNonQueryAsync();
+
+                TempData["Message"] = "预约成功！您已加入预约队列。";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"预约失败: {ex.Message}";
+            }
+
+            await RefreshSearchResults();
+            return Page();
+        }
+
 
         private async Task RefreshSearchResults()
         {
