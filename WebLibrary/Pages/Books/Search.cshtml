@@ -219,7 +219,7 @@
         </div>
     </div>
 }
-else if (ViewContext.HttpContext.Request.Method == "POST")
+else if (ViewContext.HttpContext.Request.Method == "POST" && ViewContext.HttpContext.Request.Form.ContainsKey("SearchKeyword"))
 {
     <div class="alert alert-info" role="alert">
         <i class="bi bi-info-circle"></i> 没有找到符合条件的图书，请尝试其他搜索条件。
