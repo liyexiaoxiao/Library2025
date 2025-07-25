@@ -39,28 +39,72 @@ namespace WebLibrary.Pages.Books
         public DateTime? SearchPublicationDate { get; set; }
         public List<Book> SearchResults { get; set; } = new List<Book>();
 
-        public void OnGet()
+        public async Task OnGetAsync(string? keyword = null, string? title = null, string? author = null, 
+            string? category = null, string? isbn = null, string? publisher = null, string? publicationDate = null)
         {
-            // 页面初始加载时不显示任何结果
-        }
-
-        public async Task OnPostAsync()
-        {
-            // 执行基本搜索
-            if (!string.IsNullOrWhiteSpace(SearchKeyword))
+            // 如果有搜索参数，执行搜索
+            if (!string.IsNullOrWhiteSpace(keyword))
             {
-                SearchResults = await SearchBooksAsync(SearchKeyword);
+                SearchKeyword = keyword;
+                SearchResults = await SearchBooksAsync(keyword);
+            }
+            else if (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(author) || 
+                     !string.IsNullOrWhiteSpace(category) || !string.IsNullOrWhiteSpace(isbn) || 
+                     !string.IsNullOrWhiteSpace(publisher) || !string.IsNullOrWhiteSpace(publicationDate))
+            {
+                // 设置高级搜索参数
+                SearchTitle = title;
+                SearchAuthor = author;
+                SearchCategory = category;
+                SearchISBN = isbn;
+                SearchPublisher = publisher;
+                if (DateTime.TryParse(publicationDate, out var pubDate))
+                {
+                    SearchPublicationDate = pubDate;
+                }
+                
+                SearchResults = await AdvancedSearchBooksAsync(title, author, category, isbn, publisher, 
+                    DateTime.TryParse(publicationDate, out var date) ? date : null);
             }
             else
             {
+                // 页面初始加载时不显示任何结果
                 SearchResults = new List<Book>();
             }
         }
 
-        public async Task OnPostAdvancedSearchAsync()
+        public IActionResult OnPostBasicSearch()
         {
-            // 执行高级搜索
-            SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory, SearchISBN, SearchPublisher, SearchPublicationDate);
+            // 使用PRG模式：POST后重定向到GET
+            if (!string.IsNullOrWhiteSpace(SearchKeyword))
+            {
+                return RedirectToPage("Search", new { keyword = SearchKeyword });
+            }
+            else
+            {
+                return RedirectToPage("Search");
+            }
+        }
+
+        public IActionResult OnPostAdvancedSearch()
+        {
+            // 使用PRG模式：POST后重定向到GET
+            var parameters = new Dictionary<string, string?>();
+            
+            if (!string.IsNullOrWhiteSpace(SearchTitle))
+                parameters.Add("title", SearchTitle);
+            if (!string.IsNullOrWhiteSpace(SearchAuthor))
+                parameters.Add("author", SearchAuthor);
+            if (!string.IsNullOrWhiteSpace(SearchCategory))
+                parameters.Add("category", SearchCategory);
+            if (!string.IsNullOrWhiteSpace(SearchISBN))
+                parameters.Add("isbn", SearchISBN);
+            if (!string.IsNullOrWhiteSpace(SearchPublisher))
+                parameters.Add("publisher", SearchPublisher);
+            if (SearchPublicationDate.HasValue)
+                parameters.Add("publicationDate", SearchPublicationDate.Value.ToString("yyyy-MM-dd"));
+            
+            return RedirectToPage("Search", parameters);
         }
 
         public async Task<IActionResult> OnPostBorrowAsync(string bookId)
@@ -68,7 +112,7 @@ namespace WebLibrary.Pages.Books
             if (string.IsNullOrEmpty(bookId))
             {
                 TempData["ErrorMessage"] = "无效的图书ID。";
-                return Page();
+                return RedirectWithCurrentSearchParameters();
             }
 
             try
@@ -84,10 +128,9 @@ namespace WebLibrary.Pages.Books
                 if (copyIdObj == null)
                 {
                     TempData["ErrorMessage"] = "没有可用副本，请尝试预约。";
-                    await RefreshSearchResults();
-                    return Page();
+                    return RedirectWithCurrentSearchParameters();
                 }
-                var copyId = copyIdObj.ToString();
+                var copyId = copyIdObj.ToString()!;
 
                 // 2. 生成新借阅记录ID
                 var cmdMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
@@ -99,8 +142,7 @@ namespace WebLibrary.Pages.Books
                 if (string.IsNullOrEmpty(userId))
                 {
                     TempData["ErrorMessage"] = "用户未登录。";
-                    await RefreshSearchResults();
-                    return Page();
+                    return RedirectWithCurrentSearchParameters();
                 }
 
                 // 4. 插入借阅记录
@@ -133,19 +175,16 @@ namespace WebLibrary.Pages.Books
                 TempData["ErrorMessage"] = $"借阅失败: {ex.Message}";
             }
 
-            await RefreshSearchResults();
-            return Page();
+            return RedirectWithCurrentSearchParameters();
         }
 
-        // 预约功能：AJAX调用
-        [IgnoreAntiforgeryToken]
+        // 预约功能
         public async Task<IActionResult> OnPostReserveAsync(string bookId)
         {
             if (string.IsNullOrEmpty(bookId))
             {
                 TempData["ErrorMessage"] = "无效的图书ID。";
-                await RefreshSearchResults();
-                return Page();
+                return RedirectWithCurrentSearchParameters();
             }
 
             try
@@ -158,8 +197,7 @@ namespace WebLibrary.Pages.Books
                 if (string.IsNullOrEmpty(userId))
                 {
                     TempData["ErrorMessage"] = "用户未登录。";
-                    await RefreshSearchResults();
-                    return Page();
+                    return RedirectWithCurrentSearchParameters();
                 }
 
                 // 获取下一个reservation_id
@@ -195,25 +233,40 @@ namespace WebLibrary.Pages.Books
                 TempData["ErrorMessage"] = $"预约失败: {ex.Message}";
             }
 
-            await RefreshSearchResults();
-            return Page();
+            return RedirectWithCurrentSearchParameters();
         }
 
-
-        private async Task RefreshSearchResults()
+        private IActionResult RedirectWithCurrentSearchParameters()
         {
-            // 保持当前搜索条件，刷新结果
+            // 保持当前搜索条件，重定向回搜索页面
             if (!string.IsNullOrWhiteSpace(SearchKeyword))
             {
-                SearchResults = await SearchBooksAsync(SearchKeyword);
+                return RedirectToPage("Search", new { keyword = SearchKeyword });
             }
-            else if (!string.IsNullOrWhiteSpace(SearchTitle) || !string.IsNullOrWhiteSpace(SearchAuthor) || !string.IsNullOrWhiteSpace(SearchCategory) || !string.IsNullOrWhiteSpace(SearchISBN) || !string.IsNullOrWhiteSpace(SearchPublisher) || SearchPublicationDate != null)
+            else if (!string.IsNullOrWhiteSpace(SearchTitle) || !string.IsNullOrWhiteSpace(SearchAuthor) || 
+                     !string.IsNullOrWhiteSpace(SearchCategory) || !string.IsNullOrWhiteSpace(SearchISBN) || 
+                     !string.IsNullOrWhiteSpace(SearchPublisher) || SearchPublicationDate != null)
             {
-                SearchResults = await AdvancedSearchBooksAsync(SearchTitle, SearchAuthor, SearchCategory, SearchISBN, SearchPublisher, SearchPublicationDate);
+                var parameters = new Dictionary<string, string?>();
+                
+                if (!string.IsNullOrWhiteSpace(SearchTitle))
+                    parameters.Add("title", SearchTitle);
+                if (!string.IsNullOrWhiteSpace(SearchAuthor))
+                    parameters.Add("author", SearchAuthor);
+                if (!string.IsNullOrWhiteSpace(SearchCategory))
+                    parameters.Add("category", SearchCategory);
+                if (!string.IsNullOrWhiteSpace(SearchISBN))
+                    parameters.Add("isbn", SearchISBN);
+                if (!string.IsNullOrWhiteSpace(SearchPublisher))
+                    parameters.Add("publisher", SearchPublisher);
+                if (SearchPublicationDate.HasValue)
+                    parameters.Add("publicationDate", SearchPublicationDate.Value.ToString("yyyy-MM-dd"));
+                
+                return RedirectToPage("Search", parameters);
             }
             else
             {
-                SearchResults = new List<Book>();
+                return RedirectToPage("Search");
             }
         }
 
