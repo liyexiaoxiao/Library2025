@@ -30,6 +30,10 @@
                 {
                     <span class="badge bg-danger">已取消</span>
                 }
+                else if (item.Status == "fulfilled")
+                {
+                    <span class="badge bg-primary">已借阅</span>
+                }
                 else
                 {
                     <span class="badge bg-light text-dark">@item.Status</span>
@@ -37,7 +41,7 @@
             </td>
             <td>
                 <form method="post" asp-page-handler="Cancel" asp-route-id="@item.ReservationId" style="display:inline">
-                    <button type="submit" class="btn btn-sm btn-outline-danger" @(item.Status == "cancelled" ? "disabled" : "")>取消预约</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" @(item.Status == "cancelled" || item.Status == "fulfilled" ? "disabled" : "")>取消预约</button>
                 </form>
             </td>
         </tr>
