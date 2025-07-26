@@ -16,7 +16,7 @@
   <ItemGroup>
     <PackageReference Include="bootstrap" Version="5.3.7" />
     <PackageReference Include="jQuery" Version="3.7.1" />
-    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.9.0" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.9.1" />
   </ItemGroup>
 
   <ItemGroup>
