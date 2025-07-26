@@ -27,6 +27,18 @@
             <label class="fw-bold">账户状态：</label>
             @Model.UserInfo.Status
         </div>
+        <div class="mb-2">
+            <label class="fw-bold">信誉分：</label>
+            <span class="badge @(Model.UserInfo.CreditScore < 60 ? "bg-danger" : "bg-success")">
+                @Model.UserInfo.CreditScore
+            </span>
+        </div>
+        <div class="mb-3">
+            <label class="fw-bold">借阅权限：</label>
+            <span class="badge @(Model.UserInfo.IsLimited ? "bg-warning text-dark" : "bg-info")">
+                @(Model.UserInfo.IsLimited ? "已限制" : "正常")
+            </span>
+        </div>
         <a class="btn btn-primary" asp-page="/Account/EditProfile">编辑信息</a>
     </div>
 </div>
