@@ -12,7 +12,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
            options.LoginPath = "/Account/Login";
            options.LoginPath = "/Welcome";   
        });
-
+// 3. 后台更新借阅状态
+builder.Services.AddScoped<WebLibrary.Services.BorrowService>();
 var app = builder.Build();
 
 
