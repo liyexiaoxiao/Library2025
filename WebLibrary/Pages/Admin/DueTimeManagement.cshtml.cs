@@ -1,115 +1,153 @@
-// Pages/Admin/DueTimeManagement.cshtml.cs
+// Pages/Admin/BorrowRuleManagement.cshtml.cs
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using WebLibrary.Pages.Shared.Models;
+using Oracle.ManagedDataAccess.Client;
+using System.Collections.Generic;
 
 namespace WebLibrary.Pages.Admin
 {
-    public class DueTimeManagementModel : PageModel
+    public class BorrowRuleManagementModel : PageModel
     {
-        // 绑定前端表单数据
-        [BindProperty]
-        public RoleBorrowRule StudentRule { get; set; } = new();
+        public List<string> Roles { get; } = new() { "Student", "Librarian", "Staff" };
+        // 本地缓存，从数据库或表单读来的值
+        public Dictionary<string, (int MinDays, int MaxDays, int MaxBooks)> Rules { get; private set; } = new();
 
-        [BindProperty]
-        public RoleBorrowRule AdminRule { get; set; } = new();
+        [BindProperty] public int CreditBonusThreshold { get; set; }
+        [BindProperty] public int CreditBonusDays { get; set; }
+        [BindProperty] public int CreditBonusBooks { get; set; }
+        [BindProperty] public int CreditPenaltyThreshold { get; set; }
+        [BindProperty] public int CreditPenaltyBooks { get; set; }
 
-        [BindProperty]
-        public RoleBorrowRule StaffRule { get; set; } = new();
+        private readonly IConfiguration _config;
+        public BorrowRuleManagementModel(IConfiguration config) => _config = config;
 
-        // 页面加载时，从静态变量读取当前规则
+        /// <summary>
+        /// 页面首次加载：从数据库加载已有规则
+        /// </summary>
         public void OnGet()
         {
-            StudentRule = BorrowRuleManager.StudentRule;
-            AdminRule = BorrowRuleManager.AdminRule;
-            StaffRule = BorrowRuleManager.StaffRule;
+            // 初始化字典
+            foreach (var role in Roles)
+                Rules[role] = (1, 1, 1);
+
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // 1. 读取角色借阅规则
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"
+SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS
+  FROM BORROW_RULES";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var role = reader.GetString(0);
+                    var min = reader.GetInt32(1);
+                    var max = reader.GetInt32(2);
+                    var mb = reader.GetInt32(3);
+                    if (Rules.ContainsKey(role))
+                        Rules[role] = (min, max, mb);
+                }
+            }
+
+            // 2. 读取信用分规则（只取第一条）
+            using (var cmd2 = conn.CreateCommand())
+            {
+                cmd2.CommandText = @"
+SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS
+  FROM CREDIT_RULES
+ WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)";
+                using var r2 = cmd2.ExecuteReader();
+                if (r2.Read())
+                {
+                    CreditBonusThreshold = r2.GetInt32(0);
+                    CreditBonusDays = r2.GetInt32(1);
+                    CreditBonusBooks = r2.GetInt32(2);
+                    CreditPenaltyThreshold = r2.GetInt32(3);
+                    CreditPenaltyBooks = r2.GetInt32(4);
+                }
+            }
         }
 
-        // 提交表单时，更新静态变量中的规则
+        /// <summary>
+        /// 提交表单时：将规则写回数据库（使用 MERGE 实现 UPSERT）
+        /// </summary>
         public IActionResult OnPost()
         {
-            try
+            // 从表单中读取到 Rules 已由 Razor 自动绑定到 BindProperty 以外字段
+            foreach (var role in Roles)
             {
-                // 输出模型状态验证前的基本信息
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 开始处理规则保存请求");
-
-                if (!ModelState.IsValid)
-                {
-                    // 收集所有模型验证错误
-                    var validationErrors = ModelState.Values
-                        .SelectMany(v => v.Errors)
-                        .Select(e => e.ErrorMessage)
-                        .ToList();
-
-                    // 输出错误日志
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 模型验证失败: {string.Join("; ", validationErrors)}");
-
-                    // 向用户显示详细错误
-                    ModelState.AddModelError("", "表单输入有误，请检查：" + string.Join("; ", validationErrors));
-                    return Page();
-                }
-
-                // 验证学生基础天数
-                if (StudentRule.BaseBorrowDays < StudentRule.MinDays || StudentRule.BaseBorrowDays > StudentRule.MaxDays)
-                {
-                    string errorMsg = $"学生基础借阅天数超出范围（允许{StudentRule.MinDays}-{StudentRule.MaxDays}天）";
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 验证失败: {errorMsg}");
-                    ModelState.AddModelError("", errorMsg);
-                    return Page();
-                }
-
-                // 验证管理员基础天数
-                if (AdminRule.BaseBorrowDays < AdminRule.MinDays || AdminRule.BaseBorrowDays > AdminRule.MaxDays)
-                {
-                    string errorMsg = $"管理员基础借阅天数超出范围（允许{AdminRule.MinDays}-{AdminRule.MaxDays}天）";
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 验证失败: {errorMsg}");
-                    ModelState.AddModelError("", errorMsg);
-                    return Page();
-                }
-
-                // 验证教职工基础天数
-                if (StaffRule.BaseBorrowDays < StaffRule.MinDays || StaffRule.BaseBorrowDays > StaffRule.MaxDays)
-                {
-                    string errorMsg = $"教职工基础借阅天数超出范围（允许{StaffRule.MinDays}-{StaffRule.MaxDays}天）";
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 验证失败: {errorMsg}");
-                    ModelState.AddModelError("", errorMsg);
-                    return Page();
-                }
-
-                // 输出待保存的规则信息（调试用）
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 准备保存规则 - 学生: {StudentRule.BaseBorrowDays}天, 管理员: {AdminRule.BaseBorrowDays}天, 教职工: {StaffRule.BaseBorrowDays}天");
-
-                // 更新静态规则
-                StudentRule.MaxBooks = 3;
-                StudentRule.ExtraDays = 14;
-                BorrowRuleManager.UpdateRule(StudentRule);
-
-                AdminRule.MaxBooks = 7;
-                AdminRule.ExtraDays = 14;
-                BorrowRuleManager.UpdateRule(AdminRule);
-
-                StaffRule.MaxBooks = 5;
-                StaffRule.ExtraDays = 14;
-                BorrowRuleManager.UpdateRule(StaffRule);
-
-                // 保存成功日志
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 规则保存成功");
-                TempData["Message"] = "规则保存成功";
-                return RedirectToPage();
+                var minDays = int.Parse(Request.Form[$"{role}-MinDays"]);
+                var maxDays = int.Parse(Request.Form[$"{role}-MaxDays"]);
+                var maxBooks = int.Parse(Request.Form[$"{role}-MaxBooks"]);
+                Rules[role] = (minDays, maxDays, maxBooks);
             }
-            catch (Exception ex)
+
+            CreditBonusThreshold = int.Parse(Request.Form["CreditBonusThreshold"]);
+            CreditBonusDays = int.Parse(Request.Form["CreditBonusDays"]);
+            CreditBonusBooks = int.Parse(Request.Form["CreditBonusBooks"]);
+            CreditPenaltyThreshold = int.Parse(Request.Form["CreditPenaltyThreshold"]);
+            CreditPenaltyBooks = int.Parse(Request.Form["CreditPenaltyBooks"]);
+
+            // 写入数据库
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // 1. 更新 BORROW_RULES 表
+            foreach (var role in Roles)
             {
-                // 捕获并输出异常信息
-                string errorMsg = $"保存规则时发生错误: {ex.Message}";
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 错误: {errorMsg}");
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 堆栈跟踪: {ex.StackTrace}");
-
-                ModelState.AddModelError("", "系统错误，请稍后重试");
-                return Page();
+                var (minD, maxD, mb) = Rules[role];
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+MERGE INTO BORROW_RULES tgt
+USING (SELECT :role AS ROLE_NAME FROM dual) src
+   ON (tgt.ROLE_NAME = src.ROLE_NAME)
+WHEN MATCHED THEN
+  UPDATE SET MIN_DAYS = :minD, MAX_DAYS = :maxD, MAX_BOOKS = :mb
+WHEN NOT MATCHED THEN
+  INSERT (ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS)
+  VALUES (:role, :minD, :maxD, :mb)";
+                cmd.Parameters.Add("role", role);
+                cmd.Parameters.Add("minD", minD);
+                cmd.Parameters.Add("maxD", maxD);
+                cmd.Parameters.Add("mb", mb);
+                cmd.ExecuteNonQuery();
             }
+
+            // 2. 更新 CREDIT_RULES 表（假设只有一条记录）
+            using (var cmd2 = conn.CreateCommand())
+            {
+                cmd2.CommandText = @"
+MERGE INTO CREDIT_RULES tgt
+USING (SELECT 1 AS KEYCOL FROM dual) src
+   ON (tgt.RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES))
+WHEN MATCHED THEN
+  UPDATE SET 
+    BONUS_THRESHOLD   = :bth,
+    BONUS_DAYS        = :bdy,
+    BONUS_BOOKS       = :bbk,
+    PENALTY_THRESHOLD = :pth,
+    PENALTY_BOOKS     = :pbk
+WHEN NOT MATCHED THEN
+  INSERT (BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS)
+  VALUES (:bth, :bdy, :bbk, :pth, :pbk)";
+                cmd2.Parameters.Add("bth", CreditBonusThreshold);
+                cmd2.Parameters.Add("bdy", CreditBonusDays);
+                cmd2.Parameters.Add("bbk", CreditBonusBooks);
+                cmd2.Parameters.Add("pth", CreditPenaltyThreshold);
+                cmd2.Parameters.Add("pbk", CreditPenaltyBooks);
+                cmd2.ExecuteNonQuery();
+            }
+
+            TempData["Message"] = "借阅规则已成功保存至数据库！";
+            // 重定向回 GET，避免刷新重复提交
+            return RedirectToPage();
         }
 
+        // 辅助方法用于页面渲染
+        public int GetMinDays(string role) => Rules.ContainsKey(role) ? Rules[role].MinDays : 1;
+        public int GetMaxDays(string role) => Rules.ContainsKey(role) ? Rules[role].MaxDays : 1;
+        public int GetMaxBooks(string role) => Rules.ContainsKey(role) ? Rules[role].MaxBooks : 1;
     }
 }
-
-
