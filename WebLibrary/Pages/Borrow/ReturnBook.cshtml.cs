@@ -174,6 +174,32 @@ namespace WebLibrary.Pages.Borrow
             return RedirectToPage();
         }
 
+        public IActionResult OnPostGoToPayFine(int copyId, int fine)
+        {
+            try
+            {
+                var userId = User.FindFirst("UserId")?.Value;
+                if (userId == null)
+                {
+                    TempData["ErrorMessage"] = "用户未登录";
+                    return RedirectToPage();
+                }
+                if (CalculateFine(copyId) <= 0)
+                {
+                    TempData["ErrorMessage"] = "无罚金需要支付。";
+                    return RedirectToPage();
+                }
+                TempData["Message"] = $"您需支付 {CalculateFine(copyId)} 元，请前往一楼大厅完成支付。";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"失败：{ex.Message}";
+                return RedirectToPage();
+            }
+            return RedirectToPage();
+        }
+            
+
         public IActionResult OnPostPayFine(int copyId, int fine)
         {
             try
@@ -230,7 +256,7 @@ namespace WebLibrary.Pages.Borrow
                 conn.Close();
                 return 0;
             }
-            if (lastFinedDate == DateTime.MinValue)
+            if (lastFinedDate == DateTime.MinValue || lastFinedDate < dueDate)
             {
                 lastFinedDate = dueDate; // 如果没有罚金记录，使用到期日作为最后罚金日
             }

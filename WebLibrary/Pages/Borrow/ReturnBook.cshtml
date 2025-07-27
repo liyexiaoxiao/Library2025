@@ -50,8 +50,8 @@
                         </form>
                     </td>
                     <td>
-                        <form method="post" asp-page-handler="PayFine" asp-route-copyId="@book.CopyId" asp-route-Fine="@book.Fine" style="display:inline">
-							<button type="submit" class="btn btn-sm btn-outline-danger">交付罚款</button>
+                        <form method="post" asp-page-handler="GoToPayFine" asp-route-copyId="@book.CopyId" asp-route-Fine="@book.Fine" style="display:inline">
+							<button type="submit" class="btn btn-sm btn-outline-danger">去交付罚款</button>
                         </form>
                     </td>
                 </tr>
