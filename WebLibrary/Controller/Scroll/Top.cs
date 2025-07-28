@@ -1,97 +1,88 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-using TEST0712;
 
 namespace Scroll
 {
+    using CategoryType = Int64;
+    using BookType = Int64;
+    using RatingType = Single;
+    using HotnessType = Single;
+
     public class Top
     {
-        public static double Hotness(int borrowCount, double rating)
+        private static void FillNullRatingsWithZero(DataTable borrowTable)
         {
-            return borrowCount * 0.7 + rating * 10 * 0.3;  // 举例：70% 借阅量 + 30% 评分
-        }
-
-        public static List<(string ISBN, double Hotness)>
-        GetTopHotBooks(
-            List<BorrowRecord> records,
-            DateTime startTime,
-            DateTime endTime,
-            int topN)
-        {
-            // 筛选时间范围内的记录
-            var filtered = records
-                .Where(r => r.BorrowTime >= startTime && r.BorrowTime <= endTime)
-                .ToList();
-
-            // 统计每本书的借阅次数和平均评分
-            var grouped = filtered
-                .GroupBy(r => r.ISBN)
-                .Select(g =>
-                {
-                    int borrowCount = g.Count();
-                    double avgRating = g.Average(r => r.Rating);
-                    double hotness = Hotness(borrowCount, avgRating);
-                    return (ISBN: g.Key, Hotness: hotness);
-                })
-                .OrderByDescending(x => x.Hotness)
-                .Take(topN)
-                .ToList();
-
-            return grouped;
-        }
-
-        public static Dictionary<string, List<(string ISBN, double Hotness)>> 
-        GetTopHotBooksByTag(
-            List<BorrowRecord> records,
-            DateTime startTime,
-            DateTime endTime,
-            int topNPerTag)
-        {
-            // 筛选时间范围内的记录
-            var filtered = records
-                .Where(r => r.BorrowTime >= startTime && r.BorrowTime <= endTime)
-                .ToList();
-
-            // 中间结构：ISBN -> 借阅次数和平均评分
-            var bookStats = filtered
-                .GroupBy(r => r.ISBN)
-                .Select(g =>
-                {
-                    int borrowCount = g.Count();
-                    double avgRating = g.Average(r => r.Rating);
-                    double hotness = Hotness(borrowCount, avgRating);
-                    var allTags = g.SelectMany(r => r.Tags).Distinct();  // 所有标签
-                    return new { ISBN = g.Key, Hotness = hotness, Tags = allTags };
-                });
-
-            // 构建标签->热门书籍表
-            var tagMap = new Dictionary<string, List<(string ISBN, double Hotness)>>();
-
-            foreach (var book in bookStats)
+            foreach (DataRow row in borrowTable.Rows)
             {
-                foreach (var tag in book.Tags)
+                if (row.IsNull("BOOK_RATING"))
                 {
-                    if (!tagMap.ContainsKey(tag))
-                        tagMap[tag] = new List<(string, double)>();
-
-                    tagMap[tag].Add((book.ISBN, book.Hotness));
+                    row["BOOK_RATING"] = 0.0;
                 }
             }
+        }
 
-            // 排序并截断
-            var result = new Dictionary<string, List<(string, double)>>();
+        private static double GetBookHotness(int borrowCount, double avgRating)
+        {
+            return Math.Pow(1 + avgRating, 0.7) * Math.Log(1 + borrowCount);
+        }
 
-            foreach (var kvp in tagMap)
+        public static DataTable GetTopHotBooks(DataTable borrowTable, DateTime startDate, DateTime endDate)
+        {
+            FillNullRatingsWithZero(borrowTable);
+
+            var filteredRows = borrowTable.AsEnumerable()
+                .Where(row => {
+                    DateTime borrowDate = row.Field<DateTime>("BORROW_DATE");
+                    return borrowDate >= startDate && borrowDate <= endDate;
+                });
+
+            var grouped = filteredRows
+                .GroupBy(row => row.Field<BookType>("BOOK_ID"))
+                .Select(g => new {
+                    BOOK_ID = g.Key,
+                    CATEGORY_ID = g.First().Field<CategoryType>("CATEGORY_ID"),
+                    BorrowCount = g.Count(),
+                    AvgRating = g.Average(r => r.Field<RatingType>("BOOK_RATING")),
+                    Hotness = GetBookHotness(g.Count(), g.Average(r => r.Field<RatingType>("BOOK_RATING")))
+                })
+                .OrderByDescending(x => x.Hotness);
+
+            // 构造返回的 DataTable
+            DataTable result = new DataTable();
+            result.Columns.Add("BOOK_ID", typeof(BookType));
+            result.Columns.Add("CATEGORY_ID", typeof(CategoryType));
+            result.Columns.Add("BORROW_COUNT", typeof(Int64));
+            result.Columns.Add("BOOK_RATING", typeof(RatingType));
+            result.Columns.Add("HOTNESS", typeof(HotnessType));
+
+            foreach (var item in grouped)
             {
-                var top = kvp.Value
-                    .OrderByDescending(x => x.Item2)
-                    .Take(topNPerTag)
-                    .ToList();
-                result[kvp.Key] = top;
+                result.Rows.Add(item.BOOK_ID, item.CATEGORY_ID, item.BorrowCount, item.AvgRating, item.Hotness);
+            }
+
+            return result;
+        }
+
+        public static DataTable GetTopKHotBooksByCategory(DataTable hotBooksTable, int k = 1)
+        {
+            var grouped = hotBooksTable.AsEnumerable()
+                .GroupBy(row => row.Field<CategoryType>("CATEGORY_ID"))
+                .SelectMany(g => g
+                    .OrderByDescending(r => r.Field<HotnessType>("Hotness"))
+                    .Take(k)
+                );
+
+            // 构造返回的 DataTable
+            DataTable result = hotBooksTable.Clone(); // 拷贝表结构
+
+            foreach (var row in grouped)
+            {
+                result.ImportRow(row);
             }
 
             return result;

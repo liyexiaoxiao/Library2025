@@ -1,42 +1,75 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-using TEST0712;
-
 namespace Scroll
 {
+    using UserType = Decimal;
+    using CategoryType = Int64;
     public class Preference
     {
-        public static Dictionary<string, List<BorrowRecord>>
-        GetUserBorrowHistories(List<BorrowRecord> records)
+        public static DataTable GetUserBorrowHistory(DataTable borrowTable, UserType userId)
         {
-            return records
-                .GroupBy(r => r.UserId)
-                .ToDictionary(g => g.Key, g => g.ToList());
-        }
-        public static Dictionary<string, Dictionary<string, int>> GetUserTagBorrowCounts(List<BorrowRecord> records)
-        {
-            // 用户ID -> 标签 -> 借阅次数
-            var result = new Dictionary<string, Dictionary<string, int>>();
+            var filtered = borrowTable.AsEnumerable()
+                .Where(row => row.Field<UserType>("USER_ID") == userId);
 
-            foreach (var record in records)
+            DataTable result = borrowTable.Clone(); // 复制结构
+
+            foreach (var row in filtered)
             {
-                if (!result.ContainsKey(record.UserId))
-                    result[record.UserId] = new Dictionary<string, int>();
-
-                foreach (var tag in record.Tags)
-                {
-                    if (!result[record.UserId].ContainsKey(tag))
-                        result[record.UserId][tag] = 0;
-
-                    result[record.UserId][tag]++;
-                }
+                result.ImportRow(row);
             }
 
             return result;
         }
+
+        public static DataTable GetUserCategoryVector(DataTable borrowTable)
+        {
+
+            // 获取所有不同的 CATEGORY_ID（整数）
+            var categorySet = borrowTable.AsEnumerable()
+                .Select(row => row.Field<Int64>("CATEGORY_ID"))
+                .Distinct()
+                .OrderBy(id => id)
+                .ToList();
+
+            int maxCategoryId = (int)categorySet.Max();
+            int vectorSize = maxCategoryId + 1;
+
+            // 构建用户向量映射
+            Dictionary<UserType, CategoryType[]> userVectors = new Dictionary<UserType, CategoryType[]>();
+
+            foreach (DataRow row in borrowTable.Rows)
+            {
+                UserType userId = row.Field<UserType>("USER_ID");
+                CategoryType categoryId = Convert.ToInt32(row.Field<CategoryType>("CATEGORY_ID")); // ensure index is int
+
+                if (!userVectors.ContainsKey(userId))
+                {
+                    userVectors[userId] = new CategoryType[vectorSize];
+                }
+
+                userVectors[userId][categoryId]++;
+            }
+
+            // 构造结果 DataTable
+            DataTable result = new DataTable();
+            result.Columns.Add("USER_ID", typeof(UserType));
+            result.Columns.Add("CATEGORY_VECTOR", typeof(CategoryType[]));
+
+            foreach (var kvp in userVectors)
+            {
+                DataRow row = result.NewRow();
+                row["USER_ID"] = kvp.Key;
+                row["CATEGORY_VECTOR"] = kvp.Value;
+                result.Rows.Add(row);
+            }
+
+            return result;
+        }
+
     }
 }
