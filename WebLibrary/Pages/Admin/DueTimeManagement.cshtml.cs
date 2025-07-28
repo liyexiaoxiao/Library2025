@@ -1,115 +1,154 @@
-// Pages/Admin/DueTimeManagement.cshtml.cs
+
+// Pages/Admin/BorrowRuleManagement.cshtml.cs
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using WebLibrary.Pages.Shared.Models;
+using Oracle.ManagedDataAccess.Client;
+using System.Collections.Generic;
 
 namespace WebLibrary.Pages.Admin
 {
-    public class DueTimeManagementModel : PageModel
+    public class BorrowRuleManagementModel : PageModel
     {
-        // °ó¶¨Ç°¶Ë±íµ¥Êı¾İ
-        [BindProperty]
-        public RoleBorrowRule StudentRule { get; set; } = new();
+        public List<string> Roles { get; } = new() { "å­¦ç”Ÿ", "å›¾ä¹¦é¦†ç®¡ç†å‘˜", "å…¶ä»–æ•™èŒå·¥" };
+        // æœ¬åœ°ç¼“å­˜ï¼Œä»æ•°æ®åº“æˆ–è¡¨å•è¯»æ¥çš„å€¼
+        public Dictionary<string, (int MinDays, int MaxDays, int MaxBooks)> Rules { get; private set; } = new();
 
-        [BindProperty]
-        public RoleBorrowRule AdminRule { get; set; } = new();
+        [BindProperty] public int CreditBonusThreshold { get; set; }
+        [BindProperty] public int CreditBonusDays { get; set; }
+        [BindProperty] public int CreditBonusBooks { get; set; }
+        [BindProperty] public int CreditPenaltyThreshold { get; set; }
+        [BindProperty] public int CreditPenaltyBooks { get; set; }
 
-        [BindProperty]
-        public RoleBorrowRule StaffRule { get; set; } = new();
+        private readonly IConfiguration _config;
+        public BorrowRuleManagementModel(IConfiguration config) => _config = config;
 
-        // Ò³Ãæ¼ÓÔØÊ±£¬´Ó¾²Ì¬±äÁ¿¶ÁÈ¡µ±Ç°¹æÔò
+        /// <summary>
+        /// é¡µé¢é¦–æ¬¡åŠ è½½ï¼šä»æ•°æ®åº“åŠ è½½å·²æœ‰è§„åˆ™
+        /// </summary>
         public void OnGet()
         {
-            StudentRule = BorrowRuleManager.StudentRule;
-            AdminRule = BorrowRuleManager.AdminRule;
-            StaffRule = BorrowRuleManager.StaffRule;
+            // åˆå§‹åŒ–å­—å…¸
+            foreach (var role in Roles)
+                Rules[role] = (1, 1, 1);
+
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // 1. è¯»å–è§’è‰²å€Ÿé˜…è§„åˆ™
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"
+SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS
+  FROM BORROW_RULES";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var role = reader.GetString(0);
+                    var min = reader.GetInt32(1);
+                    var max = reader.GetInt32(2);
+                    var mb = reader.GetInt32(3);
+                    if (Rules.ContainsKey(role))
+                        Rules[role] = (min, max, mb);
+                }
+            }
+
+            // 2. è¯»å–ä¿¡ç”¨åˆ†è§„åˆ™ï¼ˆåªå–ç¬¬ä¸€æ¡ï¼‰
+            using (var cmd2 = conn.CreateCommand())
+            {
+                cmd2.CommandText = @"
+SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS
+  FROM CREDIT_RULES
+ WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)";
+                using var r2 = cmd2.ExecuteReader();
+                if (r2.Read())
+                {
+                    CreditBonusThreshold = r2.GetInt32(0);
+                    CreditBonusDays = r2.GetInt32(1);
+                    CreditBonusBooks = r2.GetInt32(2);
+                    CreditPenaltyThreshold = r2.GetInt32(3);
+                    CreditPenaltyBooks = r2.GetInt32(4);
+                }
+            }
         }
 
-        // Ìá½»±íµ¥Ê±£¬¸üĞÂ¾²Ì¬±äÁ¿ÖĞµÄ¹æÔò
+        /// <summary>
+        /// æäº¤è¡¨å•æ—¶ï¼šå°†è§„åˆ™å†™å›æ•°æ®åº“ï¼ˆä½¿ç”¨ MERGE å®ç° UPSERTï¼‰
+        /// </summary>
         public IActionResult OnPost()
         {
-            try
+            // ä»è¡¨å•ä¸­è¯»å–åˆ° Rules å·²ç”± Razor è‡ªåŠ¨ç»‘å®šåˆ° BindProperty ä»¥å¤–å­—æ®µ
+            foreach (var role in Roles)
             {
-                // Êä³öÄ£ĞÍ×´Ì¬ÑéÖ¤Ç°µÄ»ù±¾ĞÅÏ¢
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ¿ªÊ¼´¦Àí¹æÔò±£´æÇëÇó");
-
-                if (!ModelState.IsValid)
-                {
-                    // ÊÕ¼¯ËùÓĞÄ£ĞÍÑéÖ¤´íÎó
-                    var validationErrors = ModelState.Values
-                        .SelectMany(v => v.Errors)
-                        .Select(e => e.ErrorMessage)
-                        .ToList();
-
-                    // Êä³ö´íÎóÈÕÖ¾
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Ä£ĞÍÑéÖ¤Ê§°Ü: {string.Join("; ", validationErrors)}");
-
-                    // ÏòÓÃ»§ÏÔÊ¾ÏêÏ¸´íÎó
-                    ModelState.AddModelError("", "±íµ¥ÊäÈëÓĞÎó£¬Çë¼ì²é£º" + string.Join("; ", validationErrors));
-                    return Page();
-                }
-
-                // ÑéÖ¤Ñ§Éú»ù´¡ÌìÊı
-                if (StudentRule.BaseBorrowDays < StudentRule.MinDays || StudentRule.BaseBorrowDays > StudentRule.MaxDays)
-                {
-                    string errorMsg = $"Ñ§Éú»ù´¡½èÔÄÌìÊı³¬³ö·¶Î§£¨ÔÊĞí{StudentRule.MinDays}-{StudentRule.MaxDays}Ìì£©";
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ÑéÖ¤Ê§°Ü: {errorMsg}");
-                    ModelState.AddModelError("", errorMsg);
-                    return Page();
-                }
-
-                // ÑéÖ¤¹ÜÀíÔ±»ù´¡ÌìÊı
-                if (AdminRule.BaseBorrowDays < AdminRule.MinDays || AdminRule.BaseBorrowDays > AdminRule.MaxDays)
-                {
-                    string errorMsg = $"¹ÜÀíÔ±»ù´¡½èÔÄÌìÊı³¬³ö·¶Î§£¨ÔÊĞí{AdminRule.MinDays}-{AdminRule.MaxDays}Ìì£©";
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ÑéÖ¤Ê§°Ü: {errorMsg}");
-                    ModelState.AddModelError("", errorMsg);
-                    return Page();
-                }
-
-                // ÑéÖ¤½ÌÖ°¹¤»ù´¡ÌìÊı
-                if (StaffRule.BaseBorrowDays < StaffRule.MinDays || StaffRule.BaseBorrowDays > StaffRule.MaxDays)
-                {
-                    string errorMsg = $"½ÌÖ°¹¤»ù´¡½èÔÄÌìÊı³¬³ö·¶Î§£¨ÔÊĞí{StaffRule.MinDays}-{StaffRule.MaxDays}Ìì£©";
-                    Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ÑéÖ¤Ê§°Ü: {errorMsg}");
-                    ModelState.AddModelError("", errorMsg);
-                    return Page();
-                }
-
-                // Êä³ö´ı±£´æµÄ¹æÔòĞÅÏ¢£¨µ÷ÊÔÓÃ£©
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ×¼±¸±£´æ¹æÔò - Ñ§Éú: {StudentRule.BaseBorrowDays}Ìì, ¹ÜÀíÔ±: {AdminRule.BaseBorrowDays}Ìì, ½ÌÖ°¹¤: {StaffRule.BaseBorrowDays}Ìì");
-
-                // ¸üĞÂ¾²Ì¬¹æÔò
-                StudentRule.MaxBooks = 3;
-                StudentRule.ExtraDays = 14;
-                BorrowRuleManager.UpdateRule(StudentRule);
-
-                AdminRule.MaxBooks = 7;
-                AdminRule.ExtraDays = 14;
-                BorrowRuleManager.UpdateRule(AdminRule);
-
-                StaffRule.MaxBooks = 5;
-                StaffRule.ExtraDays = 14;
-                BorrowRuleManager.UpdateRule(StaffRule);
-
-                // ±£´æ³É¹¦ÈÕÖ¾
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ¹æÔò±£´æ³É¹¦");
-                TempData["Message"] = "¹æÔò±£´æ³É¹¦";
-                return RedirectToPage();
+                var minDays = int.Parse(Request.Form[$"{role}-MinDays"]);
+                var maxDays = int.Parse(Request.Form[$"{role}-MaxDays"]);
+                var maxBooks = int.Parse(Request.Form[$"{role}-MaxBooks"]);
+                Rules[role] = (minDays, maxDays, maxBooks);
             }
-            catch (Exception ex)
+
+            CreditBonusThreshold = int.Parse(Request.Form["CreditBonusThreshold"]);
+            CreditBonusDays = int.Parse(Request.Form["CreditBonusDays"]);
+            CreditBonusBooks = int.Parse(Request.Form["CreditBonusBooks"]);
+            CreditPenaltyThreshold = int.Parse(Request.Form["CreditPenaltyThreshold"]);
+            CreditPenaltyBooks = int.Parse(Request.Form["CreditPenaltyBooks"]);
+
+            // å†™å…¥æ•°æ®åº“
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // 1. æ›´æ–° BORROW_RULES è¡¨
+            foreach (var role in Roles)
             {
-                // ²¶»ñ²¢Êä³öÒì³£ĞÅÏ¢
-                string errorMsg = $"±£´æ¹æÔòÊ±·¢Éú´íÎó: {ex.Message}";
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ´íÎó: {errorMsg}");
-                Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] ¶ÑÕ»¸ú×Ù: {ex.StackTrace}");
-
-                ModelState.AddModelError("", "ÏµÍ³´íÎó£¬ÇëÉÔºóÖØÊÔ");
-                return Page();
+                var (minD, maxD, mb) = Rules[role];
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+MERGE INTO BORROW_RULES tgt
+USING (SELECT :role AS ROLE_NAME FROM dual) src
+   ON (tgt.ROLE_NAME = src.ROLE_NAME)
+WHEN MATCHED THEN
+  UPDATE SET MIN_DAYS = :minD, MAX_DAYS = :maxD, MAX_BOOKS = :mb
+WHEN NOT MATCHED THEN
+  INSERT (ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS)
+  VALUES (:role, :minD, :maxD, :mb)";
+                cmd.Parameters.Add("role", role);
+                cmd.Parameters.Add("minD", minD);
+                cmd.Parameters.Add("maxD", maxD);
+                cmd.Parameters.Add("mb", mb);
+                cmd.ExecuteNonQuery();
             }
+
+            // 2. æ›´æ–° CREDIT_RULES è¡¨ï¼ˆå‡è®¾åªæœ‰ä¸€æ¡è®°å½•ï¼‰
+            using (var cmd2 = conn.CreateCommand())
+            {
+                cmd2.CommandText = @"
+MERGE INTO CREDIT_RULES tgt
+USING (SELECT 1 AS KEYCOL FROM dual) src
+   ON (tgt.RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES))
+WHEN MATCHED THEN
+  UPDATE SET 
+    BONUS_THRESHOLD   = :bth,
+    BONUS_DAYS        = :bdy,
+    BONUS_BOOKS       = :bbk,
+    PENALTY_THRESHOLD = :pth,
+    PENALTY_BOOKS     = :pbk
+WHEN NOT MATCHED THEN
+  INSERT (BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS)
+  VALUES (:bth, :bdy, :bbk, :pth, :pbk)";
+                cmd2.Parameters.Add("bth", CreditBonusThreshold);
+                cmd2.Parameters.Add("bdy", CreditBonusDays);
+                cmd2.Parameters.Add("bbk", CreditBonusBooks);
+                cmd2.Parameters.Add("pth", CreditPenaltyThreshold);
+                cmd2.Parameters.Add("pbk", CreditPenaltyBooks);
+                cmd2.ExecuteNonQuery();
+            }
+
+            TempData["Message"] = "å€Ÿé˜…è§„åˆ™å·²æˆåŠŸä¿å­˜è‡³æ•°æ®åº“ï¼";
+            // é‡å®šå‘å› GETï¼Œé¿å…åˆ·æ–°é‡å¤æäº¤
+            return RedirectToPage();
         }
 
+        // è¾…åŠ©æ–¹æ³•ç”¨äºé¡µé¢æ¸²æŸ“
+        public int GetMinDays(string role) => Rules.ContainsKey(role) ? Rules[role].MinDays : 1;
+        public int GetMaxDays(string role) => Rules.ContainsKey(role) ? Rules[role].MaxDays : 1;
+        public int GetMaxBooks(string role) => Rules.ContainsKey(role) ? Rules[role].MaxBooks : 1;
     }
 }
-
-
