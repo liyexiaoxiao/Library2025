@@ -8,7 +8,7 @@ namespace WebLibrary.Pages.Admin
 {
     public class BorrowRuleManagementModel : PageModel
     {
-        public List<string> Roles { get; } = new() { "Student", "Librarian", "Staff" };
+        public List<string> Roles { get; } = new() { "学生", "图书馆管理员", "其他教职工" };
         // 本地缓存，从数据库或表单读来的值
         public Dictionary<string, (int MinDays, int MaxDays, int MaxBooks)> Rules { get; private set; } = new();
 

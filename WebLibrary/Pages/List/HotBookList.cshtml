@@ -1,0 +1,222 @@
+@page
+@model WebLibrary.Pages.List.HotBookListModel
+@{
+    ViewData["Title"] = "热门图书排行榜";
+}
+
+<div class="container mt-4">
+    <!-- 顶部标题和筛选 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary">📊 热门图书排行榜</h2>
+        <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-filter"></i> 本周热门
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                <li><a class="dropdown-item" href="#">本周热门</a></li>
+                <li><a class="dropdown-item" href="#">本月热门</a></li>
+                <li><a class="dropdown-item" href="#">年度热门</a></li>
+                <li><a class="dropdown-item" href="#">全部时间</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 排行榜列表 -->
+    <div class="list-group mb-4">
+        <!-- 第1名 -->
+        <a href="#" class="list-group-item list-group-item-action">
+            <div class="d-flex align-items-center">
+                <span class="badge text-dark me-3 fs-5">1</span>
+                <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
+                    <h6 class="text-center m-0">深入理解计算机系统</h6>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-1">深入理解计算机系统</h5>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="text-warning">★★★★★ 4.9</span>
+                            <small class="text-muted ms-2">(256条评论)</small>
+                        </div>
+                        <small class="text-muted">本周阅读量: 1,248</small>
+                    </div>
+                </div>
+                <i class="bi bi-chevron-right text-muted fs-4"></i>
+            </div>
+        </a>
+
+        <!-- 第2名 -->
+        <a href="#" class="list-group-item list-group-item-action">
+            <div class="d-flex align-items-center">
+                <span class="badge text-dark me-3 fs-5">2</span>
+                <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
+                    <h6 class="text-center m-0">C++ Primer</h6>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-1">C++ Primer</h5>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="text-warning">★★★★☆ 4.7</span>
+                            <small class="text-muted ms-2">(198条评论)</small>
+                        </div>
+                        <small class="text-muted">本周阅读量: 987</small>
+                    </div>
+                </div>
+                <i class="bi bi-chevron-right text-muted fs-4"></i>
+            </div>
+        </a>
+
+        <!-- 第3名 -->
+        <a href="#" class="list-group-item list-group-item-action">
+            <div class="d-flex align-items-center">
+                <span class="badge text-dark me-3 fs-5">3</span>
+                <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
+                    <h6 class="text-center m-0">算法导论</h6>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="mb-1">算法导论</h5>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="text-warning">★★★★☆ 4.8</span>
+                            <small class="text-muted ms-2">(215条评论)</small>
+                        </div>
+                        <small class="text-muted">本周阅读量: 856</small>
+                    </div>
+                </div>
+                <i class="bi bi-chevron-right text-muted fs-4"></i>
+            </div>
+        </a>
+
+        <!-- 第4-10名 -->
+        @for (int i = 4; i <= 10; i++)
+        {
+            var rating = (4.5 - (i * 0.1)).ToString("0.0");
+            <a href="#" class="list-group-item list-group-item-action">
+                <div class="d-flex align-items-center">
+                    <span class="badge text-dark me-3 fs-5">@i</span>
+                    <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
+                        <h6 class="text-center m-0">书籍标题 @i</h6>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">书籍标题 @i</h5>
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <span class="text-warning">★★★★☆ @rating</span>
+                                <small class="text-muted ms-2">(@(100 + i * 10)条评论)</small>
+                            </div>
+                            <small class="text-muted">本周阅读量: @(800 - i * 50)</small>
+                        </div>
+                    </div>
+                    <i class="bi bi-chevron-right text-muted fs-4"></i>
+                </div>
+            </a>
+        }
+    </div>
+
+    <!-- 分类排行榜 -->
+    <div class="mb-4">
+        <h4 class="text-primary mb-3">📈 分类排行榜</h4>
+        <div class="row g-4">
+            <!-- 计算机科学 -->
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">💻 计算机科学</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var rating = (5.0 - (i * 0.2)).ToString("0.0");
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="badge text-dark me-2">@i</span>
+                                        <span>计算机科学书籍 @i</span>
+                                    </div>
+                                    <span class="text-warning">★ @rating</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="#" class="btn btn-sm btn-outline-primary w-100">查看全部</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文学小说 -->
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">📖 文学小说</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var rating = (4.9 - (i * 0.2)).ToString("0.0");
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="badge text-dark me-2">@i</span>
+                                        <span>文学小说书籍 @i</span>
+                                    </div>
+                                    <span class="text-warning">★ @rating</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="#" class="btn btn-sm btn-outline-success w-100">查看全部</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新书速递 -->
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="text-primary mb-0">🚀 新书速递</h4>
+            <a href="#" class="btn btn-sm btn-outline-primary">更多新书</a>
+        </div>
+        
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3">
+            @for (int i = 1; i <= 5; i++)
+            {
+                var rating = (4.5 + (i * 0.1)).ToString("0.0");
+                <div class="col">
+                    <div class="book-item text-center">
+                        <div class="book-cover-tiny d-flex align-items-center justify-content-center bg-light mb-2" style="height: 120px;">
+                            <span class="text-muted">新书 @i</span>
+                        </div>
+                        <h6 class="mb-1">新书标题 @i</h6>
+                        <small class="text-warning">★ @rating</small>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .book-cover-small {
+        transition: transform 0.3s;
+        border: 1px solid #eee;
+    }
+    .book-cover-tiny {
+        transition: transform 0.3s;
+        border: 1px solid #eee;
+    }
+    .book-cover-small:hover, .book-cover-tiny:hover {
+        transform: scale(1.02);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .book-item {
+        cursor: pointer;
+    }
+    .book-item:hover h6 {
+        color: #0056b3;
+    }
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+    }
+</style>

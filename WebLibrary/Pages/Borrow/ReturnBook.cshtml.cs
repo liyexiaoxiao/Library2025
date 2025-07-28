@@ -34,14 +34,14 @@ namespace WebLibrary.Pages.Borrow
             {
                 var dueDate = Convert.ToDateTime(reader["due_date"]);
                 var daysLeft = (dueDate - DateTime.Now).Days;
-                string status = daysLeft <= 3 ? $"{daysLeft} Ììºóµ½ÆÚ" : "Õı³£";
+                string status = daysLeft <= 3 ? $"{daysLeft} å¤©ååˆ°æœŸ" : "æ­£å¸¸";
                 if (daysLeft < 0)
                 {
-                    status = "ÓâÆÚ";
+                    status = "å·²é€¾æœŸ";
                 }
                 else if (daysLeft == 0)
                 {
-                    status = "½ñÌìµ½ÆÚ";
+                    status = "ä»Šå¤©åˆ°æœŸ";
                 }
                 BorrowingBooks.Add(new BorrowingBook
                 {
@@ -64,14 +64,14 @@ namespace WebLibrary.Pages.Borrow
                 var userId = User.FindFirst("UserId")?.Value;
                 if (userId == null)
                 {
-                    TempData["ErrorMessage"] = "ÓÃ»§Î´µÇÂ¼¡£";
+                    TempData["ErrorMessage"] = "ç”¨æˆ·æœªç™»å½•";
                     return RedirectToPage();
                 }
 
                 using var conn = new Oracle.ManagedDataAccess.Client.OracleConnection(_c.GetConnectionString("OracleDb"));
                 await conn.OpenAsync();
 
-                // 1. ÑéÖ¤½èÔÄ¼ÇÂ¼´æÔÚÇÒÊôÓÚµ±Ç°ÓÃ»§
+                // 1. éªŒè¯å€Ÿé˜…è®°å½•å±äºå½“å‰ç”¨æˆ·
                 var cmdVerify = new OracleCommand(
                     "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'fined')", conn);
                 cmdVerify.Parameters.Add("recordId", recordId);
@@ -80,44 +80,125 @@ namespace WebLibrary.Pages.Borrow
 
                 if (exists == null)
                 {
-                    TempData["ErrorMessage"] = "Î´ÕÒµ½¶ÔÓ¦µÄ½èÔÄ¼ÇÂ¼»ò¸Ã¼ÇÂ¼²»ÊôÓÚµ±Ç°ÓÃ»§¡£";
+                    TempData["ErrorMessage"] = "æœªæ‰¾åˆ°å¯¹åº”çš„å€Ÿé˜…è®°å½•æˆ–è®°å½•ä¸å±äºå½“å‰ç”¨æˆ·";
                     return RedirectToPage();
                 }
 
-                //¼ì²éÊÇ·ñÓĞ·£¿îĞèÒªÖ§¸¶
+                // æ£€æŸ¥æ˜¯å¦æœ‰ç½šé‡‘éœ€è¦æ”¯ä»˜
                 if (CalculateFine(copyId) > 0)
                 {
-                    TempData["ErrorMessage"] = $"ÇëÏÈÖ§¸¶·£¿î{CalculateFine(copyId)}ÔªºóÔÙ¹é»¹Í¼Êé¡£";
+                    TempData["ErrorMessage"] = $"è¯·å…ˆæ”¯ä»˜ç½šé‡‘ {CalculateFine(copyId)} å…ƒåå†å½’è¿˜å›¾ä¹¦ã€‚";
                     return RedirectToPage();
                 }
 
-                // 2. ¸üĞÂ½èÔÄ¼ÇÂ¼×´Ì¬Îª'returned'²¢ÉèÖÃ¹é»¹ÈÕÆÚ
+                // 2. æ›´æ–°å€Ÿé˜…è®°å½•çŠ¶æ€ä¸º'returned'å¹¶è®¾ç½®å½’è¿˜æ—¥æœŸ
                 var cmdUpdateRecord = new OracleCommand(
                     "UPDATE BORROWRECORD SET STATUS = 'returned', RETURN_DATE = :returnDate WHERE RECORD_ID = :recordId", conn);
                 cmdUpdateRecord.Parameters.Add("returnDate", DateTime.Now);
                 cmdUpdateRecord.Parameters.Add("recordId", recordId);
                 await cmdUpdateRecord.ExecuteNonQueryAsync();
 
-                // 3. ¸üĞÂ¸±±¾×´Ì¬Îª'AVAILABLE'
-                var cmdUpdateCopy = new OracleCommand(
-                    "UPDATE COPY SET STATUS = 'AVAILABLE' WHERE COPY_ID = :copyId", conn);
-                cmdUpdateCopy.Parameters.Add("copyId", copyId);
-                await cmdUpdateCopy.ExecuteNonQueryAsync();
+                // ========== é¢„çº¦é˜Ÿåˆ—å¤„ç†é€»è¾‘ ========== 
+                // 1. è·å–book_id
+                var cmdGetBookId = new OracleCommand("SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId", conn);
+                cmdGetBookId.Parameters.Add("copyId", copyId);
+                var bookIdObj = await cmdGetBookId.ExecuteScalarAsync();
+                if (bookIdObj == null)
+                {
+                    TempData["ErrorMessage"] = "æœªæ‰¾åˆ°å¯¹åº”çš„å›¾ä¹¦ä¿¡æ¯ï¼Œæ— æ³•å¤„ç†é¢„çº¦é˜Ÿåˆ—ã€‚";
+                    return RedirectToPage();
+                }
+                int bookId = Convert.ToInt32(bookIdObj);
 
-                // 4. ¸üĞÂÍ¼ÊéµÄ¿ÉÓÃ¸±±¾Êı
-                var cmdUpdateAvailableCopy = new OracleCommand(
-                    "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES + 1 WHERE BOOK_ID = (SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId)", conn);
-                cmdUpdateAvailableCopy.Parameters.Add("copyId", copyId);
-                await cmdUpdateAvailableCopy.ExecuteNonQueryAsync();
+                // 2. è·å–é˜Ÿé¦–é¢„çº¦
+                var cmdGetReservation = new OracleCommand(
+                    "SELECT reservation_id, user_id FROM Reservation WHERE book_id = :bookId AND status = 'pending' ORDER BY queue_position ASC FETCH FIRST 1 ROWS ONLY", conn);
+                cmdGetReservation.Parameters.Add("bookId", bookId);
+                using var readerReservation = await cmdGetReservation.ExecuteReaderAsync();
+                if (await readerReservation.ReadAsync())
+                {
+                    int reservationId = Convert.ToInt32(readerReservation["reservation_id"]);
+                    int reservedUserId = Convert.ToInt32(readerReservation["user_id"]);
+                    readerReservation.Close();
 
-                TempData["Message"] = "»¹Êé³É¹¦£¡";
+                    // 3.1 è®¾ç½®é¢„çº¦çŠ¶æ€ä¸ºfulfilled
+                    var cmdUpdateReservation = new OracleCommand(
+                        "UPDATE Reservation SET status = 'fulfilled' WHERE reservation_id = :reservationId", conn);
+                    cmdUpdateReservation.Parameters.Add("reservationId", reservationId);
+                    await cmdUpdateReservation.ExecuteNonQueryAsync();
+
+                    // 3.2 æ’å…¥å€Ÿé˜…è®°å½•
+                    var cmdGetMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
+                    int newRecordId = Convert.ToInt32(await cmdGetMaxRecordId.ExecuteScalarAsync()) + 1;
+                    var now = DateTime.Now;
+                    var due = now.AddDays(30);
+                    var cmdInsertBorrow = new OracleCommand(
+                        "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES, RETURN_DATE, LAST_FINED_DATE) " +
+                        "VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :status, :renewTimes, :returnDate, :lastFinedDate)", conn);
+                    cmdInsertBorrow.Parameters.Add("recordId", OracleDbType.Int32).Value = newRecordId;
+                    cmdInsertBorrow.Parameters.Add("userId", OracleDbType.Int32).Value = reservedUserId;
+                    cmdInsertBorrow.Parameters.Add("copyId", OracleDbType.Int32).Value = copyId;
+                    cmdInsertBorrow.Parameters.Add("borrowDate", OracleDbType.Date).Value = now;
+                    cmdInsertBorrow.Parameters.Add("dueDate", OracleDbType.Date).Value = due;
+                    cmdInsertBorrow.Parameters.Add("status", OracleDbType.Varchar2).Value = "lending";
+                    cmdInsertBorrow.Parameters.Add("renewTimes", OracleDbType.Int32).Value = 0;
+                    cmdInsertBorrow.Parameters.Add("returnDate", OracleDbType.Date).Value = DBNull.Value;
+                    cmdInsertBorrow.Parameters.Add("lastFinedDate", OracleDbType.Date).Value = DBNull.Value;
+                    await cmdInsertBorrow.ExecuteNonQueryAsync();
+
+                    // æ›´æ–°å‰©ä½™pendingé¢„çº¦çš„queue_position
+                    var cmdUpdateQueue = new OracleCommand(
+                        "UPDATE Reservation SET queue_position = queue_position - 1 WHERE book_id = :bookId AND status = 'pending' AND queue_position > 1 AND queue_position IS NOT NULL", conn);
+                    cmdUpdateQueue.Parameters.Add("bookId", bookId);
+                    await cmdUpdateQueue.ExecuteNonQueryAsync();
+
+                    TempData["Message"] = "å½’è¿˜æˆåŠŸï¼Œå·²è‡ªåŠ¨å€Ÿé˜…ç»™é¢„çº¦é˜Ÿé¦–ç”¨æˆ·ã€‚";
+                }
+                else
+                {
+                    // æ²¡æœ‰é¢„çº¦ï¼Œå°†copyè®¾ä¸ºAVAILABLE
+                    var cmdUpdateCopy = new OracleCommand(
+                        "UPDATE COPY SET STATUS = 'AVAILABLE' WHERE COPY_ID = :copyId", conn);
+                    cmdUpdateCopy.Parameters.Add("copyId", copyId);
+                    await cmdUpdateCopy.ExecuteNonQueryAsync();
+
+                    TempData["Message"] = "å½’è¿˜æˆåŠŸã€‚";
+                }
+                // ========== é¢„çº¦é˜Ÿåˆ—å¤„ç†é€»è¾‘ç»“æŸ ==========
+
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = $"»¹ÊéÊ§°Ü£º{ex.Message}";
+                TempData["ErrorMessage"] = $"å½’è¿˜å¤±è´¥ï¼š{ex.Message}";
             }
             return RedirectToPage();
         }
+
+        public IActionResult OnPostGoToPayFine(int copyId, int fine)
+        {
+            try
+            {
+                var userId = User.FindFirst("UserId")?.Value;
+                if (userId == null)
+                {
+                    TempData["ErrorMessage"] = "ç”¨æˆ·æœªç™»å½•";
+                    return RedirectToPage();
+                }
+                if (CalculateFine(copyId) <= 0)
+                {
+                    TempData["ErrorMessage"] = "æ— ç½šé‡‘éœ€è¦æ”¯ä»˜ã€‚";
+                    return RedirectToPage();
+                }
+                TempData["Message"] = $"æ‚¨éœ€æ”¯ä»˜ {CalculateFine(copyId)} å…ƒï¼Œè¯·å‰å¾€ä¸€æ¥¼å¤§å…å®Œæˆæ”¯ä»˜ã€‚";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"å¤±è´¥ï¼š{ex.Message}";
+                return RedirectToPage();
+            }
+            return RedirectToPage();
+        }
+            
 
         public IActionResult OnPostPayFine(int copyId, int fine)
         {
@@ -126,12 +207,12 @@ namespace WebLibrary.Pages.Borrow
                 var userId = User.FindFirst("UserId")?.Value;
                 if (userId == null)
                 {
-                    TempData["ErrorMessage"] = "ÓÃ»§Î´µÇÂ¼¡£";
+                    TempData["ErrorMessage"] = "ç”¨æˆ·æœªç™»å½•";
                     return RedirectToPage();
                 }
                 if (CalculateFine(copyId) <= 0)
                 {
-                    TempData["ErrorMessage"] = "Ã»ÓĞ·£¿îĞèÒªÖ§¸¶¡£";
+                    TempData["ErrorMessage"] = "æ— ç½šé‡‘éœ€è¦æ”¯ä»˜ã€‚";
                     return RedirectToPage();
                 }
                 using var conn = new Oracle.ManagedDataAccess.Client.OracleConnection(_c.GetConnectionString("OracleDb"));
@@ -145,11 +226,11 @@ namespace WebLibrary.Pages.Borrow
 
                 conn.Close();
 
-                TempData["Message"] = "Ö§¸¶·£¿î³É¹¦£¡Çë¾¡¿ì¹é»¹Í¼Êé";
+                TempData["Message"] = "æ”¯ä»˜ç½šé‡‘æˆåŠŸï¼Œè¯·å°½å¿«å½’è¿˜å›¾ä¹¦ã€‚";
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = $"Ö§¸¶·£¿îÊ§°Ü£º{ex.Message}";
+                TempData["ErrorMessage"] = $"æ”¯ä»˜ç½šé‡‘å¤±è´¥ï¼š{ex.Message}";
             }
             return RedirectToPage();
         }
@@ -175,14 +256,14 @@ namespace WebLibrary.Pages.Borrow
                 conn.Close();
                 return 0;
             }
-            if (lastFinedDate == DateTime.MinValue)
+            if (lastFinedDate == DateTime.MinValue || lastFinedDate < dueDate)
             {
-                lastFinedDate = dueDate; // Èç¹ûÃ»ÓĞ·£¿î¼ÇÂ¼£¬Ê¹ÓÃµ½ÆÚÈÕ×÷Îª×îºó·£¿îÈÕÆÚ
+                lastFinedDate = dueDate; // å¦‚æœæ²¡æœ‰ç½šé‡‘è®°å½•ï¼Œä½¿ç”¨åˆ°æœŸæ—¥ä½œä¸ºæœ€åç½šé‡‘æ—¥
             }
             var delayedDate = DateTime.Now - lastFinedDate - TimeSpan.FromDays(1);
             conn.Close();
-            if (delayedDate.TotalDays <= 0) return 0; // Ã»ÓĞÓâÆÚ
-            int fine = (int)Math.Ceiling(delayedDate.TotalDays) * 1; // Ã¿Ìì1Ôª
+            if (delayedDate.TotalDays <= 0) return 0; // æ— é€¾æœŸ
+            int fine = (int)Math.Ceiling(delayedDate.TotalDays) * 1; // æ¯å¤©1å…ƒ
             return fine;
         }
 
