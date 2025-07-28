@@ -107,6 +107,29 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
+@* Reservation Confirmation Modal *@
+<div class="modal fade" id="reservationModal" tabindex="-1" aria-labelledby="reservationModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reservationModalLabel">预约确认</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>您确定要预约该图书吗？</p>
+        <div id="reservationBookInfo" class="mb-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary" id="confirmReservationBtn">确认预约</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="reservationForm" method="post" asp-page-handler="Reserve" style="display:none;">
+    <input type="hidden" name="bookId" id="reservationBookId" />
+</form>
 @if (Model.SearchResults != null && Model.SearchResults.Any())
 {
     <div class="card">
@@ -185,7 +208,7 @@
                                     }
                                     else
                                     {
-                                        <a href="/Borrow/Reservation?bookId=@book.BookId" class="btn btn-warning btn-sm">预约</a>
+                                        <button type="button" class="btn btn-warning btn-sm reservation-btn" data-book-id="@book.BookId" data-book-title="@book.Title">预约</button>
                                     }
                                 </div>
                             </div>
@@ -196,7 +219,7 @@
         </div>
     </div>
 }
-else if (ViewContext.HttpContext.Request.Method == "POST")
+else if (ViewContext.HttpContext.Request.Method == "POST" && ViewContext.HttpContext.Request.Form.ContainsKey("SearchKeyword"))
 {
     <div class="alert alert-info" role="alert">
         <i class="bi bi-info-circle"></i> 没有找到符合条件的图书，请尝试其他搜索条件。
@@ -211,6 +234,21 @@ else if (ViewContext.HttpContext.Request.Method == "POST")
             document.getElementById('SearchTitle').value = '';
             document.getElementById('SearchAuthor').value = '';
             document.getElementById('SearchCategory').value = '';
+        });
+
+        // 预约按钮逻辑
+        document.querySelectorAll('.reservation-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var bookId = this.getAttribute('data-book-id');
+                var bookTitle = this.getAttribute('data-book-title');
+                document.getElementById('reservationBookId').value = bookId;
+                document.getElementById('reservationBookInfo').innerText = '图书：' + bookTitle;
+                var modal = new bootstrap.Modal(document.getElementById('reservationModal'));
+                modal.show();
+            });
+        });
+        document.getElementById('confirmReservationBtn').addEventListener('click', function() {
+            document.getElementById('reservationForm').submit();
         });
     </script>
 }
