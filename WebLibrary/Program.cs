@@ -14,6 +14,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
        });
 // 3. 后台更新借阅状态
 builder.Services.AddScoped<WebLibrary.Services.BorrowService>();
+builder.Services.AddHostedService<WebLibrary.Services.BorrowStatusUpdateService>();
 var app = builder.Build();
 
 
