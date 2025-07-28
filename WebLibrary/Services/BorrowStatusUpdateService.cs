@@ -27,7 +27,7 @@ public class BorrowStatusUpdateService : BackgroundService
         {
             try
             {
-                UpdateOverdueRecords();
+                await UpdateBorrowStatus();
                 _logger.LogInformation("借阅状态更新完成");
             }
             catch (Exception ex)
@@ -45,7 +45,7 @@ public class BorrowStatusUpdateService : BackgroundService
         }
     }
 
-    private async Task UpdateOverdueRecords()
+    private async Task UpdateBorrowStatus()
     {
         using var conn = new OracleConnection(_connectionString);
         await conn.OpenAsync();
@@ -85,13 +85,78 @@ public class BorrowStatusUpdateService : BackgroundService
             updateNormalCmd.Transaction = transaction;
             int normalUpdated = updateNormalCmd.ExecuteNonQuery();
             _logger.LogInformation($"更新了{normalUpdated}条记录为正常归还状态");
-
             transaction.Commit();
         }
         catch
         {
             transaction.Rollback();
             throw;
+        }
+        using var transactionLimit = conn.BeginTransaction();
+        try
+        {
+            var cmdToLimit = new OracleCommand(
+                @"SELTCT user_id, count(*)
+                  FROM BorrowRecord AS br
+                  JOIN Users AS u ON br.user_id = u.user_id
+                  WHERE br.status IN ('overdue', 'overdue_returned')
+                    AND br.due_date >= SYSDATE - 90
+                    AND (u.is_limited = 0 OR u.limit_end_date < SYS_DATE)
+                  GROUP BY user_id
+                  HAVING COUNT(*) > 2",
+                conn);
+
+            cmdToLimit.Transaction = transactionLimit;
+            using var reader = cmdToLimit.ExecuteReader();
+            var usersToLimit = new List<int>();
+            while (reader.Read())
+            {
+                int userId = reader.GetInt32(0);
+                int overdueCount = reader.GetInt32(1);
+                usersToLimit.Add(userId);
+                _logger.LogInformation($"用户{userId}在三个月内逾期{overdueCount}次，将被限制借阅权限");
+            }
+
+            foreach (int userId in usersToLimit)
+            {
+                var cmdLimit = new OracleCommand(
+                    @"UPDATE Users
+                      SET is_limited = 1,
+                          limit_end_date = SYSDATE + 30
+                      WHERE user_id = :userId
+                        AND (is_limited = 0 OR limit_end_date < SYSDATE)",
+                    conn);
+                cmdLimit.Parameters.Add("userId", userId);
+                cmdLimit.Transaction = transactionLimit;
+                int rows = cmdToLimit.ExecuteNonQuery();
+                if (rows > 0)
+                {
+                    _logger.LogInformation($"已限制用户{userId}的借阅权限");
+                }
+                else
+                {
+                    _logger.LogWarning($"用户{userId}限制状态未更新，可能已被手动处理");
+                }
+            }
+            var cmdRelease = new OracleCommand(
+                @"UPDATE Users
+                  SET is_limited = 0,
+                      limit_end_date = NULL
+                  WHERE is_limited = 1
+                    AND (limit_end_date IS NULL OR limit_end_date <= SYSDATE)"
+                , conn);
+            cmdRelease.Transaction = transactionLimit;
+            int releasedCount = cmdRelease.ExecuteNonQuery();
+            if (releasedCount > 0)
+            {
+                _logger.LogInformation($"已自动解除{releasedCount}个用户的借阅限制");
+            }
+            transactionLimit.Commit();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "处理用户限制时出错");
+            transactionLimit.Rollback();
         }
     }
 }

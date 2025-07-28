@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using WebLibrary.Pages.Shared.Utils;
+using Microsoft.Extensions.Configuration;
 
 namespace WebLibrary.Pages.Admin
 {
