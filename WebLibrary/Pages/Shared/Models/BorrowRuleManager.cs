@@ -1,5 +1,6 @@
 ﻿namespace WebLibrary.Pages.Shared.Models
 {
+
    
         // Models/BorrowRuleManager.cs
 
@@ -72,6 +73,7 @@
                 }
             }
         }
+
 }
 
 

@@ -1,11 +1,14 @@
+
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.Collections.Generic;
+
 
 namespace WebLibrary.Pages.Admin
 {
     public class ViewBorrowRulesModel : PageModel
     {
+
         public class RoleRule
         {
             public string RoleName { get; set; } = "";
@@ -34,7 +37,7 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1. 查询 BORROW_RULES
+            // 1. 鏌ヨ BORROW_RULES
             using (var cmd = new OracleCommand("SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS FROM BORROW_RULES", conn))
             using (var reader = cmd.ExecuteReader())
             {
@@ -50,7 +53,7 @@ namespace WebLibrary.Pages.Admin
                 }
             }
 
-            // 2. 查询 CREDIT_RULES（只取一条）
+            // 2. 鏌ヨ CREDIT_RULES锛堝彧鍙栦竴鏉★級
             using (var cmd = new OracleCommand(@"
 SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS 
 FROM CREDIT_RULES 
@@ -69,6 +72,7 @@ WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)", conn))
                     };
                 }
             }
+
         }
     }
 }

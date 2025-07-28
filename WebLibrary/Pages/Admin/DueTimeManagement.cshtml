@@ -1,4 +1,5 @@
 ﻿@page
+
 @model WebLibrary.Pages.Admin.BorrowRuleManagementModel
 @{
     ViewData["Title"] = "借阅规则设置";
@@ -50,10 +51,12 @@
                 <label>减借本数</label>
                 <input type="number" class="form-control" name="CreditPenaltyBooks" value="@Model.CreditPenaltyBooks">
             </div>
+
         </div>
     </div>
 
     <button type="submit" class="btn btn-primary">保存规则</button>
+
     <a href="/Admin/ViewBorrowRules">借阅规则</a>
 </form>
 

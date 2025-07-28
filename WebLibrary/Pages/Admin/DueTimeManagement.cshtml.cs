@@ -1,3 +1,4 @@
+
 // Pages/Admin/BorrowRuleManagement.cshtml.cs
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -8,8 +9,8 @@ namespace WebLibrary.Pages.Admin
 {
     public class BorrowRuleManagementModel : PageModel
     {
-        public List<string> Roles { get; } = new() { "Ñ§Éú", "Í¼Êé¹İ¹ÜÀíÔ±", "ÆäËû½ÌÖ°¹¤" };
-        // ±¾µØ»º´æ£¬´ÓÊı¾İ¿â»ò±íµ¥¶ÁÀ´µÄÖµ
+        public List<string> Roles { get; } = new() { "å­¦ç”Ÿ", "å›¾ä¹¦é¦†ç®¡ç†å‘˜", "å…¶ä»–æ•™èŒå·¥" };
+        // æœ¬åœ°ç¼“å­˜ï¼Œä»æ•°æ®åº“æˆ–è¡¨å•è¯»æ¥çš„å€¼
         public Dictionary<string, (int MinDays, int MaxDays, int MaxBooks)> Rules { get; private set; } = new();
 
         [BindProperty] public int CreditBonusThreshold { get; set; }
@@ -22,18 +23,18 @@ namespace WebLibrary.Pages.Admin
         public BorrowRuleManagementModel(IConfiguration config) => _config = config;
 
         /// <summary>
-        /// Ò³ÃæÊ×´Î¼ÓÔØ£º´ÓÊı¾İ¿â¼ÓÔØÒÑÓĞ¹æÔò
+        /// é¡µé¢é¦–æ¬¡åŠ è½½ï¼šä»æ•°æ®åº“åŠ è½½å·²æœ‰è§„åˆ™
         /// </summary>
         public void OnGet()
         {
-            // ³õÊ¼»¯×Öµä
+            // åˆå§‹åŒ–å­—å…¸
             foreach (var role in Roles)
                 Rules[role] = (1, 1, 1);
 
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1. ¶ÁÈ¡½ÇÉ«½èÔÄ¹æÔò
+            // 1. è¯»å–è§’è‰²å€Ÿé˜…è§„åˆ™
             using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = @"
@@ -51,7 +52,7 @@ SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS
                 }
             }
 
-            // 2. ¶ÁÈ¡ĞÅÓÃ·Ö¹æÔò£¨Ö»È¡µÚÒ»Ìõ£©
+            // 2. è¯»å–ä¿¡ç”¨åˆ†è§„åˆ™ï¼ˆåªå–ç¬¬ä¸€æ¡ï¼‰
             using (var cmd2 = conn.CreateCommand())
             {
                 cmd2.CommandText = @"
@@ -71,11 +72,11 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOK
         }
 
         /// <summary>
-        /// Ìá½»±íµ¥Ê±£º½«¹æÔòĞ´»ØÊı¾İ¿â£¨Ê¹ÓÃ MERGE ÊµÏÖ UPSERT£©
+        /// æäº¤è¡¨å•æ—¶ï¼šå°†è§„åˆ™å†™å›æ•°æ®åº“ï¼ˆä½¿ç”¨ MERGE å®ç° UPSERTï¼‰
         /// </summary>
         public IActionResult OnPost()
         {
-            // ´Ó±íµ¥ÖĞ¶ÁÈ¡µ½ Rules ÒÑÓÉ Razor ×Ô¶¯°ó¶¨µ½ BindProperty ÒÔÍâ×Ö¶Î
+            // ä»è¡¨å•ä¸­è¯»å–åˆ° Rules å·²ç”± Razor è‡ªåŠ¨ç»‘å®šåˆ° BindProperty ä»¥å¤–å­—æ®µ
             foreach (var role in Roles)
             {
                 var minDays = int.Parse(Request.Form[$"{role}-MinDays"]);
@@ -90,11 +91,11 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOK
             CreditPenaltyThreshold = int.Parse(Request.Form["CreditPenaltyThreshold"]);
             CreditPenaltyBooks = int.Parse(Request.Form["CreditPenaltyBooks"]);
 
-            // Ğ´ÈëÊı¾İ¿â
+            // å†™å…¥æ•°æ®åº“
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1. ¸üĞÂ BORROW_RULES ±í
+            // 1. æ›´æ–° BORROW_RULES è¡¨
             foreach (var role in Roles)
             {
                 var (minD, maxD, mb) = Rules[role];
@@ -115,7 +116,7 @@ WHEN NOT MATCHED THEN
                 cmd.ExecuteNonQuery();
             }
 
-            // 2. ¸üĞÂ CREDIT_RULES ±í£¨¼ÙÉèÖ»ÓĞÒ»Ìõ¼ÇÂ¼£©
+            // 2. æ›´æ–° CREDIT_RULES è¡¨ï¼ˆå‡è®¾åªæœ‰ä¸€æ¡è®°å½•ï¼‰
             using (var cmd2 = conn.CreateCommand())
             {
                 cmd2.CommandText = @"
@@ -140,12 +141,12 @@ WHEN NOT MATCHED THEN
                 cmd2.ExecuteNonQuery();
             }
 
-            TempData["Message"] = "½èÔÄ¹æÔòÒÑ³É¹¦±£´æÖÁÊı¾İ¿â£¡";
-            // ÖØ¶¨Ïò»Ø GET£¬±ÜÃâË¢ĞÂÖØ¸´Ìá½»
+            TempData["Message"] = "å€Ÿé˜…è§„åˆ™å·²æˆåŠŸä¿å­˜è‡³æ•°æ®åº“ï¼";
+            // é‡å®šå‘å› GETï¼Œé¿å…åˆ·æ–°é‡å¤æäº¤
             return RedirectToPage();
         }
 
-        // ¸¨Öú·½·¨ÓÃÓÚÒ³ÃæäÖÈ¾
+        // è¾…åŠ©æ–¹æ³•ç”¨äºé¡µé¢æ¸²æŸ“
         public int GetMinDays(string role) => Rules.ContainsKey(role) ? Rules[role].MinDays : 1;
         public int GetMaxDays(string role) => Rules.ContainsKey(role) ? Rules[role].MaxDays : 1;
         public int GetMaxBooks(string role) => Rules.ContainsKey(role) ? Rules[role].MaxBooks : 1;
