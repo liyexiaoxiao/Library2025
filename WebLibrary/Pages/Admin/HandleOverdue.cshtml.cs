@@ -21,22 +21,22 @@ namespace WebLibrary.Pages.Admin
 
         public class InputModel
         {
-            [Required(ErrorMessage = "ÇëÑ¡Ôñ½èÔÄ¼ÇÂ¼")]
-            [Display(Name = "½èÔÄ¼ÇÂ¼ID")]
+            [Required(ErrorMessage = "è¯·é€‰æ‹©å€Ÿé˜…è®°å½•")]
+            [Display(Name = "å€Ÿé˜…è®°å½•ID")]
             public int RecordId { get; set; }
 
-            [Required(ErrorMessage = "ÇëÊäÈëÊµ¼Ê¹é»¹ÈÕÆÚ")]
-            [Display(Name = "Êµ¼Ê¹é»¹ÈÕÆÚ")]
+            [Required(ErrorMessage = "è¯·è¾“å…¥å®é™…å½’è¿˜æ—¥æœŸ")]
+            [Display(Name = "å®é™…å½’è¿˜æ—¥æœŸ")]
             [DataType(DataType.Date)]
             public DateTime ActualReturnDate { get; set; } = DateTime.Today;
 
-            [Required(ErrorMessage = "ÇëÊäÈë·£¿î½ğ¶î")]
-            [Display(Name = "·£¿î½ğ¶î")]
-            [Range(0.01, 1000, ErrorMessage = "·£¿î½ğ¶î±ØĞëÔÚ0.01µ½1000Ö®¼ä")]
+            [Required(ErrorMessage = "è¯·è¾“å…¥ç½šæ¬¾é‡‘é¢")]
+            [Display(Name = "ç½šæ¬¾é‡‘é¢")]
+            [Range(0.01, 1000, ErrorMessage = "ç½šæ¬¾é‡‘é¢å¿…é¡»åœ¨0.01åˆ°1000ä¹‹é—´")]
             public decimal FineAmount { get; set; }
 
-            [Display(Name = "±¸×¢")]
-            [StringLength(500, ErrorMessage = "±¸×¢²»ÄÜ³¬¹ı500×Ö·û")]
+            [Display(Name = "å¤‡æ³¨")]
+            [StringLength(500, ErrorMessage = "å¤‡æ³¨ä¸èƒ½è¶…è¿‡500å­—ç¬¦")]
             public string? Remarks { get; set; }
         }
 
@@ -72,7 +72,7 @@ namespace WebLibrary.Pages.Admin
             using var transaction = conn.BeginTransaction();
             try
             {
-                // 1. ¸üĞÂ½èÔÄ¼ÇÂ¼×´Ì¬ºÍÊµ¼Ê¹é»¹ÈÕÆÚ
+                // 1. æ›´æ–°å€Ÿé˜…è®°å½•çŠ¶æ€å’Œå®é™…å½’è¿˜æ—¥æœŸ
                 var updateCmd = new OracleCommand(
                     @"UPDATE BorrowRecord 
                       SET status = 'overdue_returned',
@@ -90,12 +90,12 @@ namespace WebLibrary.Pages.Admin
 
                 if (rowsUpdated == 0)
                 {
-                    ModelState.AddModelError("", "¼ÇÂ¼¸üĞÂÊ§°Ü£¬¿ÉÄÜ¼ÇÂ¼²»´æÔÚ»ò×´Ì¬ÒÑ±ä¸ü");
+                    ModelState.AddModelError("", "è®°å½•æ›´æ–°å¤±è´¥ï¼Œå¯èƒ½è®°å½•ä¸å­˜åœ¨æˆ–çŠ¶æ€å·²å˜æ›´");
                     await LoadOverdueRecords();
                     return Page();
                 }
 
-                // 2. Ìí¼Ó·£¿î¼ÇÂ¼
+                // 2. æ·»åŠ ç½šæ¬¾è®°å½•
                 var insertFineCmd = new OracleCommand(
                     @"INSERT INTO FineRecord 
                       (record_id, user_id, amount, payment_date, status, remarks)
@@ -112,13 +112,13 @@ namespace WebLibrary.Pages.Admin
 
                 transaction.Commit();
 
-                TempData["SuccessMessage"] = $"³É¹¦´¦ÀíÓâÆÚ¼ÇÂ¼ #{Input.RecordId}£¡·£¿î½ğ¶î£º{Input.FineAmount:C}";
+                TempData["SuccessMessage"] = $"æˆåŠŸå¤„ç†é€¾æœŸè®°å½• #{Input.RecordId}ï¼ç½šæ¬¾é‡‘é¢ï¼š{Input.FineAmount:C}";
                 return RedirectToPage();
             }
             catch (Exception ex)
             {
                 transaction.Rollback();
-                ModelState.AddModelError("", $"´¦ÀíÊ§°Ü£º{ex.Message}");
+                ModelState.AddModelError("", $"å¤„ç†å¤±è´¥ï¼š{ex.Message}");
                 await LoadOverdueRecords();
                 return Page();
             }
