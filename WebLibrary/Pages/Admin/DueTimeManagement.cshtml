@@ -1,0 +1,182 @@
+﻿@page
+@model WebLibrary.Pages.Admin.DueTimeManagementModel
+@{
+    ViewData["Title"] = "借阅规则设置";
+}
+
+<h5 class="text-primary mb-3">借阅规则设置</h5>
+<form method="post">
+    <!-- 学生规则板块 -->
+    <div class="card mb-4 p-3 border-primary">
+        <h6 class="text-primary">学生借阅规则</h6>
+        <input type="hidden" name="StudentRule.Role" value="学生" />
+
+        <div class="mb-3">
+            <label class="form-label">
+                基础借阅天数（@Model.StudentRule.MinDays - @Model.StudentRule.MaxDays 天）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StudentRule.BaseBorrowDays"
+                   min="@Model.StudentRule.MinDays"
+                   max="@Model.StudentRule.MaxDays"
+                   value="@Model.StudentRule.BaseBorrowDays"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                高信用分阈值（≥该分数多借@Model.StudentRule.ExtraDays天 + @Model.StudentRule.ExtraBooks 本）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StudentRule.HighCreditThreshold"
+                   min="0"
+                   max="100"
+                   value="@Model.StudentRule.HighCreditThreshold"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                低信用分阈值（≤该分数少借@Model.StudentRule.ExtraBooks 本）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StudentRule.LowCreditThreshold"
+                   min="0"
+                   max="100"
+                   value="@Model.StudentRule.LowCreditThreshold"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">最大可借书本数</label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StudentRule.MaxBooks"
+                   value="@Model.StudentRule.MaxBooks"
+                   readonly
+                   class="bg-light" />
+            <small class="text-muted">角色固定值，不可修改</small>
+        </div>
+    </div>
+
+    <!-- 图书馆管理员规则板块（结构同上） -->
+    <div class="card mb-4 p-3 border-success">
+        <h6 class="text-success">图书馆管理员借阅规则</h6>
+        <input type="hidden" name="AdminRule.Role" value="图书馆管理员" />
+
+        <div class="mb-3">
+            <label class="form-label">
+                基础借阅天数（@Model.AdminRule.MinDays-@Model.AdminRule.MaxDays 天）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="AdminRule.BaseBorrowDays"
+                   min="@Model.AdminRule.MinDays"
+                   max="@Model.AdminRule.MaxDays"
+                   value="@Model.AdminRule.BaseBorrowDays"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                高信用分阈值（≥该分数多借@Model.AdminRule.ExtraDays天 + @Model.AdminRule.ExtraBooks 本）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="AdminRule.HighCreditThreshold"
+                   min="0"
+                   max="100"
+                   value="@Model.AdminRule.HighCreditThreshold"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                低信用分阈值（≤该分数少借@Model.AdminRule.ExtraBooks 本）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="AdminRule.LowCreditThreshold"
+                   min="0"
+                   max="100"
+                   value="@Model.AdminRule.LowCreditThreshold"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">最大可借书本数</label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="AdminRule.MaxBooks"
+                   value="@Model.AdminRule.MaxBooks"
+                   readonly
+                   class="bg-light" />
+        </div>
+    </div>
+
+    <!-- 其他教职工规则板块（结构同上） -->
+    <div class="card mb-4 p-3 border-info">
+        <h6 class="text-info">其他教职工借阅规则</h6>
+        <input type="hidden" name="StaffRule.Role" value="其他教职工" />
+
+        <div class="mb-3">
+            <label class="form-label">
+                基础借阅天数（@Model.StaffRule.MinDays-@Model.StaffRule.MaxDays 天）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StaffRule.BaseBorrowDays"
+                   min="@Model.StaffRule.MinDays"
+                   max="@Model.StaffRule.MaxDays"
+                   value="@Model.StaffRule.BaseBorrowDays"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                高信用分阈值（≥该分数多借@Model.StaffRule.ExtraDays天 + @Model.StaffRule.ExtraBooks 本）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StaffRule.HighCreditThreshold"
+                   min="0"
+                   max="100"
+                   value="@Model.StaffRule.HighCreditThreshold"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">
+                低信用分阈值（≤该分数少借@Model.StaffRule.ExtraBooks 本）
+            </label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StaffRule.LowCreditThreshold"
+                   min="0"
+                   max="100"
+                   value="@Model.StaffRule.LowCreditThreshold"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">最大可借书本数</label>
+            <input type="number"
+                   class="form-control w-auto"
+                   name="StaffRule.MaxBooks"
+                   value="@Model.StaffRule.MaxBooks"
+                   readonly
+                   class="bg-light" />
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">保存规则</button>
+    @if (!string.IsNullOrEmpty(TempData["Message"]?.ToString()))
+    {
+        <div class="text-success ms-3">@TempData["Message"]</div>
+    }
+
+    <a href="/Admin/ViewBorrowRules">借阅规则</a>
+</form>
