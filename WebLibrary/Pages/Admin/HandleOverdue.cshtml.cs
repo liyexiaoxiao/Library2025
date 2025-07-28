@@ -103,7 +103,7 @@ namespace WebLibrary.Pages.Admin
                       FROM BorrowRecord 
                       WHERE record_id = :recordId",
                     conn);
-                insertFineCmd .Transaction = transaction;
+                insertFineCmd.Transaction = transaction;
                 insertFineCmd.Parameters.Add("amount", Input.FineAmount);
                 insertFineCmd.Parameters.Add("remarks", Input.Remarks ?? string.Empty);
                 insertFineCmd.Parameters.Add("recordId", Input.RecordId);

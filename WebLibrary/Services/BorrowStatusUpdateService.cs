@@ -61,7 +61,7 @@ namespace WebLibrary.Services
                 WHERE status = 'lending' 
                     AND due_date < SYSDATE", conn);
                 updateCmd.Transaction = transaction;
-                int updatedCount = updateCmd.ExecuteNonQuery();
+                int updatedCount = await updateCmd.ExecuteNonQueryAsync();
 
                 if (updatedCount > 0)
                 {
@@ -76,7 +76,7 @@ namespace WebLibrary.Services
                     AND return_date IS NOT NULL", conn);
                 updateReturnedCmd.Transaction = transaction;
 
-                int returnedUpdated = updateReturnedCmd.ExecuteNonQuery();
+                int returnedUpdated = await updateReturnedCmd.ExecuteNonQueryAsync();
                 _logger.LogInformation($"更新了 {returnedUpdated} 条逾期记录为逾期归还状态");
 
                 using var updateNormalCmd = new OracleCommand(
@@ -85,7 +85,7 @@ namespace WebLibrary.Services
                    WHERE status = 'lending'
                      AND return_date IS NOT NULL", conn);
                 updateNormalCmd.Transaction = transaction;
-                int normalUpdated = updateNormalCmd.ExecuteNonQuery();
+                int normalUpdated = await updateNormalCmd.ExecuteNonQueryAsync();
                 _logger.LogInformation($"更新了{normalUpdated}条记录为正常归还状态");
                 transaction.Commit();
             }
@@ -130,7 +130,7 @@ namespace WebLibrary.Services
                         conn);
                     cmdLimit.Parameters.Add("userId", userId);
                     cmdLimit.Transaction = transactionLimit;
-                    int rows = cmdToLimit.ExecuteNonQuery();
+                    int rows = await cmdToLimit.ExecuteNonQueryAsync();
                     if (rows > 0)
                     {
                         _logger.LogInformation($"已限制用户{userId}的借阅权限");
@@ -148,7 +148,7 @@ namespace WebLibrary.Services
                     AND (limit_end_date IS NULL OR limit_end_date <= SYSDATE)"
                     , conn);
                 cmdRelease.Transaction = transactionLimit;
-                int releasedCount = cmdRelease.ExecuteNonQuery();
+                int releasedCount = await cmdRelease.ExecuteNonQueryAsync();
                 if (releasedCount > 0)
                 {
                     _logger.LogInformation($"已自动解除{releasedCount}个用户的借阅限制");
