@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.Security.Claims;
+using Microsoft.Extensions.Configuration;
 
 namespace WebLibrary.Pages.Borrow
 {

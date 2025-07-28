@@ -127,7 +127,7 @@ namespace WebLibrary.Pages.Admin
         private async Task LoadOverdueRecords()
         {
             using var conn = new OracleConnection(_connectionString);
-            conn.Open();
+            await conn.OpenAsync();
 
             var cmd = new OracleCommand(
                 @"SELECT br.record_id, br.user_id, u.user_name, b.title, b.book_id, 
