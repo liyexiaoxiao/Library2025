@@ -20,7 +20,7 @@ namespace WebLibrary.Services
             {
                 Base_borrow_time = 30;
             }
-            else if(userType =="teacher")
+            else if (userType == "teacher")
             {
                 Base_borrow_time = 60;
             }

@@ -5,7 +5,7 @@
         public string? BookId { get; set; }
         public string? Title { get; set; }
         public string? Author { get; set; }
-        public string? ISBN{ get; set; }
+        public string? ISBN { get; set; }
         public string? CategoryId { get; set; }
         public string? CategoryName { get; set; } // For displaying category name from join
         public string? Publisher { get; set; }
