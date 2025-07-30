@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Scroll
 {
     using CategoryType = Int64;
-    using BookType = Int64;
+    using BookType = Decimal;
     using RatingType = Single;
     using HotnessType = Single;
 

@@ -2,12 +2,14 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Threading.Tasks;
 using Oracle.ManagedDataAccess.Client;
 
 namespace Scroll
 {
+    using BookType = Decimal;
     class DBDebug
     {
         public static void ShowAllTables(OracleConnection conn)
@@ -40,10 +42,82 @@ namespace Scroll
             }
         }
 
+        public static void ShowAllFKs(OracleConnection conn)
+        {
+            // 查询所有外键约束的SQL
+            string sql = @"
+                SELECT 
+                    a.owner AS schema_name,
+                    a.table_name,
+                    a.constraint_name,
+                    a.r_owner AS referenced_schema,
+                    a.r_constraint_name AS referenced_pk,
+                    b.table_name AS referenced_table,
+                    c.column_name,
+                    d.column_name AS referenced_column,
+                    a.delete_rule
+                FROM 
+                    all_constraints a
+                JOIN 
+                    all_constraints b ON a.r_constraint_name = b.constraint_name AND a.r_owner = b.owner
+                JOIN 
+                    all_cons_columns c ON a.constraint_name = c.constraint_name AND a.owner = c.owner
+                JOIN 
+                    all_cons_columns d ON b.constraint_name = d.constraint_name AND b.owner = d.owner
+                WHERE 
+                    a.constraint_type = 'R' AND a.owner = 'ADMINISTRATOR'
+                ORDER BY 
+                    a.owner, a.table_name, a.constraint_name
+            ";
+
+            // 创建Oracle命令
+            using (OracleCommand command = new OracleCommand(sql, conn))
+            {
+                // 执行查询
+                using (OracleDataReader reader = command.ExecuteReader())
+                {
+                    Console.WriteLine("\n外键约束信息:");
+                    Console.WriteLine("--------------------------------------------------------------------------------------------------");
+                    Console.WriteLine("| 架构名 | 表名 | 外键名 | 引用架构 | 引用主键 | 引用表 | 列名 | 引用列 | 删除规则 |");
+                    Console.WriteLine("--------------------------------------------------------------------------------------------------");
+
+                    // 读取并显示结果
+                    while (reader.Read())
+                    {
+                        Console.WriteLine($"| {reader["schema_name"],-6} | {reader["table_name"],-15} | {reader["constraint_name"],-20} | " +
+                            $"{reader["referenced_schema"],-8} | {reader["referenced_pk"],-15} | {reader["referenced_table"],-15} | " +
+                            $"{reader["column_name"],-10} | {reader["referenced_column"],-10} | {reader["delete_rule"],-10} |");
+                    }
+
+                    Console.WriteLine("--------------------------------------------------------------------------------------------------");
+                }
+            }
+        }
+
+        public static void ShowTable(OracleConnection conn, string tableName)
+        {
+            // 读取所有表
+            DataTable dataTable = new DataTable();
+
+            // 使用 OracleDataAdapter 填充 DataTable
+            string sql = $"SELECT * FROM {tableName}";
+            using (OracleCommand cmd = new OracleCommand(sql, conn))
+            using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
+            {
+                adapter.Fill(dataTable); // 自动填充列名和数据
+            }
+            PrintDataTable(dataTable);
+        }
+
         public static void PrintDataTable(DataTable dt)
         {
+            // 获取非BLOB列的列表
+            var nonBlobColumns = dt.Columns.Cast<DataColumn>()
+                .Where(c => c.DataType != typeof(byte[]))
+                .ToList();
+
             // 计算每列的最大宽度（考虑列名+类型名）
-            var columnWidths = dt.Columns.Cast<DataColumn>()
+            var columnWidths = nonBlobColumns
                 .Select(c => new {
                     Column = c,
                     Width = Math.Max(
@@ -54,27 +128,50 @@ namespace Scroll
                 })
                 .ToDictionary(x => x.Column, x => x.Width + 2);
 
-            // 打印列名和类型
+            // 打印所有列名和类型（包括BLOB列）
             foreach (DataColumn column in dt.Columns)
             {
                 string header = $"{column.ColumnName} ({GetTypeName(column.DataType)})";
-                Console.Write(header.PadRight(columnWidths[column]));
+                // 如果是BLOB列，标记出来但不计算宽度
+                if (column.DataType == typeof(byte[]))
+                {
+                    Console.Write(header);
+                }
+                else
+                {
+                    Console.Write(header.PadRight(columnWidths[column]));
+                }
             }
             Console.WriteLine();
 
-            // 打印分隔线
+            // 打印分隔线（仅针对非BLOB列）
             foreach (DataColumn column in dt.Columns)
             {
-                Console.Write(new string('-', columnWidths[column]));
+                if (column.DataType == typeof(byte[]))
+                {
+                    string header = $"{column.ColumnName} ({GetTypeName(column.DataType)})";
+                    Console.Write(new string('-', header.Length));
+                }
+                else
+                {
+                    Console.Write(new string('-', columnWidths[column]));
+                }
             }
             Console.WriteLine();
 
-            // 打印数据行
+            // 打印数据行（跳过BLOB列的值）
             foreach (DataRow row in dt.Rows)
             {
                 foreach (DataColumn column in dt.Columns)
                 {
-                    Console.Write(FormatValue(row[column]).PadRight(columnWidths[column]));
+                    if (column.DataType == typeof(byte[]))
+                    {
+                        Console.Write("<BLOB>");
+                    }
+                    else
+                    {
+                        Console.Write(FormatValue(row[column]).PadRight(columnWidths[column]));
+                    }
                 }
                 Console.WriteLine();
             }
@@ -109,5 +206,73 @@ namespace Scroll
             return type.Name;
         }
 
+        //private static void CreateCoverTable(OracleConnection conn)
+        //{
+
+        //    string createTableSql = @"
+        //        CREATE TABLE BOOK_COVER (
+        //            BOOK_ID NUMBER PRIMARY KEY,
+        //            COVER BLOB,
+        //            CONSTRAINT FK_BOOK_COVER 
+        //                FOREIGN KEY (BOOK_ID) 
+        //                REFERENCES BOOK(BOOK_ID)
+        //        )";
+
+        //    using (OracleCommand command = new OracleCommand(createTableSql, conn))
+        //    {
+        //        command.ExecuteNonQuery();
+        //        Console.WriteLine("Table created successfully.");
+        //    }
+        //}
+
+        private static void AddCover(OracleConnection conn, BookType bookID, string imagePath)
+        {
+            byte[] imageBytes = File.ReadAllBytes(imagePath);
+            string sql = @"
+                INSERT INTO BOOK_COVER (BOOK_ID, COVER) VALUES (:id, :img)
+            ";
+
+            using (var cmd = new OracleCommand(sql, conn))
+            {
+                cmd.Parameters.Add(":id", OracleDbType.Decimal).Value = bookID;
+                cmd.Parameters.Add(":img", OracleDbType.Blob).Value = imageBytes;
+
+                cmd.ExecuteNonQuery();
+                Console.WriteLine($"已为 {bookID} 插入封面！");
+            }
+        }
+
+        // 从数据库获取图片并保存到本地文件
+        public static void DownloadBookCover(OracleConnection conn, BookType bookId, string outputFileDir)
+        {
+            string sql = @"
+                SELECT COVER 
+                FROM BOOK_COVER 
+                WHERE BOOK_ID = :id
+            ";
+            var outputFilePath = @$"{outputFileDir}\{bookId}.jpg";
+
+            using (var cmd = new OracleCommand(sql, conn))
+            {
+                cmd.Parameters.Add(":id", OracleDbType.Decimal).Value = bookId;
+
+                using (var reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        // 读取BLOB数据
+                        byte[] imageBytes = (byte[])reader["COVER"];
+
+                        // 将字节数组写入文件
+                        File.WriteAllBytes(outputFilePath, imageBytes);
+                        Console.WriteLine($"已成功下载 {bookId} 的封面到 {outputFilePath}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"未找到 {bookId} 的封面");
+                    }
+                }
+            }
+        }
     }
 }
