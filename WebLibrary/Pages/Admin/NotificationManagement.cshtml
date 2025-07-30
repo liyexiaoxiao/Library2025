@@ -1,0 +1,76 @@
+﻿@page
+@model WebLibrary.Pages.Admin.NotificationManagementModel
+@{
+    ViewData["Title"] = "通知管理";
+}
+<h4 class="text-primary mb-3">发送通知</h4>
+
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">接收类型</label>
+        <div>
+            <input type="radio" id="toAll" name="TargetType" value="All" checked />
+            <label for="toAll">所有人</label>
+            <input type="radio" id="toRole" name="TargetType" value="Role" class="ms-3" />
+            <label for="toRole">角色</label>
+            <input type="radio" id="toUser" name="TargetType" value="User" class="ms-3" />
+            <label for="toUser">指定用户</label>
+        </div>
+    </div>
+
+    <div class="mb-3" id="roleSelect" style="display:none;">
+        <label class="form-label">选择角色</label>
+        <select class="form-select w-auto" name="Role">
+            @foreach (var r in Model.Roles)
+            {
+                <option value="@r">@r</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3" id="userInput" style="display:none;">
+        <label class="form-label">用户ID</label>
+        <input type="text" class="form-control w-auto" name="UserId" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">通知内容</label>
+        <textarea class="form-control" name="Content" rows="4" required></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">发送</button>
+</form>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success mt-3">@TempData["Message"]</div>
+}
+
+@section Scripts {
+    <script>
+        const toRole = document.getElementById('toRole');
+        const toUser = document.getElementById('toUser');
+        const toAll = document.getElementById('toAll');
+        const roleSelect = document.getElementById('roleSelect');
+        const userInput = document.getElementById('userInput');
+
+        function toggleInputs() {
+            if (toRole.checked) {
+                roleSelect.style.display = '';
+                userInput.style.display = 'none';
+            } else if (toUser.checked) {
+                roleSelect.style.display = 'none';
+                userInput.style.display = '';
+            } else {
+                roleSelect.style.display = 'none';
+                userInput.style.display = 'none';
+            }
+        }
+        toAll.addEventListener('change', toggleInputs);
+        toRole.addEventListener('change', toggleInputs);
+        toUser.addEventListener('change', toggleInputs);
+        // 初始
+        toggleInputs();
+    </script>
+}
+
