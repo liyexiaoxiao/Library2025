@@ -1,0 +1,52 @@
+﻿@page
+@model WebLibrary.Pages.Admin.ViolationCreditRuleManagementModel
+@{
+    ViewData["Title"] = "违规信用分规则设置";
+}
+<h4 class="text-primary mb-3">违规信用分规则设置</h4>
+
+<form method="post">
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label class="form-label">逾期阈值天数</label>
+            <input type="number" class="form-control" name="FirstPeriodDays"
+                   value="@Model.FirstPeriodDays" min="1" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">首阈值内扣分</label>
+            <input type="number" class="form-control" name="FirstPeriodPenalty"
+                   value="@Model.FirstPeriodPenalty" min="0" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">超出阈值每日扣分</label>
+            <input type="number" class="form-control" name="ExtraDailyPenalty"
+                   value="@Model.ExtraDailyPenalty" min="0" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label class="form-label">逾期清零次数阈值</label>
+            <input type="number" class="form-control" name="OverdueFreezeThreshold"
+                   value="@Model.OverdueFreezeThreshold" min="1" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">损坏图书扣分</label>
+            <input type="number" class="form-control" name="DamagePenalty"
+                   value="@Model.DamagePenalty" min="0" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">如期归还加分</label>
+            <input type="number" class="form-control" name="OnTimeBonus"
+                   value="@Model.OnTimeBonus" min="0" />
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">保存规则</button>
+    <a href="/Admin/ViewViolationCreditRule">信用分规则</a>
+</form>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success mt-3">@TempData["Message"]</div>
+}
+
