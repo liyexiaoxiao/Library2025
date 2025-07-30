@@ -51,9 +51,9 @@ namespace WebLibrary.Pages.Admin
                 }
                 else
                 {
-                    userQuery = "SELECT USER_ID, USER_NAME, EMAIL FROM Users WHERE UPPER(USER_NAME) LIKE UPPER(:searchValue)";
+                    userQuery = "SELECT USER_ID, USER_NAME, EMAIL FROM Users WHERE UPPER(USER_NAME) = UPPER(:searchValue)";
                     userCmd = new OracleCommand(userQuery, conn);
-                    userCmd.Parameters.Add("searchValue", $"%{SearchUserName}%");
+                    userCmd.Parameters.Add("searchValue", SearchUserName);
                 }
 
                 using var userReader = await userCmd.ExecuteReaderAsync();

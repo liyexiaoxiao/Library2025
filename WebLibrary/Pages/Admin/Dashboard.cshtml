@@ -8,10 +8,44 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card text-center text-white bg-primary"><div class="card-body"><h5>1 035</h5><p>用户数</p></div></div></div>
-    <div class="col-md-3"><div class="card text-center text-white bg-info"><div class="card-body"><h5>1 245</h5><p>藏书量</p></div></div></div>
-    <div class="col-md-3"><div class="card text-center text-white bg-warning"><div class="card-body"><h5>187</h5><p>在借数</p></div></div></div>
-    <div class="col-md-3"><div class="card text-center text-white bg-danger"><div class="card-body"><h5>23</h5><p>逾期数</p></div></div></div>
+    <!-- 用户数 -->
+    <div class="col-md-3">
+        <div class="card text-center text-white bg-primary">
+            <div class="card-body">
+                <h5>@Model.UserCount.ToString("N0")</h5>
+                <p>用户数</p>
+            </div>
+        </div>
+    </div>
+    <!-- 藏书量 -->
+    <div class="col-md-3">
+        <div class="card text-center text-white bg-info">
+            <div class="card-body">
+                <h5>@Model.BookCount.ToString("N0")</h5>
+                <p>藏书量</p>
+                <!-- 可选：显示总副本数 -->
+                @*<small class="text-white-50">（总副本：@Model.TotalCopies）</small>*@
+            </div>
+        </div>
+    </div>
+    <!-- 在借数 -->
+    <div class="col-md-3">
+        <div class="card text-center text-white bg-warning">
+            <div class="card-body">
+                <h5>@Model.LendingCount</h5>
+                <p>在借数</p>
+            </div>
+        </div>
+    </div>
+    <!-- 逾期数 -->
+    <div class="col-md-3">
+        <div class="card text-center text-white bg-danger">
+            <div class="card-body">
+                <h5>@Model.OverdueCount</h5>
+                <p>逾期数</p>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-3">
@@ -19,5 +53,9 @@
     <div class="col-md-6"><a asp-page="/Admin/BookManagement" class="btn btn-primary w-100 py-3">图书管理</a></div>
     <div class="col-md-6"><a asp-page="/Admin/FineRules" class="btn btn-primary w-100 py-3">罚款规则</a></div>
     <div class="col-md-6"><a asp-page="/Admin/StatsReport" class="btn btn-primary w-100 py-3">数据报表</a></div>
+
 	<div class="col-md-6"><a asp-page="/Admin/UserPayFine" class="btn btn-primary w-100 py-3">用户罚款缴纳</a></div>
+    <div class="col-md-6"><a asp-page="/Admin/DueTimeManagement" class="btn btn-primary w-100 py-3">借阅时间</a></div>
+    <div class="col-md-6"><a asp-page="/Admin/ViolationCreditRuleManagement" class="btn btn-primary w-100 py-3">信用分规则</a></div>
+
 </div>
