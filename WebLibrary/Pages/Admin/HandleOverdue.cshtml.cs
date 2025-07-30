@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.VisualBasic;
 using Oracle.ManagedDataAccess.Client;
 using System.ComponentModel.DataAnnotations;
 
@@ -96,16 +97,30 @@ namespace WebLibrary.Pages.Admin
                 }
 
                 // 2. 添加罚款记录
+                var getusercmd = new OracleCommand(
+                    @"SELECT due_date
+                      FROM borrow_record
+                      WHERE record_id = :recordId", conn);
+                getusercmd.Transaction = transaction;
+                getusercmd.Parameters.Add("recordId", Input.RecordId);
+                object? result = getusercmd.ExecuteScalar();
+                DateTime dueDate = DateTime.Today;
+                if (result != null && result!=DBNull.Value)
+                {
+                    dueDate = Convert.ToDateTime(result);
+                }
+
+
+
                 var insertFineCmd = new OracleCommand(
-                    @"INSERT INTO FineRecord 
-                      (record_id, user_id, amount, payment_date, status, remarks)
-                      SELECT record_id, user_id, :amount, SYSDATE, 'paid', :remarks
-                      FROM BorrowRecord 
-                      WHERE record_id = :recordId",
+                    @"UPDATE violation_record
+                      SET description=:description, points_deducted=:points
+                       WHERE record_id = :recordId, AND type = '逾期'",
                     conn);
+                int point = 0;
                 insertFineCmd.Transaction = transaction;
-                insertFineCmd.Parameters.Add("amount", Input.FineAmount);
-                insertFineCmd.Parameters.Add("remarks", Input.Remarks ?? string.Empty);
+                insertFineCmd.Parameters.Add("description", $"逾期共{Input.ActualReturnDate-dueDate}天, 罚款{Input.FineAmount}元");
+                insertFineCmd.Parameters.Add("points", point);
                 insertFineCmd.Parameters.Add("recordId", Input.RecordId);
 
                 insertFineCmd.ExecuteNonQuery();

@@ -68,6 +68,38 @@ namespace WebLibrary.Services
                     _logger.LogInformation($"已更新 {updatedCount} 条记录为逾期状态");
                 }
 
+                using var cmdFineOverdues = new OracleCommand(@"
+                    SELECT record_id, user_id, due_date
+                    FROM BorrowRecord
+                    WHERE status = 'overdue'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM VIOLATION
+                          WHERE record_id = BorrowRecord.record_id AND type = '逾期'
+                      )", conn);
+
+                cmdFineOverdues.Transaction = transaction;
+                using var readerOverdues = await cmdFineOverdues.ExecuteReaderAsync();
+
+                while (await readerOverdues.ReadAsync())
+                {
+                    int recordId = readerOverdues.GetInt32(0);
+                    int userId = readerOverdues.GetInt32(1);
+                    DateTime dueDate = readerOverdues.GetDateTime(2);
+
+                    using var cmdInsertViolation = new OracleCommand(@"
+                        INSERT INTO violation_record(recorded_by, recorded_at, user_id, record_id, type, occured_at)
+                        VALUES(:adminID, SYSDATE, :userID, :recordID, '逾期', :occurredAt)", conn);
+
+                    cmdInsertViolation.Transaction = transaction;
+                    cmdInsertViolation.Parameters.Add("adminID", -1);
+                    cmdInsertViolation.Parameters.Add("userID", userId);
+                    cmdInsertViolation.Parameters.Add("recordID", recordId);
+                    cmdInsertViolation.Parameters.Add("occurredAt", dueDate);
+
+                    await cmdInsertViolation.ExecuteNonQueryAsync();
+                    _logger.LogInformation($"记录了用户{userId}的逾期不还违规行为，相关借阅记录ID为{recordId}");
+                }
+
                 // 更新逾期归还状态（如果实际归还日期在逾期后）
                 using var updateReturnedCmd = new OracleCommand(
                     @"UPDATE BorrowRecord 
