@@ -1,10 +1,173 @@
 ﻿@page
-@model WebLibrary.Pages.homeModel
+@model WebLibrary.Pages.IndexModel
 @{
-	ViewData["Title"] = "Home page";
+    ViewData["Title"] = "首页 - WebLibrary";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<style>
+    body {
+        font-family: "Segoe UI", sans-serif;
+        background-color: #f8f9fa;
+    }
+
+    .site-header {
+        text-align: center;
+        margin-top: 60px;
+        margin-bottom: 30px;
+    }
+
+    .site-header img {
+        width: 480px;
+        height: auto;
+        margin-bottom: 160px, 20px;
+    }
+
+    .site-title {
+        font-size: 2.8rem;
+        font-weight: 700;
+        color: #333;
+    }
+
+    .search-section {
+        display: flex;
+        justify-content: center;
+        margin: 0 auto 30px;
+    }
+
+    .search-form {
+        display: flex;
+        width: 70%;
+        max-width: 800px;
+        border-radius: 30px;
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        background-color: white;
+    }
+
+    .search-input {
+        flex-grow: 1;
+        border: none;
+        padding: 14px 20px;
+        font-size: 1.1rem;
+        outline: none;
+    }
+
+    .search-button, .settings-button {
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 0 20px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        font-size: 1rem;
+    }
+
+    .settings-button {
+        background-color: #6c757d;
+    }
+
+    .search-button:hover, .settings-button:hover {
+        background-color: #0056b3;
+    }
+
+    .section-title {
+        text-align: center;
+        font-size: 1.4rem;
+        font-weight: 500;
+        margin-top: 40px;
+        margin-bottom: 10px;
+        color: #444;
+    }
+
+    .divider {
+        width: 80%;
+        height: 1px;
+        margin: 0 auto 20px;
+        background-color: #ccc;
+        opacity: 0.4;
+    }
+
+    .book-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 24px;
+        padding: 0 40px 40px;
+    }
+
+    .book-card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 10px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        background: white;
+    }
+
+    .book-card:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .book-cover-container {
+        width: 100%;
+        height: 260px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #eee;
+    }
+
+    .book-cover {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s;
+    }
+
+    .book-info {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+        color: white;
+        padding: 10px;
+        font-size: 0.9rem;
+    }
+</style>
+
+<!-- 网站标题与 LOGO -->
+<div class="site-header">
+    <a href="/">
+        <img src="/images/title.png" alt="MyLibrary Logo" />
+    </a>
+    <!-- <div class="site-title">MyLibrary</div> -->
+</div>
+
+<!-- 搜索框 -->
+<div class="search-section">
+    <form method="get" asp-page="/Search" class="search-form">
+        <input type="text" name="q" class="search-input" placeholder="搜索书籍、作者或 ISBN...">
+        <button type="submit" class="search-button">搜索</button>
+        <button type="button" class="settings-button">搜索设置</button>
+    </form>
+</div>
+
+<!-- 推荐标题与分隔线 -->
+<div class="section-title">为您推荐</div>
+<div class="divider"></div>
+
+<!-- 推荐书籍网格 -->
+<div class="book-grid">
+    @foreach (var book in Model.RecommendedBooks)
+    {
+        <a asp-page="/BookDetails" asp-route-id="@book.Id" class="book-card">
+            <div class="book-cover-container">
+                <img src="@book.CoverUrl" alt="@book.Title" class="book-cover" />
+            </div>
+            <div class="book-info">
+                <div>@book.Title</div>
+                <div>借阅量: @book.BorrowCount | 评分: @book.Rating</div>
+            </div>
+        </a>
+    }
 </div>

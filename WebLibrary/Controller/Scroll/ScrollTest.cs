@@ -5,40 +5,13 @@ using System.Data;
 using System.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System.Text;
-using static Scroll.DBDebug;
+using static Scroll.DBCall;
 
 #if TESTScroll
 
 // 示例使用
 class Program
 {
-    public static DataTable GetMergedRecord(OracleConnection conn)
-    {
-        string sql = @"
-        SELECT 
-            BR.USER_ID, 
-            BR.BORROW_DATE,
-            B.BOOK_ID,
-            B.CATEGORY_ID,
-            B.BOOK_RATING
-        FROM 
-            BORROWRECORD BR
-        JOIN 
-            COPY C ON BR.COPY_ID = C.COPY_ID
-        JOIN 
-            BOOK B ON C.BOOK_ID = B.BOOK_ID
-        ";
-
-        OracleCommand cmd = new OracleCommand(sql, conn);
-        DataTable table = new DataTable();
-        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
-        {
-            adapter.Fill(table);
-        }
-
-        return table;
-    }
-
     static void Main()
     {
         var builder = new OracleConnectionStringBuilder

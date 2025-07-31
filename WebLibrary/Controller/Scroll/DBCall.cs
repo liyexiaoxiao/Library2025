@@ -10,8 +10,36 @@ using Oracle.ManagedDataAccess.Client;
 namespace Scroll
 {
     using BookType = Decimal;
-    class DBDebug
+
+    class DBCall
     {
+        public static DataTable GetMergedRecord(OracleConnection conn)
+        {
+            string sql = @"
+            SELECT 
+                BR.USER_ID, 
+                BR.BORROW_DATE,
+                B.BOOK_ID,
+                B.CATEGORY_ID,
+                B.BOOK_RATING
+            FROM 
+                BORROWRECORD BR
+            JOIN 
+                COPY C ON BR.COPY_ID = C.COPY_ID
+            JOIN 
+                BOOK B ON C.BOOK_ID = B.BOOK_ID
+            ";
+
+            OracleCommand cmd = new OracleCommand(sql, conn);
+            DataTable table = new DataTable();
+            using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
+            {
+                adapter.Fill(table);
+            }
+
+            return table;
+        }
+
         public static void ShowAllTables(OracleConnection conn)
         {
             // 读取所有表
@@ -41,7 +69,6 @@ namespace Scroll
                 }
             }
         }
-
         public static void ShowAllFKs(OracleConnection conn)
         {
             // 查询所有外键约束的SQL
