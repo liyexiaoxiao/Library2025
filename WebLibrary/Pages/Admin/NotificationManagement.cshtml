@@ -27,12 +27,15 @@
             }
         </select>
     </div>
-
+    <!--
     <div class="mb-3" id="userInput" style="display:none;">
         <label class="form-label">用户ID</label>
         <input type="text" class="form-control w-auto" name="UserId" />
+	</div>-->
+    <div class="mb-3">
+        <label class="form-label">接收人姓名</label>
+        <input class="form-control" name="ReceiverName" value="@Model.ReceiverName" />
     </div>
-
     <div class="mb-3">
         <label class="form-label">通知内容</label>
         <textarea class="form-control" name="Content" rows="4" required></textarea>

@@ -14,65 +14,53 @@ namespace WebLibrary.Pages.Shared.Utils
         }
 
         /// <summary>
-        /// 发送给指定用户（需要提供角色和用户ID）
+        /// 发送给指定用户（需要提供中文角色和用户ID）
         /// </summary>
-        public void SendToUser(string role, string userId, string content)
+        public void SendToUser(string roleCn, string userId, string content, string senderId, string receiverName)
         {
-            string table = role.ToUpper() switch
+            string table = roleCn switch
             {
-                "STUDENT" => "STUDENT_NOTIFICATIONS",
-                "LIBRARIAN" => "LIBRARIAN_NOTIFICATIONS",
-                "STAFF" => "STAFF_NOTIFICATIONS",
-                _ => throw new ArgumentException("未知角色", nameof(role))
+                "学生" => "NOTIFICATIONS_STUDENT",
+                "图书馆管理员" => "NOTIFICATIONS_LIBRARIAN",
+                "其他教职工" => "NOTIFICATIONS_STAFF",
+                _ => throw new ArgumentException("未知角色", nameof(roleCn))
             };
-
-            string idColumn = role.ToUpper() switch
-            {
-                "STUDENT" => "STUDENT_ID",
-                "LIBRARIAN" => "LIBRARIAN_ID",
-                "STAFF" => "STAFF_ID",
-                _ => "USER_ID"
-            };
-
+            
             using var conn = new OracleConnection(_connStr);
             conn.Open();
             using var cmd = conn.CreateCommand();
+
             cmd.CommandText = $@"
-INSERT INTO {table} ({idColumn}, CONTENT, IS_READ, CREATE_TIME)
-VALUES (:uid, :content, 0, SYSDATE)";
-            cmd.Parameters.Add("uid", userId);
-            cmd.Parameters.Add("content", content);
+INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME)
+VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid)";
+
+            cmd.Parameters.Add("userid", userId);
+            cmd.Parameters.Add("msgcontent", content);
+            cmd.Parameters.Add("senderid", senderId);
+            cmd.Parameters.Add("username", receiverName);
             cmd.ExecuteNonQuery();
+
         }
 
         /// <summary>
-        /// 发送给某个角色的所有人
+        /// 发送通知给某类角色所有用户
         /// </summary>
-        public void SendToRole(string role, string content)
+        public void SendToRole(string roleCn, string content, string senderId, string receiverName)
         {
-            string table = role.ToUpper() switch
+            string table = roleCn switch
             {
-                "STUDENT" => "STUDENT_NOTIFICATIONS",
-                "LIBRARIAN" => "LIBRARIAN_NOTIFICATIONS",
-                "STAFF" => "STAFF_NOTIFICATIONS",
-                _ => throw new ArgumentException("未知角色", nameof(role))
-            };
-
-            string idColumn = role.ToUpper() switch
-            {
-                "STUDENT" => "STUDENT_ID",
-                "LIBRARIAN" => "LIBRARIAN_ID",
-                "STAFF" => "STAFF_ID",
-                _ => "USER_ID"
+                "学生" => "NOTIFICATIONS_STUDENT",
+                "图书馆管理员" => "NOTIFICATIONS_LIBRARIAN",
+                "其他教职工" => "NOTIFICATIONS_STAFF",
+                _ => throw new ArgumentException("未知角色", nameof(roleCn))
             };
 
             using var conn = new OracleConnection(_connStr);
             conn.Open();
 
-            // 假设 USERS 表中记录了所有用户及其 ROLE 字段
             using var fetchCmd = conn.CreateCommand();
-            fetchCmd.CommandText = "SELECT USER_ID FROM USERS WHERE ROLE = :role";
-            fetchCmd.Parameters.Add("role", role);
+            fetchCmd.CommandText = "SELECT USER_ID FROM USERS WHERE ROLE = :roleCn";
+            fetchCmd.Parameters.Add("roleCn", roleCn);
             using var reader = fetchCmd.ExecuteReader();
 
             while (reader.Read())
@@ -80,22 +68,24 @@ VALUES (:uid, :content, 0, SYSDATE)";
                 string uid = reader.GetString(0);
                 using var insertCmd = conn.CreateCommand();
                 insertCmd.CommandText = $@"
-INSERT INTO {table} ({idColumn}, CONTENT, IS_READ, CREATE_TIME)
-VALUES (:uid, :content, 0, SYSDATE)";
+INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME)
+VALUES (:uid, :content, 0, SYSDATE, :senderid)";
                 insertCmd.Parameters.Add("uid", uid);
                 insertCmd.Parameters.Add("content", content);
+                insertCmd.Parameters.Add("senderid", senderId);
+                insertCmd.Parameters.Add("username", receiverName);
                 insertCmd.ExecuteNonQuery();
             }
         }
 
         /// <summary>
-        /// 发送通知给所有人（三类用户各发送一遍）
+        /// 发送通知给所有角色
         /// </summary>
-        public void SendToAll(string content)
+        public void SendToAll(string content, string senderId, string receiverName)
         {
-            SendToRole("Student", content);
-            SendToRole("Librarian", content);
-            SendToRole("Staff", content);
+            SendToRole("学生", content, senderId,receiverName);
+            SendToRole("图书馆管理员", content, senderId, receiverName);
+            SendToRole("其他教职工", content, senderId, receiverName);
         }
     }
 }

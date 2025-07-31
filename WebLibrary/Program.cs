@@ -5,7 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. 基础服务
 builder.Services.AddRazorPages();
-builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<NotificationService>();// 通知
 
 // 2. Cookie 认证
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
