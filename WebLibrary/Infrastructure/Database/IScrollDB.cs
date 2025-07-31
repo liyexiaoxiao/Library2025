@@ -3,11 +3,14 @@ using System.Data;
 
 namespace Scroll.Database
 {
+    using BookType = Int64;
     public interface IScrollDB
     {
         DataTable GetMergedBookRecords();
-        DataTable GetTableData(string tableName);
-        void ShowAllTables();
-        void ShowAllForeignKeys();
+        byte[] GetCover(BookType bookID);
+
+        //DataTable GetTableData(string tableName);
+        //void ShowAllTables();
+        //void ShowAllForeignKeys();
     }
 }

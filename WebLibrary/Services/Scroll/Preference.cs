@@ -91,8 +91,12 @@ namespace Scroll.Services
         {
             var borrowTable = _repository.GetMergedBookRecords();
             // 只记录一定时期内观看历史，一定无需 Trigger
-            var borrowHistory = GetUserBorrowHistory(borrowTable, userID);
-            return DataTableConverter.ConvertToBorrowList(borrowHistory);
+            var borrowHistoryTable = GetUserBorrowHistory(borrowTable, userID);
+            var borrowHistoryList = DataTableConverter.ConvertToBorrowList(borrowHistoryTable);
+            foreach (var book in borrowHistoryList)
+                book.CoverImage = _repository.GetCover(book.BookID);
+
+            return borrowHistoryList;
         }
 
         public Int64[] Interest(UserType userID)

@@ -111,8 +111,11 @@ namespace Scroll
             var borrowTable = _repository.GetMergedBookRecords();
             DateTime start = new DateTime(2008, 1, 1);
             DateTime end = new DateTime(2025, 12, 31);
-            var TopTable = GetTopHotBooks(borrowTable, start, end);
-            return DataTableConverter.ConvertToBookList(TopTable);
+            var topTable = GetTopHotBooks(borrowTable, start, end);
+            var topList = DataTableConverter.ConvertToBookList(topTable);
+            foreach (var book in topList)
+                book.CoverImage = _repository.GetCover(book.BookID);
+            return topList;
         }
 
         public List<BookList> TopCList(CategoryType categoryID)
@@ -121,8 +124,11 @@ namespace Scroll
             DateTime start = new DateTime(2008, 1, 1);
             DateTime end = new DateTime(2025, 12, 31);
             var hotBooksTable = GetTopHotBooks(borrowTable, start, end);
-            var TopCTable = GetTopKHotBooksByCategory(hotBooksTable, categoryID, 100);
-            return DataTableConverter.ConvertToBookList(TopCTable);
+            var topCTable = GetTopKHotBooksByCategory(hotBooksTable, categoryID, 100);
+            var topCList = DataTableConverter.ConvertToBookList(topCTable);
+            foreach (var book in topCList)
+                book.CoverImage = _repository.GetCover(book.BookID);
+            return topCList;
         }
     }
 }

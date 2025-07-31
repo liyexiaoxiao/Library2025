@@ -95,7 +95,6 @@ namespace Scroll.Services
             {
                 //result.Rows.Add(item.BOOK_ID, item.CATEGORY_ID, item.Hotness, item.UserInterest, item.RecommendScore);
                 result.Rows.Add(item.BOOK_ID, item.CATEGORY_ID, item.TITLE, item.BORROW_COUNT, item.BOOK_RATING, item.RecommendScore);
-
             }
 
             return result;
@@ -107,7 +106,11 @@ namespace Scroll.Services
             DateTime start = new DateTime(2008, 1, 1);
             DateTime end = new DateTime(2025, 12, 31);
             var CuratedTable = RecommendBooksForUser(borrowTable, userID, start, end);
-            return DataTableConverter.ConvertToBookList(CuratedTable);
+            var CuratedList = DataTableConverter.ConvertToBookList(CuratedTable);
+            foreach (var book in CuratedList)
+                book.CoverImage = _repository.GetCover(book.BookID);
+            
+            return CuratedList;
         }
     }
 }
