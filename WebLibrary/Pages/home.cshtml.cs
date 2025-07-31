@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.Data;
-using System.Text;
 
 namespace WebLibrary.Pages
 {
@@ -10,55 +8,23 @@ namespace WebLibrary.Pages
 
         public void OnGet()
         {
-            var controller = new YourController(); // 这里换成你实际的 Controller 实例获取方式
-            DataTable booksTable = controller.RecommendBooksForUser();
-
-            // 获取封面图映射（bookId => base64String）
-            Dictionary<object, string> coverImages = LoadBookCovers(controller);
-
-            RecommendedBooks = new List<BookViewModel>();
-
-            foreach (DataRow row in booksTable.Rows)
+            // 模拟推荐书籍列表，实际应从数据库获取
+            RecommendedBooks = new List<BookViewModel>
             {
-                var bookId = row["BOOK_ID"];
-                RecommendedBooks.Add(new BookViewModel
-                {
-                    Id = Convert.ToInt32(bookId),
-                    Title = row["TITLE"]?.ToString(),
-                    BorrowCount = Convert.ToInt64(row["BORROW_COUNT"]),
-                    Rating = Convert.ToDouble(row["BOOK_RATING"]),
-                    CoverUrl = coverImages.ContainsKey(bookId)
-                        ? coverImages[bookId]
-                        : "/images/placeholder.jpg" // 如果没有封面图，使用占位图
-                });
-            }
-        }
-
-        private Dictionary<object, string> LoadBookCovers(YourController controller)
-        {
-            var coverTable = controller.GetBookCover();
-            var result = new Dictionary<object, string>();
-
-            foreach (DataRow row in coverTable.Rows)
-            {
-                var bookId = row["BOOK_ID"];
-                if (row["COVER"] is byte[] blob)
-                {
-                    string base64Image = "data:image/jpeg;base64," + Convert.ToBase64String(blob);
-                    result[bookId] = base64Image;
-                }
-            }
-
-            return result;
+                new BookViewModel { Id = 1, Title = "C# 入门经典", CoverUrl = "/images/csharp.jpg", BorrowCount = 1234, Rating = 4.5 },
+                new BookViewModel { Id = 2, Title = "ASP.NET Core 实战", CoverUrl = "/images/aspnet.jpg", BorrowCount = 867, Rating = 4.2 },
+                new BookViewModel { Id = 3, Title = "算法图解", CoverUrl = "/images/algorithm.jpg", BorrowCount = 1423, Rating = 4.8 },
+                // 添加更多数据
+            };
         }
 
         public class BookViewModel
         {
             public int Id { get; set; }
             public string Title { get; set; }
-            public long BorrowCount { get; set; }
-            public double Rating { get; set; }
             public string CoverUrl { get; set; }
+            public int BorrowCount { get; set; }
+            public double Rating { get; set; }
         }
     }
 }

@@ -1,4 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
+// >>> Scroll >>>
+using Scroll.Infrastructure.Database;
+using Scroll.Services;
+// <<< Scroll <<<
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +15,23 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
        {
            options.LoginPath = "/Welcome";   
        });
+
+// 添加服务到容器
+builder.Services.AddControllers();
+
+// 注册数据库相关服务
+// >>> Scroll >>>
+builder.Services.AddScoped<DatabaseContext>();
+builder.Services.AddScoped<IDatabaseRepository, DatabaseRepository>();
+builder.Services.AddScoped<IDatabaseService, DatabaseService>();
+// <<< Scroll <<<
+
+// 配置Oracle连接字符串
+builder.Services.AddSingleton(provider =>
+{
+    var configuration = provider.GetService<IConfiguration>();
+    return new DatabaseContext(configuration);
+});
 
 var app = builder.Build();
 
