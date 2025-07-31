@@ -160,13 +160,13 @@
 <div class="book-grid">
     @foreach (var book in Model.RecommendedBooks)
     {
-        <a asp-page="/BookDetails" asp-route-id="@book.Id" class="book-card">
+        <a asp-page="/BookDetails" asp-route-id="@book.BookID" class="book-card">
             <div class="book-cover-container">
                 <img src="@book.CoverUrl" alt="@book.Title" class="book-cover" />
             </div>
             <div class="book-info">
                 <div>@book.Title</div>
-                <div>借阅量: @book.BorrowCount | 评分: @book.Rating</div>
+                <div>借阅量: @book.BorrowCount | 评分: @string.Format("{0:0.0}", book.Rating)</div>
             </div>
         </a>
     }

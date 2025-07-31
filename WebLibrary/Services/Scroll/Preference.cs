@@ -12,7 +12,6 @@ namespace Scroll.Services
 
     public interface IPreference
     {
-
         List<BorrowList> History(UserType userID);
 
         Int64[] Interest(UserType userID);
@@ -94,7 +93,7 @@ namespace Scroll.Services
             var borrowHistoryTable = GetUserBorrowHistory(borrowTable, userID);
             var borrowHistoryList = DataTableConverter.ConvertToBorrowList(borrowHistoryTable);
             foreach (var book in borrowHistoryList)
-                book.CoverImage = _repository.GetCover(book.BookID);
+                book.CoverUrl = $"/api/bookcover";
 
             return borrowHistoryList;
         }

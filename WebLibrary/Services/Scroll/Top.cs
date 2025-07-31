@@ -6,7 +6,7 @@ using Scroll.Database;
 using Scroll.Models;
 
 
-namespace Scroll
+namespace Scroll.Services
 {
     using CategoryType = Int64;
     using BookType = Int64;
@@ -112,9 +112,10 @@ namespace Scroll
             DateTime start = new DateTime(2008, 1, 1);
             DateTime end = new DateTime(2025, 12, 31);
             var topTable = GetTopHotBooks(borrowTable, start, end);
+            //DataTablePrinter.PrintDataTable(topTable);
             var topList = DataTableConverter.ConvertToBookList(topTable);
             foreach (var book in topList)
-                book.CoverImage = _repository.GetCover(book.BookID);
+                book.CoverUrl = $"/api/bookcover/{book.BookID}";
             return topList;
         }
 
@@ -127,7 +128,7 @@ namespace Scroll
             var topCTable = GetTopKHotBooksByCategory(hotBooksTable, categoryID, 100);
             var topCList = DataTableConverter.ConvertToBookList(topCTable);
             foreach (var book in topCList)
-                book.CoverImage = _repository.GetCover(book.BookID);
+                book.CoverUrl = $"/api/bookcover/{book.BookID}";
             return topCList;
         }
     }

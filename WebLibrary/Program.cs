@@ -30,12 +30,17 @@ builder.Services.AddScoped<IPreference, Preference>();
 builder.Services.AddScoped<ITop, Top>();
 // <<< Scroll <<<
 
-// 配置Oracle连接字符串
-builder.Services.AddSingleton(provider =>
+//
+builder.Services.AddScoped(provider =>
 {
     var configuration = provider.GetService<IConfiguration>();
     return new DatabaseContext(configuration);
 });
+//builder.Services.AddSingleton(provider =>
+//{
+//    var configuration = provider.GetService<IConfiguration>();
+//    return new DatabaseContext(configuration);
+//});
 
 var app = builder.Build();
 
@@ -54,6 +59,7 @@ app.UseAuthentication();   // 认证
 app.UseAuthorization();    // 授权
 
 app.MapRazorPages();
+app.MapControllers();      // Attention Here!
 
 // 4. 根路径 → 欢迎页
 app.MapGet("/", () => Results.Redirect("/Welcome"));

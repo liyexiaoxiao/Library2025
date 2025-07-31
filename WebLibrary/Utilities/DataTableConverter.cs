@@ -21,12 +21,12 @@ namespace Scroll.Utilities
             {
                 BorrowList record = new BorrowList
                 {
-                    UserID = row["UserID"] is DBNull ? default(UserType) : (UserType)row["UserID"],
-                    BorrowDate = row["BorrowDate"] is DBNull ? DateTime.MinValue : (DateTime)row["BorrowDate"],
-                    BookID = row["BookID"] is DBNull ? default(BookType) : (BookType)row["BookID"],
-                    Title = row["Title"] is DBNull ? default(TitleType) : (TitleType)row["Title"],
-                    CategoryID = row["CategoryID"] is DBNull ? default(CategoryType) : (CategoryType)row["CategoryID"],
-                    BookRating = row["BookRating"] is DBNull ? default(RatingType) : (RatingType)row["BookRating"]
+                    UserID = row["USER_ID"] is DBNull ? default(UserType) : (UserType)row["USER_ID"],
+                    BorrowDate = row["BORROW_DATE"] is DBNull ? DateTime.MinValue : (DateTime)row["BORROW_DATE"],
+                    BookID = row["BOOK_ID"] is DBNull ? default(BookType) : (BookType)row["BOOK_ID"],
+                    Title = row["TITLE"] is DBNull ? default(TitleType) : (TitleType)row["TITLE"],
+                    CategoryID = row["CATEGORY_ID"] is DBNull ? default(CategoryType) : (CategoryType)row["CATEGORY_ID"],
+                    BookRating = row["RATING"] is DBNull ? default(RatingType) : (RatingType)row["RATING"]
                 };
 
                 borrowRecords.Add(record);
@@ -43,12 +43,12 @@ namespace Scroll.Utilities
             {
                 BookList book = new BookList
                 {
-                    BookID = row["BookID"] is DBNull ? default(BookType) : (BookType)row["BookID"],
-                    CategoryID = row["CategoryID"] is DBNull ? DateTime.MinValue : (DateTime)row["CategoryID"],
-                    Title = row["Title"] is DBNull ? default(TitleType) : (TitleType)row["Title"],
-                    BorrowCount = row["BorrowCount"] is DBNull ? 0 : Convert.ToInt64(row["BorrowCount"]),
-                    Rating = row["Rating"] is DBNull ? default(RatingType) : (RatingType)row["Rating"],
-                    Score = row["Score"] is DBNull ? default(HotnessType) : (HotnessType)row["Score"]
+                    BookID = row["BOOK_ID"] is DBNull ? default(BookType) : (BookType)row["BOOK_ID"],
+                    CategoryID = row["CATEGORY_ID"] is DBNull ? default(CategoryType) : (CategoryType)row["CATEGORY_ID"],
+                    Title = row["TITLE"] is DBNull ? default(TitleType) : (TitleType)row["TITLE"],
+                    BorrowCount = row["BORROW_COUNT"] is DBNull ? 0 : Convert.ToInt64(row["BORROW_COUNT"]),
+                    Rating = row["BOOK_RATING"] is DBNull ? default(RatingType) : (RatingType)row["BOOK_RATING"],
+                    Score = row["HOTNESS"] is DBNull ? default(HotnessType) : (HotnessType)row["HOTNESS"]
                 };
 
                 bookLists.Add(book);

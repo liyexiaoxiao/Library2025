@@ -46,35 +46,21 @@ namespace Scroll.Database
             }
         }
 
-        public byte[] GetCover(BookType bookID)
+        public async Task<byte[]?> GetCoverAsync(BookType bookID)
         {
             string sql = @"
                 SELECT COVER 
                 FROM BOOK_COVER 
                 WHERE BOOK_ID = :id
             ";
-            var connection = _context.GetConnection();
+            var connection = await _context.GetConnectionAsync();
 
-            using (var cmd = new OracleCommand(sql, connection))
-            {
-                cmd.Parameters.Add(":id", OracleDbType.Int64).Value = bookID;
-
-                using (var reader = cmd.ExecuteReader())
-                {
-                    if (reader.Read())
-                    {
-                        OracleBlob oracleBlob = reader.GetOracleBlob(0);
-                        byte[] imageBytes = new byte[oracleBlob.Length];
-                        oracleBlob.Read(imageBytes, 0, (int)oracleBlob.Length);
-
-                        return imageBytes;
-                    }
-                    else
-                    {
-                        return null; // 没有找到对应的封面
-                    }
-                }
-            }
+            using var cmd = new OracleCommand(sql, connection);
+            cmd.Parameters.Add(new OracleParameter("id", bookID));
+            using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
+            if (await reader.ReadAsync() && !reader.IsDBNull(0))
+                return (byte[])reader["COVER"];
+            return null;
         }
 
         // 以下是显示数据库表信息的函数

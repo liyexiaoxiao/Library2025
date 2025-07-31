@@ -108,7 +108,7 @@ namespace Scroll.Services
             var CuratedTable = RecommendBooksForUser(borrowTable, userID, start, end);
             var CuratedList = DataTableConverter.ConvertToBookList(CuratedTable);
             foreach (var book in CuratedList)
-                book.CoverImage = _repository.GetCover(book.BookID);
+                book.CoverUrl = $"/api/bookcover/{book.BookID}";
             
             return CuratedList;
         }

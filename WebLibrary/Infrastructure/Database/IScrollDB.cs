@@ -1,5 +1,4 @@
 using System.Data;
-// using Scroll.Models.Entities;
 
 namespace Scroll.Database
 {
@@ -7,7 +6,7 @@ namespace Scroll.Database
     public interface IScrollDB
     {
         DataTable GetMergedBookRecords();
-        byte[] GetCover(BookType bookID);
+        Task<byte[]?> GetCoverAsync(BookType bookID);
 
         //DataTable GetTableData(string tableName);
         //void ShowAllTables();
