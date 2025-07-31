@@ -1,9 +1,9 @@
 using System.Data;
 // using Scroll.Models.Entities;
 
-namespace Scroll.Infrastructure.Database
+namespace Scroll.Database
 {
-    public interface IDatabaseRepository
+    public interface IScrollDB
     {
         DataTable GetMergedBookRecords();
         DataTable GetTableData(string tableName);

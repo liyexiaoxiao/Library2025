@@ -4,13 +4,13 @@ using System.Data;
 using System.Linq;
 //using Scroll.Models.Entities;
 
-namespace Scroll.Infrastructure.Database
+namespace Scroll.Database
 {
-    public class DatabaseRepository : IDatabaseRepository
+    public class ScrollDB : IScrollDB
     {
         private readonly DatabaseContext _context;
 
-        public DatabaseRepository(DatabaseContext context)
+        public ScrollDB(DatabaseContext context)
         {
             _context = context;
         }

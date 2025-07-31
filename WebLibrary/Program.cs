@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Scroll;
+
 // >>> Scroll >>>
-using Scroll.Infrastructure.Database;
+using Scroll.Database;
 using Scroll.Services;
 // <<< Scroll <<<
 
@@ -22,8 +24,10 @@ builder.Services.AddControllers();
 // 注册数据库相关服务
 // >>> Scroll >>>
 builder.Services.AddScoped<DatabaseContext>();
-builder.Services.AddScoped<IDatabaseRepository, DatabaseRepository>();
-builder.Services.AddScoped<IDatabaseService, DatabaseService>();
+builder.Services.AddScoped<IScrollDB, ScrollDB>();
+builder.Services.AddScoped<ICurated, Curated>();
+builder.Services.AddScoped<IPreference, Preference>();
+builder.Services.AddScoped<ITop, Top>();
 // <<< Scroll <<<
 
 // 配置Oracle连接字符串

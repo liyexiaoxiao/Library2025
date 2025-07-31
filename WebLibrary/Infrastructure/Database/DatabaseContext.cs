@@ -2,7 +2,7 @@ using Oracle.ManagedDataAccess.Client;
 using Microsoft.Extensions.Configuration;
 using System;
 
-namespace Scroll.Infrastructure.Database
+namespace Scroll.Database
 {
     public class DatabaseContext : IDisposable
     {
