@@ -1,0 +1,65 @@
+@page
+@model WebLibrary.Pages.List.HotBookListModel
+@{
+    ViewData["Title"] = "热门图书排行榜";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary">📊 热门图书排行榜</h2>
+    </div>
+
+    @if (ModelState.ErrorCount > 0)
+    {
+        <div class="alert alert-danger">
+            @foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <p>@error.ErrorMessage</p>
+            }
+        </div>
+    }
+    else if (Model.HotBooks.Any())
+    {
+        <div class="list-group mb-4">
+            @for (int i = 0; i < Model.HotBooks.Count && i < 9; i++)
+            {
+                var book = Model.HotBooks[i];
+                <div class="list-group-item">
+                    <div class="d-flex align-items-center">
+                        <span class="badge text-dark me-3 fs-5">@(i + 1)</span>
+                        <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
+                            <h6 class="text-center m-0">@book.Title</h6>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">@book.Title</h5>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="text-warning">
+                                    评分: @book.BookRating.ToString("0.0")
+                                </div>
+                                <div class="text-muted">借阅次数: @book.BorrowCount</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning">暂无热门图书数据</div>
+    }
+</div>
+
+<style>
+    .book-cover-small {
+        transition: transform 0.3s;
+        border: 1px solid #eee;
+    }
+    .book-cover-small:hover {
+        transform: scale(1.02);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+    }
+</style>

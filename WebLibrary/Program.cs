@@ -9,6 +9,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
        .AddCookie(options =>
        {
+           options.LoginPath = "/Account/Login";
            options.LoginPath = "/Welcome";   
        });
 
@@ -24,7 +25,6 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
-
 app.UseAuthentication();   // 认证
 app.UseAuthorization();    // 授权
 

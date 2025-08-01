@@ -47,12 +47,21 @@ namespace WebLibrary.Pages.Account
             conn.Open();
 
             // 2. 唯一性检查
-            var check = new OracleCommand(
-                "SELECT 1 FROM ADMINISTRATOR.USERS WHERE USER_NAME = :un", conn);
-            check.Parameters.Add("un", UserName);
-            if (check.ExecuteScalar() != null)
+            if (DbUniqueChecker.Exists(_cfg, "USER_NAME", UserName))
             {
                 ErrorMessage = "用户名已存在";
+                return Page();
+            }
+            if (!string.IsNullOrWhiteSpace(Email) &&
+                DbUniqueChecker.Exists(_cfg, "EMAIL", Email))
+            {
+                ErrorMessage = "邮箱已被注册";
+                return Page();
+            }
+            if (!string.IsNullOrWhiteSpace(Phone) &&
+                DbUniqueChecker.Exists(_cfg, "PHONE", Phone))
+            {
+                ErrorMessage = "手机号已被注册";
                 return Page();
             }
 

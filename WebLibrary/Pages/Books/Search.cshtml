@@ -1,0 +1,254 @@
+﻿@page
+@model WebLibrary.Pages.Books.SearchModel
+@{
+    ViewData["Title"] = "图书检索";
+}
+
+<h1>图书检索</h1>
+
+<!-- 基本搜索区域 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post" asp-page-handler="BasicSearch">
+            <div class="row">
+                <div class="col-md-10">
+                    <input type="text" class="form-control" asp-for="SearchKeyword" placeholder="请输入书名、作者或ISBN进行搜索..." />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 高级搜索区域（默认折叠） -->
+<div class="card mb-4">
+    <div class="card-header">
+        <button class="btn btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse" data-bs-target="#advancedSearch" aria-expanded="false" aria-controls="advancedSearch">
+            <i class="bi bi-chevron-down"></i> 高级搜索
+        </button>
+    </div>
+    <div class="collapse" id="advancedSearch">
+        <div class="card-body">
+            <form method="post" asp-page-handler="AdvancedSearch">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="SearchTitle" class="form-label">书名</label>
+                            <input type="text" class="form-control" asp-for="SearchTitle" placeholder="请输入书名" />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="SearchAuthor" class="form-label">作者</label>
+                            <input type="text" class="form-control" asp-for="SearchAuthor" placeholder="请输入作者姓名" />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+                            <label for="SearchISBN" class="form-label">ISBN</label>
+                            <input type="text" class="form-control" asp-for="SearchISBN" placeholder="请输入ISBN号" />
+						</div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+                            <label for="SearchPublisher" class="form-label">出版社</label>
+                            <input type="text" class="form-control" asp-for="SearchPublisher" placeholder="请输入出版社名称" />
+						</div>
+                    </div>
+                    <div>
+                        <div class="mb-3">
+							<label for="SearchPublicationDate" class="form-label">在这一天或之后出版</label>
+                            <input type="date" class="form-control" asp-for="SearchPublicationDate" />
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="SearchCategory" class="form-label">分类</label>
+                            <select class="form-select" asp-for="SearchCategory">
+                                <option value="">请选择分类</option>
+                                <option value="计算机科学">计算机科学</option>
+                                <option value="文学">文学</option>
+                                <option value="历史">历史</option>
+                                <option value="艺术">艺术</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-search"></i> 高级搜索
+                        </button>
+                        <button type="reset" class="btn btn-secondary ms-2">
+                            <i class="bi bi-x-circle"></i> 重置
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 搜索结果区域 -->
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Message"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@* Reservation Confirmation Modal *@
+<div class="modal fade" id="reservationModal" tabindex="-1" aria-labelledby="reservationModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reservationModalLabel">预约确认</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>您确定要预约该图书吗？</p>
+        <div id="reservationBookInfo" class="mb-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary" id="confirmReservationBtn">确认预约</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="reservationForm" method="post" asp-page-handler="Reserve" style="display:none;">
+    <input type="hidden" name="bookId" id="reservationBookId" />
+</form>
+@if (Model.SearchResults != null && Model.SearchResults.Any())
+{
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">搜索结果</h5>
+            <span class="badge bg-primary">共找到 @Model.SearchResults.Count 本图书</span>
+        </div>
+        <div class="card-body">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                @foreach (var book in Model.SearchResults)
+                {
+                    <div class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">@book.Title</h5>
+                                <div class="card-text">
+                                    <div><strong>作者:</strong> @book.Author</div>
+                                    @if (!string.IsNullOrEmpty(book.ISBN))
+                                    {
+                                        <div><strong>ISBN:</strong> @book.ISBN</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(book.CategoryName))
+                                    {
+                                        <div><strong>分类:</strong> @book.CategoryName</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(book.Publisher))
+                                    {
+                                        <div><strong>出版社:</strong> @book.Publisher</div>
+                                    }
+                                    @if (book.PublicationDate.HasValue)
+                                    {
+                                        <div><strong>出版日期:</strong> @book.PublicationDate.Value.ToString("yyyy-MM-dd")</div>
+                                    }
+                                    @if (book.BookRating.HasValue)
+                                    {
+                                        <div><strong>评分:</strong> 
+                                            <span class="text-warning">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= book.BookRating.Value)
+                                                    {
+                                                        <i class="bi bi-star-fill"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star"></i>
+                                                    }
+                                                }
+                                                @book.BookRating.Value.ToString("F1")
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                                @if (book.AvailableCopies.HasValue && book.TotalCopies.HasValue)
+                                {
+                                    <div class="mb-2">
+                                        @if (book.AvailableCopies > 0)
+                                        {
+                                            <span class="badge bg-success">可借 @book.AvailableCopies/@book.TotalCopies</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">已借完 0/@book.TotalCopies</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="card-footer">
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                    <a href="/Books/BookDetail?id=@book.BookId" class="btn btn-outline-primary btn-sm">查看详情</a>
+                                    @if (book.AvailableCopies > 0)
+                                    {
+                                        <form method="post" asp-page-handler="Borrow" asp-route-bookId="@book.BookId" class="d-inline">
+                                            <button type="submit" class="btn btn-primary btn-sm">立即借阅</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-warning btn-sm reservation-btn" data-book-id="@book.BookId" data-book-title="@book.Title">预约</button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+else if (ViewContext.HttpContext.Request.Method == "POST" && ViewContext.HttpContext.Request.Form.ContainsKey("SearchKeyword"))
+{
+    <div class="alert alert-info" role="alert">
+        <i class="bi bi-info-circle"></i> 没有找到符合条件的图书，请尝试其他搜索条件。
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // 重置高级搜索表单
+        document.querySelector('button[type="reset"]').addEventListener('click', function() {
+            // 清空所有输入字段
+            document.getElementById('SearchTitle').value = '';
+            document.getElementById('SearchAuthor').value = '';
+            document.getElementById('SearchCategory').value = '';
+        });
+
+        // 预约按钮逻辑
+        document.querySelectorAll('.reservation-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var bookId = this.getAttribute('data-book-id');
+                var bookTitle = this.getAttribute('data-book-title');
+                document.getElementById('reservationBookId').value = bookId;
+                document.getElementById('reservationBookInfo').innerText = '图书：' + bookTitle;
+                var modal = new bootstrap.Modal(document.getElementById('reservationModal'));
+                modal.show();
+            });
+        });
+        document.getElementById('confirmReservationBtn').addEventListener('click', function() {
+            document.getElementById('reservationForm').submit();
+        });
+    </script>
+}

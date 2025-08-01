@@ -4,29 +4,198 @@
     ViewData["Title"] = "图书评论";
 }
 
-<div class="row">
-    <div class="col-md-3">
-        <img src="https://via.placeholder.com/220x300/e3f2fd/0056b3?text=BOOK" class="img-fluid rounded">
+<div class="container mt-4">
+    <!-- 图书基本信息 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="book-cover d-flex align-items-center justify-content-center bg-light" style="height: 450px; border: 1px solid #ddd;">
+                <h3 class="text-center">深入理解计算机系统</h3>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <h2 class="text-primary mb-2">深入理解计算机系统</h2>
+            <p class="text-muted mb-2">作者: author</p>
+            <p class="text-muted mb-3">出版社: A出版社</p>
+            
+            <div class="d-flex align-items-center mb-3">
+                <div class="rating-display me-3">
+                    <span class="display-4 text-warning">4.8</span>
+                    <span class="text-muted">/5分</span>
+                </div>
+                <div>
+                    <div class="stars mb-1">
+                        <span class="text-warning">★★★★★</span>
+                        <span class="text-muted">(128人评价)</span>
+                    </div>
+                    <div class="text-muted">更新时间: @DateTime.Now.ToString("yyyy-MM-dd")</div>
+                </div>
+            </div>
+
+            <!-- 评分分布图 -->
+            <div class="mb-4">
+                <h5 class="mb-3">评分分布</h5>
+                <canvas id="ratingChart" height="60"></canvas>
+                <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                <script>
+                    new Chart(document.getElementById('ratingChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['5星', '4星', '3星', '2星', '1星'],
+                            datasets: [{
+                                label: '人数',
+                                data: [80, 32, 10, 4, 2],
+                                backgroundColor: '#0056b3'
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { enabled: true }
+                            },
+                            scales: {
+                                x: { beginAtZero: true },
+                                y: { ticks: { font: { size: 7 } } }
+                            }
+                        }
+                    });
+                </script>
+            </div>
+        </div>
     </div>
-    <div class="col-md-9">
-        <h4 class="text-primary mb-1">深入理解计算机系统</h4>
-        <p class="mb-2"><strong>综合评分：</strong><span class="text-warning">★ 4.8</span> (128 人评价)</p>
 
-        <!-- 打分分布图 -->
-        <canvas id="ratingChart" height="80"></canvas>
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script>
-            new Chart(document.getElementById('ratingChart'), {
-                type:'bar', data:{
-                    labels:['5星','4星','3星','2星','1星'],
-                    datasets:[{label:'人数', data:[80,32,10,4,2], backgroundColor:'#0056b3'}]
-                }, options:{indexAxis:'y', plugins:{legend:{display:false}}}
-            });
-        </script>
+    <!-- 评论功能区域 -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">发表评论</h5>
+        </div>
+        <div class="card-body">
+            <form>
+                <div class="mb-3">
+                    <label for="ratingInput" class="form-label">评分</label>
+                    <select class="form-select" id="ratingInput">
+                        <option value="5">★★★★★ 5分</option>
+                        <option value="4">★★★★☆ 4分</option>
+                        <option value="3">★★★☆☆ 3分</option>
+                        <option value="2">★★☆☆☆ 2分</option>
+                        <option value="1">★☆☆☆☆ 1分</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="commentInput" class="form-label">评论内容</label>
+                    <textarea class="form-control" id="commentInput" rows="3" placeholder="请输入您的评论..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">提交评论</button>
+            </form>
+        </div>
+    </div>
 
-        <!-- 评论列表 -->
-        <hr>
-        <div class="d-flex mb-3">
-            <img src="https://via.placeholder.com/48x48/0056b3/ffffff?text=U" class="rounded-circle me-3">
+    <!-- 评论列表 -->
+    <div class="mb-4">
+        <h4 class="mb-3">读者评论 (128条)</h4>
+        
+        <!-- 评论排序/筛选 -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary active">最新</button>
+                <button type="button" class="btn btn-outline-primary">最热</button>
+                <button type="button" class="btn btn-outline-primary">好评</button>
+                <button type="button" class="btn btn-outline-primary">差评</button>
+            </div>
             <div>
+                <span class="text-muted me-2">显示:</span>
+                <select class="form-select form-select-sm d-inline-block w-auto">
+                    <option>全部</option>
+                    <option>有内容</option>
+                    <option>有图片</option>
+                </select>
+            </div>
+        </div>
 
+        <!-- 单个评论示例 -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex">
+                    <div class="user-avatar d-flex align-items-center justify-content-center me-3 bg-secondary text-white rounded-circle" style="width: 48px; height: 48px;">
+                        U
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">用户12345</h6>
+                            <small class="text-muted">2023-05-15</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-warning">★★★★★</span>
+                            <span class="ms-2">5分</span>
+                        </div>
+                        <p class="mb-2">这本书是计算机科学的经典之作，内容深入浅出，涵盖了计算机系统的各个方面。特别是关于内存和缓存的章节，让我对程序性能优化有了全新的认识。</p>
+                        <div class="d-flex justify-content-end">
+                            <button class="btn btn-sm btn-outline-secondary me-2">回复</button>
+                            <button class="btn btn-sm btn-outline-danger">举报</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 另一个评论示例 -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex">
+                    <div class="user-avatar d-flex align-items-center justify-content-center me-3 bg-secondary text-white rounded-circle" style="width: 48px; height: 48px;">
+                        A
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">匿名用户</h6>
+                            <small class="text-muted">2023-04-28</small>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-warning">★★★☆☆</span>
+                            <span class="ms-2">3分</span>
+                        </div>
+                        <p class="mb-2">内容确实很全面，但对于初学者来说有些难度，需要有一定的计算机基础才能理解。建议配合其他入门书籍一起阅读。</p>
+                        <div class="d-flex justify-content-end">
+                            <button class="btn btn-sm btn-outline-secondary me-2">回复</button>
+                            <button class="btn btn-sm btn-outline-danger">举报</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分页控件 -->
+        <nav aria-label="评论分页">
+            <ul class="pagination justify-content-center">
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" tabindex="-1" aria-disabled="true">上一页</a>
+                </li>
+                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                <li class="page-item"><a class="page-link" href="#">2</a></li>
+                <li class="page-item"><a class="page-link" href="#">3</a></li>
+                <li class="page-item">
+                    <a class="page-link" href="#">下一页</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<style>
+    .book-cover {
+        transition: transform 0.3s;
+    }
+    .book-cover:hover {
+        transform: scale(1.02);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .rating-display {
+        background-color: #f8f9fa;
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-align: center;
+    }
+    .stars {
+        font-size: 1.5rem;
+    }
+</style>
