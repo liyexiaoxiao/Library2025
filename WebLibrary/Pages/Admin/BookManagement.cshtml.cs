@@ -144,7 +144,7 @@ namespace WebLibrary.Pages.Admin
             {
                 Books.Add(new Book
                 {
-                    BookId = rdr.GetInt32(0),
+                    BookId = rdr.GetString(0),
                     Title = rdr.GetString(1),
                     Author = rdr.GetString(2),
                     ISBN = rdr.GetString(3),
