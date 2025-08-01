@@ -73,7 +73,7 @@ namespace WebLibrary.Services
                     FROM BorrowRecord
                     WHERE status = 'overdue'
                       AND NOT EXISTS (
-                          SELECT 1 FROM VIOLATION
+                          SELECT 1 FROM violation_record
                           WHERE record_id = BorrowRecord.record_id AND type = '逾期'
                       )", conn);
 

@@ -29,6 +29,7 @@ namespace WebLibrary.Pages.Borrow
                 using var cmdCheckLimit = new Oracle.ManagedDataAccess.Client.OracleCommand(
                     "SELECT is_limited FROM users WHRER user_id = :userId", conn
                     );
+                cmdCheckLimit.Parameters.Add("userId", userId);
                 var isLimited = cmdCheckLimit.ExecuteScalar();
                 if (isLimited != null && Convert.ToInt32(isLimited) == 1)
                 {
