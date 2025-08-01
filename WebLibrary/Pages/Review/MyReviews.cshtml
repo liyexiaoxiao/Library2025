@@ -4,19 +4,62 @@
     ViewData["Title"] = "我的评论";
 }
 
-<h5 class="text-primary mb-3">我的评论</h5>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary">我的评论</h2>
+        <div>
+            <a asp-page="/Review/Index" class="btn btn-outline-primary me-2">
+                <i class="bi bi-arrow-left"></i> 返回社区
+            </a>
+            <a asp-page="/Review/CreateReview" class="btn btn-primary">
+                <i class="bi bi-pencil-square"></i> 写书评
+            </a>
+        </div>
+    </div>
 
-<table class="table table-hover">
-    <thead><tr><th>图书</th><th>评分</th><th>内容</th><th>操作</th></tr></thead>
-    <tbody>
-        <tr>
-            <td>深入理解计算机系统</td>
-            <td><span class="text-warning">★★★★★</span></td>
-            <td>经典教材，翻译到位！</td>
-            <td>
-                <button class="btn btn-sm btn-outline-primary">编辑</button>
-                <button class="btn btn-sm btn-outline-danger">删除</button>
-            </td>
-        </tr>
-    </tbody>
-</table>
+    @if (Model.Comments.Count > 0)
+    {
+        <div class="list-group">
+            @foreach (var comment in Model.Comments)
+            {
+                <div class="list-group-item">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">@comment.BookTitle</h6>
+                        <div>
+                            <small class="text-muted me-2">@comment.CommentDate.ToString("yyyy-MM-dd HH:mm")</small>
+                            <a asp-page="/Review/EditReview" asp-route-id="@comment.CommentId" class="btn btn-sm btn-outline-primary me-1">
+                                <i class="bi bi-pencil"></i> 编辑
+                            </a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@comment.CommentId" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除这条评论吗？')">
+                                    <i class="bi bi-trash"></i> 删除
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <p class="mb-1">@comment.Content</p>
+                    <small class="text-muted">评分: @GetStars(comment.Rating)</small>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 您还没有发表过任何评论
+        </div>
+    }
+</div>
+
+@functions {
+    string GetStars(int rating)
+    {
+        return new string('★', rating) + new string('☆', 5 - rating);
+    }
+}
+
+<style>
+    .list-group-item {
+        transition: background-color 0.2s;
+    }
+</style>

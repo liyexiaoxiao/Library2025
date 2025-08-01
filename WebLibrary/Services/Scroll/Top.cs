@@ -1,0 +1,135 @@
+﻿using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using Scroll.Utilities;
+using Scroll.Database;
+using Scroll.Models;
+
+
+namespace Scroll.Services
+{
+    using CategoryType = Int64;
+    using BookType = Int64;
+    using TitleType = String;
+    using RatingType = Single;
+    using HotnessType = Single;
+
+    public interface ITop
+    {
+        List<BookList> TopList();
+
+        List<BookList> TopCList(CategoryType categoryID);
+    }
+
+    public class Top : ITop
+    {
+        private readonly IScrollDB _repository;
+
+        public Top(IScrollDB repository)
+        {
+            _repository = repository;
+        }
+
+        private static void FillNullRatingsWithZero(DataTable borrowTable)
+        {
+            foreach (DataRow row in borrowTable.Rows)
+            {
+                if (row.IsNull("BOOK_RATING"))
+                {
+                    row["BOOK_RATING"] = 0.0;
+                }
+            }
+        }
+
+        private static double GetBookHotness(int borrowCount, double avgRating)
+        {
+            return Math.Pow(1 + avgRating, 0.7) * Math.Log(1 + borrowCount);
+        }
+
+        public static DataTable GetTopHotBooks(DataTable borrowTable, DateTime startDate, DateTime endDate)
+        {
+            FillNullRatingsWithZero(borrowTable);
+
+            var filteredRows = borrowTable.AsEnumerable()
+                .Where(row => {
+                    DateTime borrowDate = row.Field<DateTime>("BORROW_DATE");
+                    return borrowDate >= startDate && borrowDate <= endDate;
+                });
+
+            var grouped = filteredRows
+                .GroupBy(row => row.Field<BookType>("BOOK_ID"))
+                .Select(g => new {
+                    BOOK_ID = g.Key,
+                    CATEGORY_ID = g.First().Field<CategoryType>("CATEGORY_ID"),
+                    TITLE = g.First().Field<TitleType>("TITLE"),
+                    BorrowCount = g.Count(),
+                    AvgRating = g.Average(r => r.Field<RatingType>("BOOK_RATING")),
+                    Hotness = GetBookHotness(g.Count(), g.Average(r => r.Field<RatingType>("BOOK_RATING")))
+                })
+                .OrderByDescending(x => x.Hotness);
+
+            // 构造返回的 DataTable
+            DataTable result = new DataTable();
+            result.Columns.Add("BOOK_ID", typeof(BookType));
+            result.Columns.Add("CATEGORY_ID", typeof(CategoryType));
+            result.Columns.Add("TITLE", typeof(TitleType));
+            result.Columns.Add("BORROW_COUNT", typeof(Int64));
+            result.Columns.Add("BOOK_RATING", typeof(RatingType));
+            result.Columns.Add("HOTNESS", typeof(HotnessType));
+
+            foreach (var item in grouped)
+            {
+                result.Rows.Add(item.BOOK_ID, item.CATEGORY_ID, item.TITLE, item.BorrowCount, item.AvgRating, item.Hotness);
+            }
+
+            return result;
+        }
+
+        public static DataTable GetTopKHotBooksByCategory(DataTable hotBooksTable, CategoryType categoryID, int k)
+        {
+            var grouped = hotBooksTable.AsEnumerable()
+                .Where(row => row.Field<CategoryType>("CATEGORY_ID") == categoryID)
+                .GroupBy(row => row.Field<CategoryType>("CATEGORY_ID"))
+                .SelectMany(g => g
+                    .OrderByDescending(r => r.Field<HotnessType>("Hotness"))
+                    .Take(k)
+                );
+
+            // 构造返回的 DataTable
+            DataTable result = hotBooksTable.Clone(); // 拷贝表结构
+
+            foreach (var row in grouped)
+            {
+                result.ImportRow(row);
+            }
+
+            return result;
+        }
+
+        public List<BookList> TopList()
+        {
+            var borrowTable = _repository.GetMergedBookRecords();
+            DateTime start = new DateTime(2008, 1, 1);
+            DateTime end = new DateTime(2025, 12, 31);
+            var topTable = GetTopHotBooks(borrowTable, start, end);
+            //DataTablePrinter.PrintDataTable(topTable);
+            var topList = DataTableConverter.ConvertToBookList(topTable);
+            foreach (var book in topList)
+                book.CoverUrl = $"/api/bookcover/{book.BookID}";
+            return topList;
+        }
+
+        public List<BookList> TopCList(CategoryType categoryID)
+        {
+            var borrowTable = _repository.GetMergedBookRecords();
+            DateTime start = new DateTime(2008, 1, 1);
+            DateTime end = new DateTime(2025, 12, 31);
+            var hotBooksTable = GetTopHotBooks(borrowTable, start, end);
+            var topCTable = GetTopKHotBooksByCategory(hotBooksTable, categoryID, 100);
+            var topCList = DataTableConverter.ConvertToBookList(topCTable);
+            foreach (var book in topCList)
+                book.CoverUrl = $"/api/bookcover/{book.BookID}";
+            return topCList;
+        }
+    }
+}
