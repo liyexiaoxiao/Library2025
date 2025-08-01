@@ -18,3 +18,4 @@
         public DateTime? UpdateTime { get; set; }
     }
 }
+
