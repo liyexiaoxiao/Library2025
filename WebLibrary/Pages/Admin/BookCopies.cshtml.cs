@@ -67,7 +67,7 @@ namespace WebLibrary.Pages.Admin
             using var rdr = cmd.ExecuteReader();
             if (rdr.Read())
             {
-                Book.BookId = rdr.GetInt32(0);
+                Book.BookId = rdr.GetString(0);
                 Book.Title = rdr.GetString(1);
                 Book.Author = rdr.GetString(2);
                 Book.ISBN = rdr.GetString(3);
