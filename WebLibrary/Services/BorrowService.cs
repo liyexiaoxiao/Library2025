@@ -48,14 +48,16 @@ namespace WebLibrary.Services
             using var conn = new OracleConnection(_connectionString);
             conn.Open();
 
-            using var transaction =conn.BeginTransaction();
+            using var transaction = conn.BeginTransaction();
             try
             {
+                // 设置命令的事务
                 var getCmd = new OracleCommand(
                     @"SELECT due_date, renew_times, status
                       FROM BorrowRecord
                       WHERE record_id = :id
                         AND user_id = :uid", conn);
+                getCmd.Transaction = transaction;
                 getCmd.Parameters.Add("id", recordId);
                 getCmd.Parameters.Add("uid", userId);
 
@@ -67,6 +69,7 @@ namespace WebLibrary.Services
                 {
                     if (!reader.Read())
                     {
+                        transaction.Rollback();
                         return new RenewResult(false, "借阅记录不存在", null);
                     }
 
@@ -78,6 +81,7 @@ namespace WebLibrary.Services
                 var validationError = ValidateRenewalConditions(dueDate, renewTimes, status);
                 if (validationError != null)
                 {
+                    transaction.Rollback();
                     return new RenewResult(false, validationError, null);
                 }
 
@@ -87,10 +91,17 @@ namespace WebLibrary.Services
                   SET due_date = :newDue, 
                       renew_times = renew_times + 1 
                   WHERE record_id = :id", conn);
+                updateCmd.Transaction = transaction;
 
                 updateCmd.Parameters.Add("newDue", newDueDate);
                 updateCmd.Parameters.Add("id", recordId);
-                updateCmd.ExecuteNonQuery();
+                var rowsAffected = updateCmd.ExecuteNonQuery();
+
+                if (rowsAffected == 0)
+                {
+                    transaction.Rollback();
+                    return new RenewResult(false, "更新借阅记录失败", null);
+                }
 
                 transaction.Commit();
                 return new RenewResult(true, $"续借成功！新应还日期：{newDueDate:yyyy-MM-dd}", newDueDate);

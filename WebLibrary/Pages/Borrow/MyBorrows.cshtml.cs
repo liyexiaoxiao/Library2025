@@ -42,7 +42,7 @@ namespace WebLibrary.Pages.Borrow
             LoadBorrowRecords(int.Parse(userId));
         }
 
-        // Ğø½è´¦Àí³ÌĞò
+        // ç»­å€Ÿå›¾ä¹¦
         public IActionResult OnPostRenewBook(int recordId)
         {
             var userId = User.FindFirst("UserId")?.Value;
@@ -53,12 +53,12 @@ namespace WebLibrary.Pages.Borrow
 
             try
             {
-                // 1. »ñÈ¡½èÔÄ¼ÇÂ¼
+                // 1. è·å–å€Ÿé˜…è®°å½•
                 var getCmd = new OracleCommand(
                     "SELECT due_date, renew_times, status FROM BorrowRecord " +
-                    "WHERE record_id = :id AND user_id = :uid", conn);
+                    "WHERE record_id = :id AND user_id = :userId", conn);
                 getCmd.Parameters.Add("id", recordId);
-                getCmd.Parameters.Add("uid", int.Parse(userId));
+                getCmd.Parameters.Add("userId", int.Parse(userId));
 
                 DateTime dueDate;
                 int renewTimes;
@@ -68,7 +68,7 @@ namespace WebLibrary.Pages.Borrow
                 {
                     if (!reader.Read())
                     {
-                        TempData["ErrorMessage"] = "½èÔÄ¼ÇÂ¼²»´æÔÚ";
+                        TempData["ErrorMessage"] = "å€Ÿé˜…è®°å½•ä¸å­˜åœ¨";
                         return RedirectToPage();
                     }
 
@@ -77,27 +77,27 @@ namespace WebLibrary.Pages.Borrow
                     status = reader.GetString(2);
                 }
 
-                // 2. ÑéÖ¤Ğø½èÌõ¼ş
+                // 2. éªŒè¯ç»­å€Ÿæ¡ä»¶
                 if (status != "lending")
                 {
-                    TempData["ErrorMessage"] = "Ö»ÓĞ½èÔÄÖĞµÄÍ¼Êé²ÅÄÜĞø½è";
+                    TempData["ErrorMessage"] = "åªæœ‰å€Ÿé˜…ä¸­çš„å›¾ä¹¦æ‰èƒ½ç»­å€Ÿ";
                     return RedirectToPage();
                 }
 
                 if (renewTimes >= 2)
                 {
-                    TempData["ErrorMessage"] = "ÒÑ´ïµ½×î´óĞø½è´ÎÊı£¨2´Î£©";
+                    TempData["ErrorMessage"] = "å·²è¾¾åˆ°ç»­å€Ÿä¸Šé™ï¼ˆæœ€å¤š2æ¬¡ï¼‰";
                     return RedirectToPage();
                 }
 
                 var earliestRenewDate = dueDate.AddDays(-10);
                 if (DateTime.Today < earliestRenewDate)
                 {
-                    TempData["ErrorMessage"] = $"×îÔç¿ÉÓÚ {earliestRenewDate:yyyy-MM-dd} Ğø½è";
+                    TempData["ErrorMessage"] = $"ç»­å€Ÿæ—¶é—´æœªåˆ°ï¼Œæœ€æ—© {earliestRenewDate:yyyy-MM-dd} å¯ç»­å€Ÿ";
                     return RedirectToPage();
                 }
 
-                // 3. Ö´ĞĞĞø½è
+                // 3. æ‰§è¡Œç»­å€Ÿ
                 var newDueDate = dueDate.AddDays(15);
                 var updateCmd = new OracleCommand(
                     "UPDATE BorrowRecord " +
@@ -108,12 +108,12 @@ namespace WebLibrary.Pages.Borrow
                 updateCmd.Parameters.Add("id", recordId);
                 updateCmd.ExecuteNonQuery();
 
-                TempData["SuccessMessage"] = $"Ğø½è³É¹¦£¡ĞÂÓ¦»¹ÈÕÆÚ: {newDueDate:yyyy-MM-dd}";
+                TempData["SuccessMessage"] = $"ç»­å€ŸæˆåŠŸï¼æ–°åº”è¿˜æ—¥æœŸ: {newDueDate:yyyy-MM-dd}";
                 return RedirectToPage();
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = $"Ğø½èÊ§°Ü: {ex.Message}";
+                TempData["ErrorMessage"] = $"ç»­å€Ÿå¤±è´¥: {ex.Message}";
                 return RedirectToPage();
             }
         }
@@ -125,20 +125,21 @@ namespace WebLibrary.Pages.Borrow
 
             var cmd = new OracleCommand(
                 @"SELECT 
-                    r.record_id, 
+                    br.record_id, 
                     b.title, 
-                    r.copy_id, 
+                    br.copy_id, 
                     b.book_id,
-                    r.borrow_date, 
-                    r.due_date, 
-                    r.status, 
-                    r.renew_times
-                  FROM BorrowRecord r
-                  JOIN Books b ON b.book_id = r.book_id
-                  WHERE r.user_id = :uid
-                  ORDER BY r.due_date ASC", conn);
+                    br.borrow_date, 
+                    br.due_date, 
+                    br.status, 
+                    br.renew_times
+                  FROM BorrowRecord br
+                  JOIN Copy c ON br.copy_id = c.copy_id
+                  JOIN Book b ON c.book_id = b.book_id
+                  WHERE br.user_id = :userId
+                  ORDER BY br.due_date ASC", conn);
 
-            cmd.Parameters.Add("uid", userId);
+            cmd.Parameters.Add("userId", userId);
 
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -171,7 +172,7 @@ namespace WebLibrary.Pages.Borrow
             var today = DateTime.Today;
             var earliestRenewDate = record.DueDate.AddDays(-10);
 
-            // »ù±¾Ğø½èÌõ¼ş
+            // æ£€æŸ¥ç»­å€Ÿæ¡ä»¶
             bool canRenew = record.Status == "lending" &&
                             record.RenewTimes < 2 &&
                             today >= earliestRenewDate;
@@ -182,23 +183,23 @@ namespace WebLibrary.Pages.Borrow
             {
                 if (record.Status != "lending")
                 {
-                    record.RenewMessage = "Í¼ÊéÒÑ¹é»¹";
+                    record.RenewMessage = "å›¾ä¹¦å·²å½’è¿˜";
                 }
                 else if (record.RenewTimes >= 2)
                 {
-                    record.RenewMessage = "ÒÑ´ïĞø½èÉÏÏŞ";
+                    record.RenewMessage = "å·²è¾¾ç»­å€Ÿä¸Šé™";
                 }
                 else if (today < earliestRenewDate)
                 {
-                    record.RenewMessage = $"×îÔç¿ÉÓÚ {earliestRenewDate:yyyy-MM-dd} Ğø½è";
+                    record.RenewMessage = $"ç»­å€Ÿæ—¶é—´æœªåˆ°ï¼Œæœ€æ—© {earliestRenewDate:yyyy-MM-dd} å¯ç»­å€Ÿ";
                 }
                 else if (record.IsOverdue)
                 {
-                    record.RenewMessage = "ÓâÆÚÍ¼Êé±ØĞë¹é»¹²¢µ±Ãæ½ÉÄÉ·£¿î";
+                    record.RenewMessage = "é€¾æœŸå›¾ä¹¦è¯·å…ˆå½’è¿˜ï¼Œç„¶åé‡æ–°å€Ÿé˜…";
                 }
                 else
                 {
-                    record.RenewMessage = "ÒÑ³¬³öĞø½è´°¿ÚÆÚ";
+                    record.RenewMessage = "ä¸ç¬¦åˆç»­å€Ÿæ¡ä»¶";
                 }
             }
         }
