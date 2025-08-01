@@ -73,7 +73,7 @@ namespace WebLibrary.Services
                     FROM BorrowRecord
                     WHERE status = 'overdue'
                       AND NOT EXISTS (
-                          SELECT 1 FROM VIOLATION
+                          SELECT 1 FROM violation_record
                           WHERE record_id = BorrowRecord.record_id AND type = '逾期'
                       )", conn);
 
@@ -130,13 +130,13 @@ namespace WebLibrary.Services
             try
             {
                 var cmdToLimit = new OracleCommand(
-                    @"SELTCT user_id, count(*)
-                  FROM BorrowRecord AS br
-                  JOIN Users AS u ON br.user_id = u.user_id
+                    @"SELECT br.user_id, count(*)
+                  FROM BorrowRecord br
+                  JOIN Users u ON br.user_id = u.user_id
                   WHERE br.status IN ('overdue', 'overdue_returned')
                     AND br.due_date >= SYSDATE - 90
-                    AND (u.is_limited = 0 OR u.limit_end_date < SYS_DATE)
-                  GROUP BY user_id
+                    AND (u.is_limited = 0 OR u.limit_end_date < SYSDATE)
+                  GROUP BY br.user_id
                   HAVING COUNT(*) > 2",
                     conn);
 
