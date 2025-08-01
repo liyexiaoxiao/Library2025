@@ -26,6 +26,16 @@ namespace WebLibrary.Pages.Borrow
                 var largestRecordId = cmd_find_largest_record_id.ExecuteScalar();
                 var newRecordId = largestRecordId != DBNull.Value ? Convert.ToInt32(largestRecordId) + 1 : 1;
                 var userId = User.FindFirst("UserId")?.Value;
+                using var cmdCheckLimit = new Oracle.ManagedDataAccess.Client.OracleCommand(
+                    "SELECT is_limited FROM users WHRER user_id = :userId", conn
+                    );
+                var isLimited = cmdCheckLimit.ExecuteScalar();
+                if (isLimited != null && Convert.ToInt32(isLimited) == 1)
+                {
+                    TempData["ErrorMessage"] = "您的账户当前处于限制状态，无法借阅。";
+                    return;
+                }
+
                 var borrowDate = DateTime.Now;
                 var dueDate = DateTime.Now.AddDays(30); // Borrow for 30 days
                 var lastFinedDate = DateTime.Now; // Default to now, can be updated later if needed
