@@ -22,7 +22,7 @@ namespace WebLibrary.Pages.Admin
         public void OnGet(string sortColumn, string sortOrder)
         {
             // 确保排序列合法
-            var validColumns = new List<string> { "BBOK_ID", "TITLE", "AUTHOR", "ISBN", "CATEGORY_ID", "publisher", "PUBLISHED_DATE" };  // 这里列出你的合法列名
+            var validColumns = new List<string> { "BOOK_ID", "TITLE", "AUTHOR", "ISBN", "CATEGORY_ID", "publisher", "PUBLISHED_DATE" };  // 这里列出你的合法列名
 
             if (!validColumns.Contains(sortColumn)) sortColumn = "BOOK_ID";  // 默认排序列
             // 确保排序顺序合法
