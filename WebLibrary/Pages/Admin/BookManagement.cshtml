@@ -214,8 +214,8 @@
         });
 
         // 后端错误回显（ISBN重复等）
-        const errMsg    = @Html.Raw(JsonSerializer.Serialize(Model.ErrorMessage ?? ""));
-        const errorFrom = @Html.Raw(JsonSerializer.Serialize(Model.ErrorModal ?? ""));
+        const errMsg    = '@Html.Raw(JsonSerializer.Serialize(Model.ErrorMessage ?? ""))';
+        const errorFrom = '@Html.Raw(JsonSerializer.Serialize(Model.ErrorModal ?? ""))';
 
         if (errMsg) {
             if (errorFrom === "create") {
