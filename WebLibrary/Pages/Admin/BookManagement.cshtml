@@ -1,15 +1,13 @@
 ﻿@page
 @model WebLibrary.Pages.Admin.BookManagementModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "图书管理";
 }
 
 <div class="d-flex justify-content-between mb-3">
     <h5 class="text-primary">图书列表</h5>
-    <button class="btn btn-primary"
-            data-bs-toggle="modal"
-            data-bs-target="#bookModal"
-            onclick="openCreateModal()">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createBookModal">
         + 新增图书
     </button>
 </div>
@@ -48,14 +46,26 @@
                     }
                 </td>
                 <td>
-                    <button class="btn btn-sm btn-outline-primary"
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary js-edit"
+                            data-id="@b.BookId"
+                            data-title="@b.Title"
+                            data-author="@b.Author"
+                            data-isbn="@b.ISBN"
+                            data-publisher="@(b.Publisher ?? "")"
+                            data-pubdate="@(b.PublicationDate?.ToString("yyyy-MM-dd") ?? "")"
+                            data-categoryid="@b.CategoryId"
+                            data-totalcopies="@b.TotalCopies"
+                            data-description="@(b.Description ?? "")"
                             data-bs-toggle="modal"
-                            data-bs-target="#bookModal"
-                            onclick="openEditModal(@b.BookId, '@b.Title', '@b.Author', '@b.ISBN', '@(b.Publisher ?? "")', '@(b.PublicationDate?.ToString("yyyy-MM-dd") ?? "")', @b.CategoryId, @b.TotalCopies, '@b.Description?.Replace("'", "\\'")')">
+                            data-bs-target="#editBookModal">
                         编辑
                     </button>
-                    <form method="post" asp-page-handler="Delete"
-                          asp-route-id="@b.BookId" class="d-inline"
+
+                    <form method="post"
+                          asp-page-handler="Delete"
+                          asp-route-id="@b.BookId"
+                          class="d-inline"
                           onsubmit="return confirm('确认删除？');">
                         <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
                     </form>
@@ -65,67 +75,57 @@
     </tbody>
 </table>
 
-<!-- 统一的 Modal -->
-<div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true">
+<!-- ✅ 新增图书 Modal -->
+<div class="modal fade" id="createBookModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="bookModalLabel">新增/编辑图书</h5>
+                <h5 class="modal-title">新增图书</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <form id="bookForm" method="post" class="row g-3">
-                    <input type="hidden" id="BookId" name="BookId" />
+                <div id="createErrorBox" class="alert alert-danger d-none"></div>
+
+                <form asp-page-handler="Create" method="post" class="row g-3">
+                    @Html.AntiForgeryToken()
 
                     <div class="col-md-6">
-                        <label for="Title" class="form-label">书名 *</label>
-                        <input id="Title" name="Title" class="form-control" required />
+                        <label asp-for="NewBook.Title" class="form-label"></label>
+                        <input asp-for="NewBook.Title" class="form-control" required />
                     </div>
                     <div class="col-md-6">
-                        <label for="Author" class="form-label">作者 *</label>
-                        <input id="Author" name="Author" class="form-control" required />
+                        <label asp-for="NewBook.Author" class="form-label"></label>
+                        <input asp-for="NewBook.Author" class="form-control" required />
                     </div>
                     <div class="col-md-6">
-                        <label for="ISBN" class="form-label">ISBN *</label>
-                        <input id="ISBN" name="ISBN" class="form-control" required />
+                        <label asp-for="NewBook.ISBN" class="form-label"></label>
+                        <input asp-for="NewBook.ISBN" class="form-control" required />
                     </div>
                     <div class="col-md-6">
-                        <label for="Publisher" class="form-label">出版社</label>
-                        <input id="Publisher" name="Publisher" class="form-control" />
+                        <label asp-for="NewBook.Publisher" class="form-label"></label>
+                        <input asp-for="NewBook.Publisher" class="form-control" />
                     </div>
                     <div class="col-md-4">
-                        <label for="PublicationDate" class="form-label">出版日期</label>
-                        <input id="PublicationDate" name="PublicationDate" type="date" class="form-control" />
+                        <label asp-for="NewBook.PublicationDate" class="form-label"></label>
+                        <input asp-for="NewBook.PublicationDate" type="date" class="form-control" />
                     </div>
                     <div class="col-md-4">
-                        <div class="mb-3">
-                            <label class="form-label">
-                                分类
-                                <a href="javascript:void(0)" class="ms-2 text-decoration-none text-primary"
-                                   data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                                    <small>（新增分类）</small>
-                                </a>
-                            </label>
-                            <select id="CategoryId" name="CategoryId" class="form-select" required>
-                                <option value="">-- 请选择分类 --</option>
-                                @foreach (var c in Model.CategoryOptions)
-                                {
-                                    <option value="@c.Value">@c.Text</option>
-                                }
-                            </select>
-                        </div>
+                        <label asp-for="NewBook.CategoryId" class="form-label"></label>
+                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required>
+                            <option value="">-- 请选择分类 --</option>
+                        </select>
                     </div>
                     <div class="col-md-4">
-                        <label for="TotalCopies" class="form-label">总库存 *</label>
-                        <input id="TotalCopies" name="TotalCopies" type="number" min="0" class="form-control" required />
+                        <label asp-for="NewBook.TotalCopies" class="form-label"></label>
+                        <input asp-for="NewBook.TotalCopies" type="number" min="0" class="form-control" required />
                     </div>
                     <div class="col-12">
-                        <label for="Description" class="form-label">图书描述</label>
-                        <textarea id="Description" name="Description" class="form-control" rows="4"></textarea>
+                        <label asp-for="NewBook.Description" class="form-label"></label>
+                        <textarea asp-for="NewBook.Description" class="form-control" rows="4"></textarea>
                     </div>
 
                     <div class="col-12 text-end">
-                        <button type="submit" id="modalSubmit" class="btn btn-primary">保存</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
                         <button type="button" class="btn btn-secondary ms-2" data-bs-dismiss="modal">取消</button>
                     </div>
                 </form>
@@ -134,7 +134,67 @@
     </div>
 </div>
 
-<!-- ✅ 新增分类 Modal -->
+<!-- ✅ 编辑图书 Modal -->
+<div class="modal fade" id="editBookModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">编辑图书</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="editErrorBox" class="alert alert-danger d-none"></div>
+
+                <form asp-page-handler="Edit" method="post" class="row g-3">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="NewBook.BookId" type="hidden" />
+
+                    <div class="col-md-6">
+                        <label asp-for="NewBook.Title" class="form-label"></label>
+                        <input asp-for="NewBook.Title" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="NewBook.Author" class="form-label"></label>
+                        <input asp-for="NewBook.Author" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="NewBook.ISBN" class="form-label"></label>
+                        <input asp-for="NewBook.ISBN" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="NewBook.Publisher" class="form-label"></label>
+                        <input asp-for="NewBook.Publisher" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="NewBook.PublicationDate" class="form-label"></label>
+                        <input asp-for="NewBook.PublicationDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="NewBook.CategoryId" class="form-label"></label>
+                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required>
+                            <option value="">-- 请选择分类 --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="NewBook.TotalCopies" class="form-label"></label>
+                        <input asp-for="NewBook.TotalCopies" type="number" min="0" class="form-control" required />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="NewBook.Description" class="form-label"></label>
+                        <textarea asp-for="NewBook.Description" class="form-control" rows="4"></textarea>
+                    </div>
+
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary ms-2" data-bs-dismiss="modal">取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ 新增分类 Modal（保留原功能） -->
 <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered">
         <div class="modal-content">
@@ -161,36 +221,41 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function openCreateModal() {
-            document.getElementById('bookForm').action = '?handler=Create';
-            document.getElementById('bookModalLabel').innerText = '新增图书';
-            document.getElementById('BookId').value = '';
-            ['Title', 'Author', 'ISBN', 'Publisher', 'PublicationDate', 'CategoryId', 'TotalCopies', 'Description']
-                .forEach(id => document.getElementById(id).value = '');
-        }
+        // 编辑按钮填充
+        document.addEventListener('click', function (e) {
+            if (!e.target.classList.contains('js-edit')) return;
+            const d = e.target.dataset;
+            const m = document.getElementById('editBookModal');
 
-        function openEditModal(id, title, author, isbn, publisher, pubDate, catId, total, descr) {
-            document.getElementById('bookForm').action = '?handler=Edit';
-            document.getElementById('bookModalLabel').innerText = '编辑图书';
-            document.getElementById('BookId').value = id;
-            document.getElementById('Title').value = title;
-            document.getElementById('Author').value = author;
-            document.getElementById('ISBN').value = isbn;
-            document.getElementById('Publisher').value = publisher;
-            document.getElementById('PublicationDate').value = pubDate;
-            document.getElementById('CategoryId').value = catId;
-            document.getElementById('TotalCopies').value = total;
-            document.getElementById('Description').value = descr;
-        }
+            m.querySelector('[name="NewBook.BookId"]').value = d.id;
+            m.querySelector('[name="NewBook.Title"]').value = d.title ?? '';
+            m.querySelector('[name="NewBook.Author"]').value = d.author ?? '';
+            m.querySelector('[name="NewBook.ISBN"]').value = d.isbn ?? '';
+            m.querySelector('[name="NewBook.Publisher"]').value = d.publisher ?? '';
+            m.querySelector('[name="NewBook.PublicationDate"]').value = d.pubdate ?? '';
+            m.querySelector('[name="NewBook.CategoryId"]').value = d.categoryid ?? '';
+            m.querySelector('[name="NewBook.TotalCopies"]').value = d.totalcopies ?? '';
+            m.querySelector('[name="NewBook.Description"]').value = d.description ?? '';
 
-        function closeAllModals() {
-            const modals = document.querySelectorAll('.modal.show');
-            modals.forEach(modal => {
-                const bsModal = bootstrap.Modal.getInstance(modal);
-                if (bsModal) {
-                    bsModal.hide();
-                }
-            });
+            document.getElementById('editErrorBox').classList.add('d-none');
+        });
+
+        // 后端错误回显
+        const errMsg = '@Html.Raw(JsonSerializer.Serialize(Model.ErrorMessage ?? ""))';
+        const errorFrom = '@Html.Raw(JsonSerializer.Serialize(Model.ErrorModal ?? ""))';
+
+        if (errMsg) {
+            if (errorFrom === "create") {
+                const box = document.getElementById('createErrorBox');
+                box.textContent = errMsg;
+                box.classList.remove('d-none');
+                new bootstrap.Modal(document.getElementById('createBookModal')).show();
+            } else if (errorFrom === "edit") {
+                const box = document.getElementById('editErrorBox');
+                box.textContent = errMsg;
+                box.classList.remove('d-none');
+                new bootstrap.Modal(document.getElementById('editBookModal')).show();
+            }
         }
     </script>
 }
