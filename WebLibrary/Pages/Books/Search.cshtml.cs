@@ -536,11 +536,11 @@ namespace WebLibrary.Pages.Books
         {
             return new Book
             {
-                BookId = reader["BOOK_ID"]?.ToString(),
+                BookId = reader["BOOK_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["BOOK_ID"]),
                 Title = reader["TITLE"]?.ToString(),
                 Author = reader["AUTHOR"]?.ToString(),
                 ISBN = reader["ISBN"]?.ToString(),
-                CategoryId = reader["CATEGORY_ID"]?.ToString(),
+                CategoryId = reader["CATEGORY_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["CATEGORY_ID"]),
                 CategoryName = reader["CATEGORY_NAME"]?.ToString(),
                 Publisher = reader["PUBLISHER"]?.ToString(),
                 PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
@@ -555,11 +555,11 @@ namespace WebLibrary.Pages.Books
         {
             return new Book
             {
-                BookId = reader["BOOK_ID"]?.ToString(),
+                BookId = reader["BOOK_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["BOOK_ID"]),
                 Title = reader["TITLE"]?.ToString(),
                 Author = reader["AUTHOR"]?.ToString(),
                 ISBN = reader["ISBN"]?.ToString(),
-                CategoryId = reader["CATEGORY_ID"]?.ToString(),
+                CategoryId = reader["CATEGORY_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["CATEGORY_ID"]),
                 CategoryName = reader["CATEGORY_ID"]?.ToString(), // 使用CATEGORY_ID作为名称（如果没有分类表）
                 Publisher = reader["PUBLISHER"]?.ToString(),
                 PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
