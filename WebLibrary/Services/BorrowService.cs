@@ -52,7 +52,7 @@ namespace WebLibrary.Services
             try
             {
                 // 设置命令的事务
-                var getCmd = new OracleCommand(
+                using var getCmd = new OracleCommand(
                     @"SELECT due_date, renew_times, status
                       FROM BorrowRecord
                       WHERE record_id = :id
@@ -86,7 +86,7 @@ namespace WebLibrary.Services
                 }
 
                 var newDueDate = dueDate.AddDays(15);
-                var updateCmd = new OracleCommand(
+                using var updateCmd = new OracleCommand(
                     @"UPDATE BorrowRecord 
                   SET due_date = :newDue, 
                       renew_times = renew_times + 1 

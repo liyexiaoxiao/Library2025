@@ -61,7 +61,7 @@ namespace WebLibrary.Pages.Account
             }
 
             // 3. ≤Â»Î
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 @"INSERT INTO ADMINISTRATOR.USERS
                   (USER_ID, USER_NAME, PASSWORD, USER_TYPE, EMAIL, PHONE)
                   VALUES

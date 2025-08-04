@@ -75,7 +75,7 @@ namespace WebLibrary.Pages.Account
             using var conn = new OracleConnection(_c.GetConnectionString("OracleDb"));
             conn.Open();
 
-            var cmd = new OracleCommand(@"
+            using var cmd = new OracleCommand(@"
                 UPDATE Users
                 SET user_name = :un,
                 email     = :em,

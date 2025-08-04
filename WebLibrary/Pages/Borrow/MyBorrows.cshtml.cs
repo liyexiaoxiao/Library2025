@@ -54,7 +54,7 @@ namespace WebLibrary.Pages.Borrow
             try
             {
                 // 1. 获取借阅记录
-                var getCmd = new OracleCommand(
+                using var getCmd = new OracleCommand(
                     "SELECT due_date, renew_times, status FROM BorrowRecord " +
                     "WHERE record_id = :id AND user_id = :userId", conn);
                 getCmd.Parameters.Add("id", recordId);
@@ -99,7 +99,7 @@ namespace WebLibrary.Pages.Borrow
 
                 // 3. 执行续借
                 var newDueDate = dueDate.AddDays(15);
-                var updateCmd = new OracleCommand(
+                using var updateCmd = new OracleCommand(
                     "UPDATE BorrowRecord " +
                     "SET due_date = :newDue, renew_times = renew_times + 1 " +
                     "WHERE record_id = :id", conn);
@@ -123,7 +123,7 @@ namespace WebLibrary.Pages.Borrow
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 @"SELECT 
                     br.record_id, 
                     b.title, 

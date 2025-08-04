@@ -74,7 +74,7 @@ namespace WebLibrary.Pages.Admin
             try
             {
                 // 1. 更新借阅记录状态和实际归还日期
-                var updateCmd = new OracleCommand(
+                using var updateCmd = new OracleCommand(
                     @"UPDATE BorrowRecord 
                       SET status = 'overdue_returned',
                           return_date = :returnDate,
@@ -97,7 +97,7 @@ namespace WebLibrary.Pages.Admin
                 }
 
                 // 2. 添加罚款记录
-                var getusercmd = new OracleCommand(
+                using var getusercmd = new OracleCommand(
                     @"SELECT due_date
                       FROM borrow_record
                       WHERE record_id = :recordId", conn);
@@ -112,7 +112,7 @@ namespace WebLibrary.Pages.Admin
 
 
 
-                var insertFineCmd = new OracleCommand(
+                using var insertFineCmd = new OracleCommand(
                     @"UPDATE violation_record
                       SET description=:description, points_deducted=:points
                        WHERE record_id = :recordId, AND type = '逾期'",
@@ -144,7 +144,7 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_connectionString);
             await conn.OpenAsync();
 
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 @"SELECT br.record_id, br.user_id, u.user_name, b.title, b.book_id, 
                          br.borrow_date, br.due_date,
                          TRUNC(SYSDATE) - br.due_date AS overdue_days,

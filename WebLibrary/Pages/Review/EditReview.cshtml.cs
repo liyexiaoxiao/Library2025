@@ -52,7 +52,7 @@ namespace WebLibrary.Pages.Review
                 {
                     await conn.OpenAsync();
 
-                    var cmd = new OracleCommand(
+                    using var cmd = new OracleCommand(
                         @"SELECT c.comment_id, c.content, c.rating, c.book_id, b.title
                           FROM comments c
                           JOIN book b ON c.book_id = b.book_id
@@ -116,7 +116,7 @@ namespace WebLibrary.Pages.Review
                         try
                         {
                             // 1. 更新评论
-                            var updateCmd = new OracleCommand(
+                            using var updateCmd = new OracleCommand(
                                 @"UPDATE comments 
                                   SET content = :content, rating = :rating, comment_date = SYSDATE
                                   WHERE comment_id = :comment_id AND user_id = :user_id",
@@ -137,7 +137,7 @@ namespace WebLibrary.Pages.Review
                             }
 
                             // 2. 更新图书评分
-                            var updateRatingCmd = new OracleCommand(
+                            using var updateRatingCmd = new OracleCommand(
                                 @"UPDATE book SET book_rating = 
                                     (SELECT AVG(rating) FROM comments WHERE book_id = :book_id)
                                   WHERE book_id = :book_id",
