@@ -32,7 +32,7 @@ namespace WebLibrary.Pages.Account
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             await conn.OpenAsync();
 
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 "UPDATE Users SET password = :pwd" +
                 "WHERE UserId = :id", conn);
 

@@ -9,14 +9,13 @@ using Microsoft.Extensions.Configuration;
 
 namespace WebLibrary.Pages.Admin
 {
-    [Authorize(Roles = "管理员")]
+    [Authorize(Roles = "图书馆管理员")]
     public class UserManagementModel : PageModel
     {
         private readonly IConfiguration _config;
         public UserManagementModel(IConfiguration config) => _config = config;
         public List<UserInfo> Users { get; set; } = new List<UserInfo>();
 
-        public int CurrentPage { get; set; } = 1;
         public int TotalPages { get; set; } = 1;
         public int PageSize { get; set; } = 10;
 
@@ -33,7 +32,7 @@ namespace WebLibrary.Pages.Admin
         {
             public int UserId { get; set; }
             public string UserName { get; set; } = "";
-            public string Email { get; set; } = "";
+            public string? Email { get; set; } = "";
             public string UserType { get; set; } = "学生";
             public bool IsActive { get; set; } = true;
             public int CreditScore { get; set; } = 100;
@@ -41,11 +40,13 @@ namespace WebLibrary.Pages.Admin
         [BindProperty]
         public int UserId { get; set; }
 
+
         [BindProperty]
         public bool ForceChange { get; set; } = true;
-        public void OnGet(int page = 1)
+        [BindProperty(SupportsGet = true)]
+        public int CurrentPage { get; set; } = 1;
+        public void OnGet()
         {
-            CurrentPage = page;
             LoadUsers();
         }
 
@@ -56,17 +57,17 @@ namespace WebLibrary.Pages.Admin
 
             // 构建基础查询
             string baseQuery = @"
-                SELECT UserId, UserName, Email, UserType, Status, CreditScore
+                SELECT User_Id, User_Name, Email, User_Type, Status, Credit_Score
                 FROM Users 
                 WHERE 1=1";
 
             if (!string.IsNullOrEmpty(SearchTerm))
             {
-                baseQuery += " AND (LOWER(UserName) LIKE :search OR LOWER(Email) LIKE :search)";
+                baseQuery += " AND (LOWER(User_Name) LIKE :search1 OR LOWER(Email) LIKE :search2)";
             }
             if (!string.IsNullOrEmpty(UserTypeFilter))
             {
-                baseQuery += " AND UserType = :userType";
+                baseQuery += " AND User_Type = :userType";
             }
 
             if (!string.IsNullOrEmpty(StatusFilter))
@@ -74,7 +75,7 @@ namespace WebLibrary.Pages.Admin
                 baseQuery += " AND Status = :isActive";
             }
 
-            var countCmd = new OracleCommand($"SELECT COUNT(*) FROM ({baseQuery})", conn);
+            using var countCmd = new OracleCommand($"SELECT COUNT(*) FROM ({baseQuery})", conn);
             AddParameters(countCmd);
             int totalCount = Convert.ToInt32(countCmd.ExecuteScalar());
 
@@ -99,11 +100,16 @@ namespace WebLibrary.Pages.Admin
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                int userId = reader.GetInt32(0);
+                if(userId == -1)
+                {
+                    continue;
+                }
                 Users.Add(new UserInfo
                 {
                     UserId = reader.GetInt32(0),
                     UserName = reader.GetString(1),
-                    Email = reader.GetString(2),
+                    Email = reader.IsDBNull(2) ? null : reader.GetString(2),
                     UserType = reader.GetString(3),
                     IsActive = reader.GetString(4) == "启用",
                     CreditScore = reader.GetInt32(5),
@@ -115,7 +121,8 @@ namespace WebLibrary.Pages.Admin
         {
             if (!string.IsNullOrEmpty(SearchTerm))
                     {
-                cmd.Parameters.Add("search", $"%{SearchTerm.ToLower()}%");
+                cmd.Parameters.Add("search1", $"%{SearchTerm.ToLower()}%");
+                cmd.Parameters.Add("search2", $"%{SearchTerm.ToLower()}%");
             }
 
             if (!string.IsNullOrEmpty(UserTypeFilter))
@@ -148,9 +155,9 @@ namespace WebLibrary.Pages.Admin
             try
             {
                 // 更新用户密码
-                var updateCmd = new OracleCommand(
-                    "UPDATE Users SET password = :pwd" +
-                    "WHERE user_id = :id", conn);
+                using var updateCmd = new OracleCommand(
+                    @"UPDATE Users SET password = :pwd
+                    WHERE user_id = :id", conn);
                 updateCmd.Parameters.Add("pwd", PasswordHelper.HashPassword(newPassword));
                 updateCmd.Parameters.Add("id", UserId);
                 updateCmd.ExecuteNonQuery();
@@ -158,7 +165,7 @@ namespace WebLibrary.Pages.Admin
                 transaction.Commit();
 
                 // 获取用户名用于显示
-                var nameCmd = new OracleCommand(
+                using var nameCmd = new OracleCommand(
                     "SELECT user_name FROM Users WHERE user_id = :id", conn);
                 nameCmd.Parameters.Add("id", UserId);
                 string userName = nameCmd.ExecuteScalar()?.ToString() ?? "用户";
@@ -182,7 +189,7 @@ namespace WebLibrary.Pages.Admin
                 .Select(s => s[rng.Next(s.Length)]).ToArray());
         }
 
-        public IActionResult OnPostbanUser(int userId)
+        public IActionResult OnPostBanUser(int userId)
         {
             var adminId = User.FindFirst("UserId")?.Value;
             if (adminId == null)
@@ -197,12 +204,41 @@ namespace WebLibrary.Pages.Admin
             try
             {
                 // 更新用户状态
-                var cmd = new OracleCommand(
-                    "UPDATE Users SET Status = :status WHERE UserId = :id", conn);
+                using var cmd = new OracleCommand(
+                    "UPDATE Users SET Status = :status WHERE User_Id = :id", conn);
                 cmd.Parameters.Add("status", "禁用");
                 cmd.Parameters.Add("id", userId);
                 cmd.ExecuteNonQuery();
-                TempData["SuccessMessage"] = $"用户状态已禁用";
+                TempData["SuccessMessage"] = $"用户已成功禁用";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"状态更新失败: {ex.Message}";
+            }
+            return RedirectToPage();
+        }
+
+        public IActionResult OnPostActivateUser(int userId)
+        {
+            var adminId = User.FindFirst("UserId")?.Value;
+            if (adminId == null)
+            {
+                TempData["ErrorMessage"] = "管理员身份验证失败";
+                return RedirectToPage();
+            }
+
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            try
+            {
+                // 更新用户状态
+                using var cmd = new OracleCommand(
+                    "UPDATE Users SET Status = :status WHERE User_Id = :id", conn);
+                cmd.Parameters.Add("status", "启用");
+                cmd.Parameters.Add("id", userId);
+                cmd.ExecuteNonQuery();
+                TempData["SuccessMessage"] = $"用户已成功解禁";
             }
             catch (Exception ex)
             {

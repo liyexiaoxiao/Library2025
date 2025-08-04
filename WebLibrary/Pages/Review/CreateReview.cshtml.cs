@@ -64,7 +64,7 @@ namespace WebLibrary.Pages.Review
                         try
                         {
                             //插入新评论
-                            var insertCmd = new OracleCommand(
+                            using var insertCmd = new OracleCommand(
                                 "INSERT INTO Comments (comment_id, user_id, book_id, content, comment_date, rating) " +
                                 "VALUES (COMMENTS_SEQ.NEXTVAL, :user_id, :book_id, :content, SYSDATE, :rating)", conn);
 
@@ -85,7 +85,7 @@ namespace WebLibrary.Pages.Review
                             }
 
                             //计算该图书所有评论的平均评分
-                            var avgCmd = new OracleCommand(
+                            using var avgCmd = new OracleCommand(
                                 "SELECT AVG(rating) FROM Comments WHERE book_id = :book_id", conn);
                             avgCmd.BindByName = true;
                             avgCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
@@ -94,7 +94,7 @@ namespace WebLibrary.Pages.Review
                             decimal newRating = avgResult != DBNull.Value ? Convert.ToDecimal(avgResult) : 0;
 
                             //更新图书表中的评分
-                            var updateCmd = new OracleCommand(
+                            using var updateCmd = new OracleCommand(
                                 "UPDATE book SET book_rating = :new_rating WHERE book_id = :book_id", conn);
                             updateCmd.BindByName = true;
                             updateCmd.Parameters.Add("new_rating", OracleDbType.Decimal).Value = newRating;

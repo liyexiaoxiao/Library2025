@@ -73,7 +73,7 @@ namespace WebLibrary.Pages.Admin
                     return Page();
                 }
                 userReader.Close();
-
+                userCmd.Dispose();
                 await LoadUserBorrowingDataAsync(conn, CurrentUserId);
             }
             catch (Exception ex)
@@ -170,7 +170,7 @@ namespace WebLibrary.Pages.Admin
                 }
 
                 // Update the last fined date to mark fine as paid
-                var cmdUpdateRecord = new OracleCommand(
+                using var cmdUpdateRecord = new OracleCommand(
                     "UPDATE BORROWRECORD SET LAST_FINED_DATE = :nowDate WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'fined')", conn);
                 cmdUpdateRecord.Parameters.Add("nowDate", DateTime.Now);
                 cmdUpdateRecord.Parameters.Add("copyId", copyId);
@@ -214,7 +214,7 @@ namespace WebLibrary.Pages.Admin
                 await conn.OpenAsync();
 
                 // Verify the borrow record belongs to the specified user
-                var cmdVerify = new OracleCommand(
+                using var cmdVerify = new OracleCommand(
                     "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'fined')", conn);
                 cmdVerify.Parameters.Add("recordId", recordId);
                 cmdVerify.Parameters.Add("userId", userId);
@@ -237,7 +237,7 @@ namespace WebLibrary.Pages.Admin
                 }
 
                 // Update borrow record status to 'returned' and set return date
-                var cmdUpdateRecord = new OracleCommand(
+                using var cmdUpdateRecord = new OracleCommand(
                     "UPDATE BORROWRECORD SET STATUS = 'returned', RETURN_DATE = :returnDate WHERE RECORD_ID = :recordId", conn);
                 cmdUpdateRecord.Parameters.Add("returnDate", DateTime.Now);
                 cmdUpdateRecord.Parameters.Add("recordId", recordId);
@@ -245,7 +245,7 @@ namespace WebLibrary.Pages.Admin
 
                 // Handle reservation queue logic
                 // 1. Get book_id
-                var cmdGetBookId = new OracleCommand("SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId", conn);
+                using var cmdGetBookId = new OracleCommand("SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId", conn);
                 cmdGetBookId.Parameters.Add("copyId", copyId);
                 var bookIdObj = await cmdGetBookId.ExecuteScalarAsync();
                 if (bookIdObj == null)
@@ -257,7 +257,7 @@ namespace WebLibrary.Pages.Admin
                 int bookId = Convert.ToInt32(bookIdObj);
 
                 // 2. Get first reservation in queue
-                var cmdGetReservation = new OracleCommand(
+                using var cmdGetReservation = new OracleCommand(
                     "SELECT reservation_id, user_id FROM Reservation WHERE book_id = :bookId AND status = 'pending' ORDER BY queue_position ASC FETCH FIRST 1 ROWS ONLY", conn);
                 cmdGetReservation.Parameters.Add("bookId", bookId);
                 using var readerReservation = await cmdGetReservation.ExecuteReaderAsync();
@@ -268,17 +268,17 @@ namespace WebLibrary.Pages.Admin
                     readerReservation.Close();
 
                     // 3.1 Set reservation status to fulfilled
-                    var cmdUpdateReservation = new OracleCommand(
+                    using var cmdUpdateReservation = new OracleCommand(
                         "UPDATE Reservation SET status = 'fulfilled' WHERE reservation_id = :reservationId", conn);
                     cmdUpdateReservation.Parameters.Add("reservationId", reservationId);
                     await cmdUpdateReservation.ExecuteNonQueryAsync();
 
                     // 3.2 Insert new borrow record
-                    var cmdGetMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
+                    using var cmdGetMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
                     int newRecordId = Convert.ToInt32(await cmdGetMaxRecordId.ExecuteScalarAsync()) + 1;
                     var now = DateTime.Now;
                     var due = now.AddDays(30);
-                    var cmdInsertBorrow = new OracleCommand(
+                    using var cmdInsertBorrow = new OracleCommand(
                         "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES, RETURN_DATE, LAST_FINED_DATE) " +
                         "VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :status, :renewTimes, :returnDate, :lastFinedDate)", conn);
                     cmdInsertBorrow.Parameters.Add("recordId", OracleDbType.Int32).Value = newRecordId;
@@ -293,7 +293,7 @@ namespace WebLibrary.Pages.Admin
                     await cmdInsertBorrow.ExecuteNonQueryAsync();
 
                     // Update remaining pending reservations' queue_position
-                    var cmdUpdateQueue = new OracleCommand(
+                    using var cmdUpdateQueue = new OracleCommand(
                         "UPDATE Reservation SET queue_position = queue_position - 1 WHERE book_id = :bookId AND status = 'pending' AND queue_position > 1 AND queue_position IS NOT NULL", conn);
                     cmdUpdateQueue.Parameters.Add("bookId", bookId);
                     await cmdUpdateQueue.ExecuteNonQueryAsync();
@@ -303,7 +303,7 @@ namespace WebLibrary.Pages.Admin
                 else
                 {
                     // No reservations, set copy to AVAILABLE
-                    var cmdUpdateCopy = new OracleCommand(
+                    using var cmdUpdateCopy = new OracleCommand(
                         "UPDATE COPY SET STATUS = 'AVAILABLE' WHERE COPY_ID = :copyId", conn);
                     cmdUpdateCopy.Parameters.Add("copyId", copyId);
                     await cmdUpdateCopy.ExecuteNonQueryAsync();

@@ -89,7 +89,7 @@ namespace WebLibrary.Pages.Borrow
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 @"SELECT 
                     br.record_id, 
                     b.title, 

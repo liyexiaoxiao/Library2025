@@ -129,7 +129,7 @@ namespace WebLibrary.Services
             using var transactionLimit = conn.BeginTransaction();
             try
             {
-                var cmdToLimit = new OracleCommand(
+                using var cmdToLimit = new OracleCommand(
                     @"SELECT br.user_id, count(*)
                   FROM BorrowRecord br
                   JOIN Users u ON br.user_id = u.user_id
@@ -153,7 +153,7 @@ namespace WebLibrary.Services
 
                 foreach (int userId in usersToLimit)
                 {
-                    var cmdLimit = new OracleCommand(
+                    using var cmdLimit = new OracleCommand(
                         @"UPDATE Users
                       SET is_limited = 1,
                           limit_end_date = SYSDATE + 30
@@ -172,7 +172,7 @@ namespace WebLibrary.Services
                         _logger.LogWarning($"用户{userId}限制状态未更新，可能已被手动处理");
                     }
                 }
-                var cmdRelease = new OracleCommand(
+                using var cmdRelease = new OracleCommand(
                     @"UPDATE Users
                   SET is_limited = 0,
                       limit_end_date = NULL

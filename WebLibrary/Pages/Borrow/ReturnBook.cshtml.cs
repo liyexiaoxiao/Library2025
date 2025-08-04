@@ -72,7 +72,7 @@ namespace WebLibrary.Pages.Borrow
                 await conn.OpenAsync();
 
                 // 1. 验证借阅记录属于当前用户
-                var cmdVerify = new OracleCommand(
+                using var cmdVerify = new OracleCommand(
                     "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'fined')", conn);
                 cmdVerify.Parameters.Add("recordId", recordId);
                 cmdVerify.Parameters.Add("userId", int.Parse(userId));
@@ -92,7 +92,7 @@ namespace WebLibrary.Pages.Borrow
                 }
 
                 // 2. 更新借阅记录状态为'returned'并设置归还日期
-                var cmdUpdateRecord = new OracleCommand(
+                using var cmdUpdateRecord = new OracleCommand(
                     "UPDATE BORROWRECORD SET STATUS = 'returned', RETURN_DATE = :returnDate WHERE RECORD_ID = :recordId", conn);
                 cmdUpdateRecord.Parameters.Add("returnDate", DateTime.Now);
                 cmdUpdateRecord.Parameters.Add("recordId", recordId);
@@ -100,7 +100,7 @@ namespace WebLibrary.Pages.Borrow
 
                 // ========== 预约队列处理逻辑 ========== 
                 // 1. 获取book_id
-                var cmdGetBookId = new OracleCommand("SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId", conn);
+                using var cmdGetBookId = new OracleCommand("SELECT BOOK_ID FROM COPY WHERE COPY_ID = :copyId", conn);
                 cmdGetBookId.Parameters.Add("copyId", copyId);
                 var bookIdObj = await cmdGetBookId.ExecuteScalarAsync();
                 if (bookIdObj == null)
@@ -111,7 +111,7 @@ namespace WebLibrary.Pages.Borrow
                 int bookId = Convert.ToInt32(bookIdObj);
 
                 // 2. 获取队首预约
-                var cmdGetReservation = new OracleCommand(
+                using var cmdGetReservation = new OracleCommand(
                     "SELECT reservation_id, user_id FROM Reservation WHERE book_id = :bookId AND status = 'pending' ORDER BY queue_position ASC FETCH FIRST 1 ROWS ONLY", conn);
                 cmdGetReservation.Parameters.Add("bookId", bookId);
                 using var readerReservation = await cmdGetReservation.ExecuteReaderAsync();
@@ -122,17 +122,17 @@ namespace WebLibrary.Pages.Borrow
                     readerReservation.Close();
 
                     // 3.1 设置预约状态为fulfilled
-                    var cmdUpdateReservation = new OracleCommand(
+                    using var cmdUpdateReservation = new OracleCommand(
                         "UPDATE Reservation SET status = 'fulfilled' WHERE reservation_id = :reservationId", conn);
                     cmdUpdateReservation.Parameters.Add("reservationId", reservationId);
                     await cmdUpdateReservation.ExecuteNonQueryAsync();
 
                     // 3.2 插入借阅记录
-                    var cmdGetMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
+                    using var cmdGetMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
                     int newRecordId = Convert.ToInt32(await cmdGetMaxRecordId.ExecuteScalarAsync()) + 1;
                     var now = DateTime.Now;
                     var due = now.AddDays(30);
-                    var cmdInsertBorrow = new OracleCommand(
+                    using var cmdInsertBorrow = new OracleCommand(
                         "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES, RETURN_DATE, LAST_FINED_DATE) " +
                         "VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :status, :renewTimes, :returnDate, :lastFinedDate)", conn);
                     cmdInsertBorrow.Parameters.Add("recordId", OracleDbType.Int32).Value = newRecordId;
@@ -147,7 +147,7 @@ namespace WebLibrary.Pages.Borrow
                     await cmdInsertBorrow.ExecuteNonQueryAsync();
 
                     // 更新剩余pending预约的queue_position
-                    var cmdUpdateQueue = new OracleCommand(
+                    using var cmdUpdateQueue = new OracleCommand(
                         "UPDATE Reservation SET queue_position = queue_position - 1 WHERE book_id = :bookId AND status = 'pending' AND queue_position > 1 AND queue_position IS NOT NULL", conn);
                     cmdUpdateQueue.Parameters.Add("bookId", bookId);
                     await cmdUpdateQueue.ExecuteNonQueryAsync();
@@ -157,7 +157,7 @@ namespace WebLibrary.Pages.Borrow
                 else
                 {
                     // 没有预约，将copy设为AVAILABLE
-                    var cmdUpdateCopy = new OracleCommand(
+                    using var cmdUpdateCopy = new OracleCommand(
                         "UPDATE COPY SET STATUS = 'AVAILABLE' WHERE COPY_ID = :copyId", conn);
                     cmdUpdateCopy.Parameters.Add("copyId", copyId);
                     await cmdUpdateCopy.ExecuteNonQueryAsync();

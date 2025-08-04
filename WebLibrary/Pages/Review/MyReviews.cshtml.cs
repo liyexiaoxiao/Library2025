@@ -34,7 +34,7 @@ namespace WebLibrary.Pages.Review
                 {
                     await conn.OpenAsync();
 
-                    var cmd = new OracleCommand(
+                    using var cmd = new OracleCommand(
                         @"SELECT c.comment_id, c.content, c.rating, c.comment_date, 
                                  b.book_id, b.title, 
                                  u.user_id, u.user_name

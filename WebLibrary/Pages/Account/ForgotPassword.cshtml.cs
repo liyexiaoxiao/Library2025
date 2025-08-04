@@ -17,7 +17,7 @@ namespace WebLibrary.Pages.Account
             await conn.OpenAsync();
 
             // 验证邮箱是否存在
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
             "SELECT user_id FROM Users WHERE Email = :email", conn);
             cmd.Parameters.Add("email", Email);
             var userId = (int?)await cmd.ExecuteScalarAsync();
@@ -28,7 +28,7 @@ namespace WebLibrary.Pages.Account
             }
 
             //查询密保问题
-            var questioncmd = new OracleCommand(
+            using var questioncmd = new OracleCommand(
                 "SELECT question_text"+"FROM SequrityQuestions"+"WHERE user_id = :id"+"ORDER BY question_number", conn);
             questioncmd.Parameters.Add("id", userId.Value);
 
