@@ -32,7 +32,7 @@ namespace WebLibrary.Pages.Shared.Utils
 
             cmd.CommandText = $@"
 INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME)
-VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid)";
+VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid, :username)";
 
             cmd.Parameters.Add("userid", userId);
             cmd.Parameters.Add("msgcontent", content);
@@ -69,7 +69,7 @@ VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid)";
                 using var insertCmd = conn.CreateCommand();
                 insertCmd.CommandText = $@"
 INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME)
-VALUES (:uid, :content, 0, SYSDATE, :senderid)";
+VALUES (:uid, :content, 0, SYSDATE, :senderid,:username)";
                 insertCmd.Parameters.Add("uid", uid);
                 insertCmd.Parameters.Add("content", content);
                 insertCmd.Parameters.Add("senderid", senderId);
