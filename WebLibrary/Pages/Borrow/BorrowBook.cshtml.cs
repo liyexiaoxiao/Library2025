@@ -26,6 +26,17 @@ namespace WebLibrary.Pages.Borrow
                 var largestRecordId = cmd_find_largest_record_id.ExecuteScalar();
                 var newRecordId = largestRecordId != DBNull.Value ? Convert.ToInt32(largestRecordId) + 1 : 1;
                 var userId = User.FindFirst("UserId")?.Value;
+                using var cmdCheckLimit = new Oracle.ManagedDataAccess.Client.OracleCommand(
+                    "SELECT is_limited FROM users WHRER user_id = :userId", conn
+                    );
+                cmdCheckLimit.Parameters.Add("userId", userId);
+                var isLimited = cmdCheckLimit.ExecuteScalar();
+                if (isLimited != null && Convert.ToInt32(isLimited) == 1)
+                {
+                    TempData["ErrorMessage"] = "您的账户当前处于限制状态，无法借阅。";
+                    return;
+                }
+
                 var borrowDate = DateTime.Now;
                 var dueDate = DateTime.Now.AddDays(30); // Borrow for 30 days
                 var lastFinedDate = DateTime.Now; // Default to now, can be updated later if needed
@@ -62,6 +73,12 @@ namespace WebLibrary.Pages.Borrow
                     //    "UPDATE BOOK SET AVAILABLE_COPIES = AVAILABLE_COPIES - 1 WHERE BOOK_ID = :bookId", conn);
                     //com_update_available_copy.Parameters.Add("bookId", int.Parse(bookId.ToString()!));
                     //com_update_available_copy.ExecuteNonQuery();
+                    
+                    //更新borrow_count
+                    using var cmd_update_borrow_count = new Oracle.ManagedDataAccess.Client.OracleCommand(
+                        "UPDATE BOOK SET BORROW_COUNT = NVL(BORROW_COUNT, 0) + 1 WHERE BOOK_ID = :bookId", conn);
+                    cmd_update_borrow_count.Parameters.Add("bookId", bookId);
+                    cmd_update_borrow_count.ExecuteNonQuery();
 
                     TempData["Message"] = "借阅成功！请在30天内归还或续借。";
                 }

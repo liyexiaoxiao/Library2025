@@ -26,7 +26,7 @@ namespace WebLibrary.Pages.Account
         {
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             await conn.OpenAsync();
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
             "SELECT security_answer1, security_answer2 " +
             "FROM Users WHERE user_id = :id", conn);
             cmd.Parameters.Add("id", UserId);

@@ -37,11 +37,6 @@ namespace WebLibrary.Pages.Account
                 ErrorMessage = "两次密码不一致";
                 return Page();
             }
-            if (!new[] { "学生", "图书馆管理员", "其他教职工" }.Contains(UserType))
-            {
-                ErrorMessage = "请选择正确的用户类型";
-                return Page();
-            }
 
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
@@ -66,7 +61,7 @@ namespace WebLibrary.Pages.Account
             }
 
             // 3. 插入
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 @"INSERT INTO ADMINISTRATOR.USERS
                   (USER_ID, USER_NAME, PASSWORD, USER_TYPE, EMAIL, PHONE)
                   VALUES

@@ -1,0 +1,178 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Oracle.ManagedDataAccess.Client;
+using System.ComponentModel.DataAnnotations;
+
+
+namespace WebLibrary.Pages.Review
+{
+    [Authorize]
+    public class EditReviewModel : PageModel
+    {
+        private readonly IConfiguration _config;
+        private readonly ILogger<EditReviewModel> _logger;
+
+        public EditReviewModel(IConfiguration config, ILogger<EditReviewModel> logger)
+        {
+            _config = config;
+            _logger = logger;
+        }
+
+        [BindProperty]
+        public ReviewInput Input { get; set; } = new ReviewInput();
+
+        public string BookTitle { get; set; } = "";
+
+        public class ReviewInput
+        {
+            public int CommentId { get; set; }
+            public int BookId { get; set; }
+
+            [Required(ErrorMessage = "请选择评分")]
+            [Range(1, 5, ErrorMessage = "评分必须在1-5之间")]
+            public int Rating { get; set; } = 3;
+
+            [Required(ErrorMessage = "评论内容不能为空")]
+            [StringLength(500, ErrorMessage = "评论内容不能超过500个字符")]
+            public string Content { get; set; } = "";
+        }
+
+        public async Task<IActionResult> OnGetAsync(int id)
+        {
+            var userId = User.FindFirst("UserId")?.Value;
+            if (userId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            try
+            {
+                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                {
+                    await conn.OpenAsync();
+
+                    using var cmd = new OracleCommand(
+                        @"SELECT c.comment_id, c.content, c.rating, c.book_id, b.title
+                          FROM comments c
+                          JOIN book b ON c.book_id = b.book_id
+                          WHERE c.comment_id = :comment_id AND c.user_id = :user_id", conn);
+
+                    cmd.Parameters.Add("comment_id", OracleDbType.Int32).Value = id;
+                    cmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            Input = new ReviewInput
+                            {
+                                CommentId = Convert.ToInt32(reader["comment_id"]),
+                                Content = reader["content"] == DBNull.Value ? "" : reader["content"].ToString(),
+                                Rating = Convert.ToInt32(reader["rating"]),
+                                BookId = Convert.ToInt32(reader["book_id"])
+                            };
+                            BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString();
+                        }
+                        else
+                        {
+                            _logger.LogWarning("未找到评论或用户无权限编辑，评论ID: {CommentId}, 用户ID: {UserId}", id, userId);
+                            return NotFound();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "获取评论编辑信息时出错");
+                return StatusCode(500);
+            }
+
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostAsync()
+        {
+            if (!ModelState.IsValid)
+            {
+                return Page();
+            }
+
+            var userId = User.FindFirst("UserId")?.Value;
+            if (userId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            try
+            {
+                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                {
+                    await conn.OpenAsync();
+
+                    // 开始事务
+                    using (var transaction = await conn.BeginTransactionAsync())
+                    {
+                        try
+                        {
+                            // 1. 更新评论
+                            using var updateCmd = new OracleCommand(
+                                @"UPDATE comments 
+                                  SET content = :content, rating = :rating, comment_date = SYSDATE
+                                  WHERE comment_id = :comment_id AND user_id = :user_id",
+                                conn);
+
+                            updateCmd.Parameters.Add("content", OracleDbType.NClob).Value = Input.Content;
+                            updateCmd.Parameters.Add("rating", OracleDbType.Int32).Value = Input.Rating;
+                            updateCmd.Parameters.Add("comment_id", OracleDbType.Int32).Value = Input.CommentId;
+                            updateCmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
+
+                            int rowsAffected = await updateCmd.ExecuteNonQueryAsync();
+                            if (rowsAffected != 1)
+                            {
+                                await transaction.RollbackAsync();
+                                _logger.LogError("更新评论失败，影响行数: {RowsAffected}", rowsAffected);
+                                ModelState.AddModelError("", "更新评论失败");
+                                return Page();
+                            }
+
+                            // 2. 更新图书评分
+                            using var updateRatingCmd = new OracleCommand(
+                                @"UPDATE book SET book_rating = 
+                                    (SELECT AVG(rating) FROM comments WHERE book_id = :book_id)
+                                  WHERE book_id = :book_id",
+                                conn);
+                            updateRatingCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+
+                            await updateRatingCmd.ExecuteNonQueryAsync();
+
+                            // 提交事务
+                            await transaction.CommitAsync();
+                            _logger.LogInformation("评论更新成功，评论ID: {CommentId}, 用户ID: {UserId}",
+                                Input.CommentId, userId);
+                            return RedirectToPage("/Review/MyReviews");
+                        }
+                        catch (Exception ex)
+                        {
+                            await transaction.RollbackAsync();
+                            _logger.LogError(ex, "更新评论时出错");
+                            ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
+                        }
+                    }
+                }
+            }
+            catch (OracleException ex)
+            {
+                _logger.LogError(ex, "Oracle数据库错误，错误代码: {ErrorCode}", ex.Number);
+                ModelState.AddModelError("", $"数据库错误(ORA-{ex.Number}): {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "更新评论时发生未知错误");
+                ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
+            }
+
+            return Page();
+        }
+    }
+}

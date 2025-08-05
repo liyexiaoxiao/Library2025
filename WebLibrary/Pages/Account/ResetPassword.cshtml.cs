@@ -2,15 +2,21 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using WebLibrary.Pages.Shared.Utils;
+using Microsoft.Extensions.Configuration;
 
 namespace WebLibrary.Pages.Account
 {
     public class ResetPasswordModel : PageModel
     {
-        private readonly IConfiguration _config;
+        private IConfiguration _config;
+        public ResetPasswordModel(IConfiguration config)
+        {
+            _config = config;
+        }
+
         [BindProperty] public int UserId { get; set; }
-        [BindProperty] public string NewPassword { get; set; }
-        [BindProperty] public string ConfirmPassword { get; set; }
+        [BindProperty] public string? NewPassword { get; set; }
+        [BindProperty] public string? ConfirmPassword { get; set; }
         public void OnGet()
         {
 			UserId = HttpContext.Session.GetInt32("ResetUserId") ?? 0;
@@ -26,7 +32,7 @@ namespace WebLibrary.Pages.Account
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             await conn.OpenAsync();
 
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 "UPDATE Users SET password = :pwd" +
                 "WHERE UserId = :id", conn);
 

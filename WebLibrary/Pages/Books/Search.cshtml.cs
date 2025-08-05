@@ -121,7 +121,7 @@ namespace WebLibrary.Pages.Books
                 await conn.OpenAsync();
 
                 // 1. 查找可用副本
-                var cmdFindCopy = new OracleCommand(
+                using var cmdFindCopy = new OracleCommand(
                     "SELECT COPY_ID FROM COPY WHERE BOOK_ID = :bookId AND STATUS = 'AVAILABLE' AND ROWNUM = 1", conn);
                 cmdFindCopy.Parameters.Add("bookId", bookId);
                 var copyIdObj = await cmdFindCopy.ExecuteScalarAsync();
@@ -133,7 +133,7 @@ namespace WebLibrary.Pages.Books
                 var copyId = copyIdObj.ToString()!;
 
                 // 2. 生成新借阅记录ID
-                var cmdMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
+                using var cmdMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
                 var maxRecordId = Convert.ToInt32(await cmdMaxRecordId.ExecuteScalarAsync());
                 var newRecordId = maxRecordId + 1;
 
@@ -150,7 +150,7 @@ namespace WebLibrary.Pages.Books
                 var dueDate = borrowDate.AddDays(30);
                 var status = "lending";
                 var renewTimes = 0;
-                var cmdInsert = new OracleCommand(
+                using var cmdInsert = new OracleCommand(
                     "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES) " +
                     "VALUES (:recordId, :userId, :copyId, :borrowDate, :dueDate, :status, :renewTimes)", conn);
                 cmdInsert.Parameters.Add("recordId", newRecordId);
@@ -163,7 +163,7 @@ namespace WebLibrary.Pages.Books
                 await cmdInsert.ExecuteNonQueryAsync();
 
                 // 5. 更新副本状态
-                var cmdUpdateCopy = new OracleCommand(
+                using var cmdUpdateCopy = new OracleCommand(
                     "UPDATE COPY SET STATUS = 'BORROWED' WHERE COPY_ID = :copyId", conn);
                 cmdUpdateCopy.Parameters.Add("copyId", int.Parse(copyId));
                 await cmdUpdateCopy.ExecuteNonQueryAsync();
@@ -201,12 +201,12 @@ namespace WebLibrary.Pages.Books
                 }
 
                 // 获取下一个reservation_id
-                var cmdMaxReservationId = new OracleCommand("SELECT NVL(MAX(reservation_id),0) FROM Reservation", conn);
+                using var cmdMaxReservationId = new OracleCommand("SELECT NVL(MAX(reservation_id),0) FROM Reservation", conn);
                 var maxReservationId = Convert.ToInt32(await cmdMaxReservationId.ExecuteScalarAsync());
                 var newReservationId = maxReservationId + 1;
 
                 // 获取当前该书的最大排队位次
-                var cmdMaxQueue = new OracleCommand("SELECT NVL(MAX(queue_position),0) FROM Reservation WHERE book_id = :bookId AND status IN ('pending','notified')", conn);
+                using var cmdMaxQueue = new OracleCommand("SELECT NVL(MAX(queue_position),0) FROM Reservation WHERE book_id = :bookId AND status IN ('pending','notified')", conn);
                 cmdMaxQueue.Parameters.Add("bookId", bookId);
                 var maxQueue = Convert.ToInt32(await cmdMaxQueue.ExecuteScalarAsync());
                 var newQueuePosition = maxQueue + 1;
@@ -214,7 +214,7 @@ namespace WebLibrary.Pages.Books
                 // 插入预约记录
                 var now = DateTime.Now.Date;
                 var expiry = now.AddDays(30); // 预约有效期30天
-                var cmdInsert = new OracleCommand(
+                using var cmdInsert = new OracleCommand(
                     "INSERT INTO Reservation (reservation_id, user_id, book_id, reservation_date, status, expiry_date, queue_position) " +
                     "VALUES (:reservation_id, :user_id, :book_id, :reservation_date, :status, :expiry_date, :queue_position)", conn);
                 cmdInsert.Parameters.Add("reservation_id", newReservationId);
@@ -536,11 +536,11 @@ namespace WebLibrary.Pages.Books
         {
             return new Book
             {
-                BookId = reader["BOOK_ID"]?.ToString(),
+                BookId = reader["BOOK_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["BOOK_ID"]),
                 Title = reader["TITLE"]?.ToString(),
                 Author = reader["AUTHOR"]?.ToString(),
                 ISBN = reader["ISBN"]?.ToString(),
-                CategoryId = reader["CATEGORY_ID"]?.ToString(),
+                CategoryId = reader["CATEGORY_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["CATEGORY_ID"]),
                 CategoryName = reader["CATEGORY_NAME"]?.ToString(),
                 Publisher = reader["PUBLISHER"]?.ToString(),
                 PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),
@@ -555,11 +555,11 @@ namespace WebLibrary.Pages.Books
         {
             return new Book
             {
-                BookId = reader["BOOK_ID"]?.ToString(),
+                BookId = reader["BOOK_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["BOOK_ID"]),
                 Title = reader["TITLE"]?.ToString(),
                 Author = reader["AUTHOR"]?.ToString(),
                 ISBN = reader["ISBN"]?.ToString(),
-                CategoryId = reader["CATEGORY_ID"]?.ToString(),
+                CategoryId = reader["CATEGORY_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["CATEGORY_ID"]),
                 CategoryName = reader["CATEGORY_ID"]?.ToString(), // 使用CATEGORY_ID作为名称（如果没有分类表）
                 Publisher = reader["PUBLISHER"]?.ToString(),
                 PublicationDate = reader["PUBLICATION_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PUBLICATION_DATE"]),

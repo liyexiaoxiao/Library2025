@@ -4,17 +4,18 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using WebLibrary.Pages.Shared.Utils;
+using Microsoft.Extensions.Configuration;
+
 
 namespace WebLibrary.Pages.Admin
 {
-    [Authorize(Roles = "¹ÜÀíÔ±")]
+    [Authorize(Roles = "å›¾ä¹¦é¦†ç®¡ç†å‘˜")]
     public class UserManagementModel : PageModel
     {
         private readonly IConfiguration _config;
         public UserManagementModel(IConfiguration config) => _config = config;
         public List<UserInfo> Users { get; set; } = new List<UserInfo>();
 
-        public int CurrentPage { get; set; } = 1;
         public int TotalPages { get; set; } = 1;
         public int PageSize { get; set; } = 10;
 
@@ -31,19 +32,21 @@ namespace WebLibrary.Pages.Admin
         {
             public int UserId { get; set; }
             public string UserName { get; set; } = "";
-            public string Email { get; set; } = "";
-            public string UserType { get; set; } = "Ñ§Éú";
+            public string? Email { get; set; } = "";
+            public string UserType { get; set; } = "å­¦ç”Ÿ";
             public bool IsActive { get; set; } = true;
             public int CreditScore { get; set; } = 100;
         }
         [BindProperty]
         public int UserId { get; set; }
 
+
         [BindProperty]
         public bool ForceChange { get; set; } = true;
-        public void OnGet(int page = 1)
+        [BindProperty(SupportsGet = true)]
+        public int CurrentPage { get; set; } = 1;
+        public void OnGet()
         {
-            CurrentPage = page;
             LoadUsers();
         }
 
@@ -52,19 +55,19 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // ¹¹½¨»ù´¡²éÑ¯
+            // æ„å»ºåŸºç¡€æŸ¥è¯¢
             string baseQuery = @"
-                SELECT UserId, UserName, Email, UserType, Status, CreditScore
+                SELECT User_Id, User_Name, Email, User_Type, Status, Credit_Score
                 FROM Users 
                 WHERE 1=1";
 
             if (!string.IsNullOrEmpty(SearchTerm))
             {
-                baseQuery += " AND (LOWER(UserName) LIKE :search OR LOWER(Email) LIKE :search)";
+                baseQuery += " AND (LOWER(User_Name) LIKE :search1 OR LOWER(Email) LIKE :search2)";
             }
             if (!string.IsNullOrEmpty(UserTypeFilter))
             {
-                baseQuery += " AND UserType = :userType";
+                baseQuery += " AND User_Type = :userType";
             }
 
             if (!string.IsNullOrEmpty(StatusFilter))
@@ -72,7 +75,7 @@ namespace WebLibrary.Pages.Admin
                 baseQuery += " AND Status = :isActive";
             }
 
-            var countCmd = new OracleCommand($"SELECT COUNT(*) FROM ({baseQuery})", conn);
+            using var countCmd = new OracleCommand($"SELECT COUNT(*) FROM ({baseQuery})", conn);
             AddParameters(countCmd);
             int totalCount = Convert.ToInt32(countCmd.ExecuteScalar());
 
@@ -97,13 +100,18 @@ namespace WebLibrary.Pages.Admin
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                int userId = reader.GetInt32(0);
+                if(userId == -1)
+                {
+                    continue;
+                }
                 Users.Add(new UserInfo
                 {
                     UserId = reader.GetInt32(0),
                     UserName = reader.GetString(1),
-                    Email = reader.GetString(2),
+                    Email = reader.IsDBNull(2) ? null : reader.GetString(2),
                     UserType = reader.GetString(3),
-                    IsActive = reader.GetString(4) == "ÆôÓÃ",
+                    IsActive = reader.GetString(4) == "å¯ç”¨",
                     CreditScore = reader.GetInt32(5),
                 });
             }
@@ -113,7 +121,8 @@ namespace WebLibrary.Pages.Admin
         {
             if (!string.IsNullOrEmpty(SearchTerm))
                     {
-                cmd.Parameters.Add("search", $"%{SearchTerm.ToLower()}%");
+                cmd.Parameters.Add("search1", $"%{SearchTerm.ToLower()}%");
+                cmd.Parameters.Add("search2", $"%{SearchTerm.ToLower()}%");
             }
 
             if (!string.IsNullOrEmpty(UserTypeFilter))
@@ -123,20 +132,20 @@ namespace WebLibrary.Pages.Admin
 
             if (!string.IsNullOrEmpty(StatusFilter))
             {
-                cmd.Parameters.Add("isActive", StatusFilter == "active" ? "ÆôÓÃ" : "½ûÓÃ");
+                cmd.Parameters.Add("isActive", StatusFilter == "active" ? "å¯ç”¨" : "ç¦ç”¨");
             }
         }
         public IActionResult OnPostResetPassword()
         {
-            // »ñÈ¡µ±Ç°¹ÜÀíÔ±ID
+            // è·å–å½“å‰ç®¡ç†å‘˜ID
             var adminId = User.FindFirst("UserId")?.Value;
             if (adminId == null)
         {
-                TempData["ErrorMessage"] = "¹ÜÀíÔ±Éí·İÑéÖ¤Ê§°Ü";
+                TempData["ErrorMessage"] = "ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥";
                 return RedirectToPage();
             }
 
-            // Éú³ÉËæ»úÃÜÂë
+            // ç”Ÿæˆéšæœºå¯†ç 
             string newPassword = GenerateRandomPassword();
 
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
@@ -145,28 +154,28 @@ namespace WebLibrary.Pages.Admin
             using var transaction = conn.BeginTransaction();
             try
             {
-                // ¸üĞÂÓÃ»§ÃÜÂë
-                var updateCmd = new OracleCommand(
-                    "UPDATE Users SET password = :pwd" +
-                    "WHERE user_id = :id", conn);
+                // æ›´æ–°ç”¨æˆ·å¯†ç 
+                using var updateCmd = new OracleCommand(
+                    @"UPDATE Users SET password = :pwd
+                    WHERE user_id = :id", conn);
                 updateCmd.Parameters.Add("pwd", PasswordHelper.HashPassword(newPassword));
                 updateCmd.Parameters.Add("id", UserId);
                 updateCmd.ExecuteNonQuery();
 
                 transaction.Commit();
 
-                // »ñÈ¡ÓÃ»§ÃûÓÃÓÚÏÔÊ¾
-                var nameCmd = new OracleCommand(
+                // è·å–ç”¨æˆ·åç”¨äºæ˜¾ç¤º
+                using var nameCmd = new OracleCommand(
                     "SELECT user_name FROM Users WHERE user_id = :id", conn);
                 nameCmd.Parameters.Add("id", UserId);
-                string userName = nameCmd.ExecuteScalar()?.ToString() ?? "ÓÃ»§";
+                string userName = nameCmd.ExecuteScalar()?.ToString() ?? "ç”¨æˆ·";
 
-                TempData["SuccessMessage"] = $"ÓÃ»§ {userName} µÄÃÜÂëÒÑÖØÖÃ£¡ĞÂÃÜÂëÎª: <strong>{newPassword}</strong>¡£Çë¸æÖªÓÃ»§¼°Ê±ĞŞ¸ÄÃÜÂë¡£";
+                TempData["SuccessMessage"] = $"ç”¨æˆ· {userName} çš„å¯†ç å·²é‡ç½®ï¼æ–°å¯†ç ä¸º: <strong>{newPassword}</strong>ã€‚è¯·å‘ŠçŸ¥ç”¨æˆ·åŠæ—¶ä¿®æ”¹å¯†ç ã€‚";
             }
             catch (Exception ex)
             {
                 transaction.Rollback();
-                TempData["ErrorMessage"] = $"ÃÜÂëÖØÖÃÊ§°Ü: {ex.Message}";
+                TempData["ErrorMessage"] = $"å¯†ç é‡ç½®å¤±è´¥: {ex.Message}";
             }
 
             return RedirectToPage();
@@ -180,12 +189,12 @@ namespace WebLibrary.Pages.Admin
                 .Select(s => s[rng.Next(s.Length)]).ToArray());
         }
 
-        public IActionResult OnPostbanUser(int userId)
+        public IActionResult OnPostBanUser(int userId)
         {
             var adminId = User.FindFirst("UserId")?.Value;
             if (adminId == null)
             {
-                TempData["ErrorMessage"] = "¹ÜÀíÔ±Éí·İÑéÖ¤Ê§°Ü";
+                TempData["ErrorMessage"] = "ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥";
                 return RedirectToPage();
             }
 
@@ -194,17 +203,46 @@ namespace WebLibrary.Pages.Admin
 
             try
             {
-                // ¸üĞÂÓÃ»§×´Ì¬
-                var cmd = new OracleCommand(
-                    "UPDATE Users SET Status = :status WHERE UserId = :id", conn);
-                cmd.Parameters.Add("status", "½ûÓÃ");
+                // æ›´æ–°ç”¨æˆ·çŠ¶æ€
+                using var cmd = new OracleCommand(
+                    "UPDATE Users SET Status = :status WHERE User_Id = :id", conn);
+                cmd.Parameters.Add("status", "ç¦ç”¨");
                 cmd.Parameters.Add("id", userId);
                 cmd.ExecuteNonQuery();
-                TempData["SuccessMessage"] = $"ÓÃ»§×´Ì¬ÒÑ½ûÓÃ";
+                TempData["SuccessMessage"] = $"ç”¨æˆ·å·²æˆåŠŸç¦ç”¨";
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = $"×´Ì¬¸üĞÂÊ§°Ü: {ex.Message}";
+                TempData["ErrorMessage"] = $"çŠ¶æ€æ›´æ–°å¤±è´¥: {ex.Message}";
+            }
+            return RedirectToPage();
+        }
+
+        public IActionResult OnPostActivateUser(int userId)
+        {
+            var adminId = User.FindFirst("UserId")?.Value;
+            if (adminId == null)
+            {
+                TempData["ErrorMessage"] = "ç®¡ç†å‘˜èº«ä»½éªŒè¯å¤±è´¥";
+                return RedirectToPage();
+            }
+
+            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            try
+            {
+                // æ›´æ–°ç”¨æˆ·çŠ¶æ€
+                using var cmd = new OracleCommand(
+                    "UPDATE Users SET Status = :status WHERE User_Id = :id", conn);
+                cmd.Parameters.Add("status", "å¯ç”¨");
+                cmd.Parameters.Add("id", userId);
+                cmd.ExecuteNonQuery();
+                TempData["SuccessMessage"] = $"ç”¨æˆ·å·²æˆåŠŸè§£ç¦";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"çŠ¶æ€æ›´æ–°å¤±è´¥: {ex.Message}";
             }
             return RedirectToPage();
         }
