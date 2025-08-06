@@ -10,12 +10,16 @@
             <h2>发表书评</h2>
             
             <form method="post">
-                <!-- 图书ID输入 -->
+                <!-- 修改为图书名称输入 -->
                 <div class="mb-3">
-                    <label asp-for="Input.BookId" class="form-label">图书ID</label>
-                    <input asp-for="Input.BookId" class="form-control" type="number">
-                    <span asp-validation-for="Input.BookId" class="text-danger"></span>
+                    <label asp-for="Input.BookTitle" class="form-label">图书名称</label>
+                    <input asp-for="Input.BookTitle" class="form-control" type="text" id="bookTitleInput">
+                    <span asp-validation-for="Input.BookTitle" class="text-danger"></span>
+                    <div id="bookSuggestions" class="list-group mt-2" style="display:none;"></div>
                 </div>
+                
+                <!-- 隐藏的图书ID字段 -->
+                <input asp-for="Input.BookId" type="hidden" id="bookIdInput">
                 
                 <!-- 评分 -->
                 <div class="mb-3">
@@ -40,4 +44,47 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function() {
+            $('#bookTitleInput').on('input', function() {
+                var query = $(this).val();
+                if (query.length > 1) {
+                    $.get('/Review/CreateReview?handler=BookSearch&query=' + encodeURIComponent(query), function(data) {
+                        var suggestions = $('#bookSuggestions');
+                        suggestions.empty();
+                        
+                        if (data.length > 0) {
+                            data.forEach(function(book) {
+                                suggestions.append(
+                                    `<a href="#" class="list-group-item list-group-item-action" 
+                                        data-id="${book.bookId}" 
+                                        data-title="${book.title}">
+                                        ${book.title} (${book.author || '未知作者'})
+                                    </a>`
+                                );
+                            });
+                            suggestions.show();
+                        } else {
+                            suggestions.hide();
+                        }
+                    });
+                } else {
+                    $('#bookSuggestions').hide();
+                }
+            });
+            
+            $(document).on('click', '#bookSuggestions a', function(e) {
+                e.preventDefault();
+                $('#bookTitleInput').val($(this).data('title'));
+                $('#bookIdInput').val($(this).data('id'));
+                $('#bookSuggestions').hide();
+            });
+            
+            $(document).click(function(e) {
+                if (!$(e.target).closest('#bookTitleInput, #bookSuggestions').length) {
+                    $('#bookSuggestions').hide();
+                }
+            });
+        });
+    </script>
 }

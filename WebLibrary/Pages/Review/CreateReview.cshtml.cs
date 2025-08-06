@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.ComponentModel.DataAnnotations;
+using System.Data;
+using System.Text.Json;
 
 namespace WebLibrary.Pages.Review
 {
@@ -26,6 +28,9 @@ namespace WebLibrary.Pages.Review
             [Required(ErrorMessage = "请选择图书")]
             public int BookId { get; set; }
 
+            [Required(ErrorMessage = "请输入图书名称")]
+            public string BookTitle { get; set; } = "";
+
             [Required(ErrorMessage = "请选择评分")]
             [Range(1, 5, ErrorMessage = "评分必须在1-5之间")]
             public int Rating { get; set; } = 3;
@@ -37,6 +42,52 @@ namespace WebLibrary.Pages.Review
 
         public void OnGet()
         {
+        }
+
+        public JsonResult OnGetBookSearch(string query)
+        {
+            var books = new List<BookSearchResult>();
+            
+            try
+            {
+                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                {
+                    conn.Open();
+                    
+                    using (var cmd = new OracleCommand())
+                    {
+                        cmd.Connection = conn;
+                        cmd.BindByName = true;
+                        cmd.CommandText = @"
+                            SELECT book_id, title, author 
+                            FROM book 
+                            WHERE UPPER(title) LIKE UPPER(:query) || '%'
+                            ORDER BY title
+                            FETCH FIRST 10 ROWS ONLY";
+                            
+                        cmd.Parameters.Add("query", OracleDbType.Varchar2).Value = query;
+                        
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                books.Add(new BookSearchResult
+                                {
+                                    BookId = Convert.ToInt32(reader["book_id"]),
+                                    Title = reader["title"].ToString(),
+                                    Author = reader["author"] as string
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "搜索图书时出错");
+            }
+            
+            return new JsonResult(books);
         }
 
         public IActionResult OnPost()
@@ -58,12 +109,24 @@ namespace WebLibrary.Pages.Review
                 {
                     conn.Open();
 
-                    //添加事务处理确保数据一致性
                     using (var transaction = conn.BeginTransaction())
                     {
                         try
                         {
-                            //插入新评论
+                            // 验证图书ID是否存在
+                            var verifyCmd = new OracleCommand(
+                                "SELECT COUNT(*) FROM book WHERE book_id = :book_id", conn);
+                            verifyCmd.BindByName = true;
+                            verifyCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+                            
+                            var count = Convert.ToInt32(verifyCmd.ExecuteScalar());
+                            if (count == 0)
+                            {
+                                ModelState.AddModelError("Input.BookTitle", "选择的图书不存在");
+                                return Page();
+                            }
+
+                            // 插入新评论
                             var insertCmd = new OracleCommand(
                                 "INSERT INTO Comments (comment_id, user_id, book_id, content, comment_date, rating) " +
                                 "VALUES (COMMENTS_SEQ.NEXTVAL, :user_id, :book_id, :content, SYSDATE, :rating)", conn);
@@ -84,7 +147,7 @@ namespace WebLibrary.Pages.Review
                                 return Page();
                             }
 
-                            //计算该图书所有评论的平均评分
+                            // 计算该图书所有评论的平均评分
                             var avgCmd = new OracleCommand(
                                 "SELECT AVG(rating) FROM Comments WHERE book_id = :book_id", conn);
                             avgCmd.BindByName = true;
@@ -93,7 +156,7 @@ namespace WebLibrary.Pages.Review
                             var avgResult = avgCmd.ExecuteScalar();
                             decimal newRating = avgResult != DBNull.Value ? Convert.ToDecimal(avgResult) : 0;
 
-                            //更新图书表中的评分
+                            // 更新图书表中的评分
                             var updateCmd = new OracleCommand(
                                 "UPDATE book SET book_rating = :new_rating WHERE book_id = :book_id", conn);
                             updateCmd.BindByName = true;
@@ -110,7 +173,6 @@ namespace WebLibrary.Pages.Review
                                 return Page();
                             }
 
-                            //所有操作成功，提交事务
                             transaction.Commit();
                             _logger.LogInformation("评论添加成功并更新评分，图书ID: {BookId}, 用户ID: {UserId}, 新评分: {NewRating}",
                                 Input.BookId, userId, newRating);
@@ -137,6 +199,13 @@ namespace WebLibrary.Pages.Review
             }
 
             return Page();
+        }
+
+        private class BookSearchResult
+        {
+            public int BookId { get; set; }
+            public string Title { get; set; }
+            public string Author { get; set; }
         }
     }
 }

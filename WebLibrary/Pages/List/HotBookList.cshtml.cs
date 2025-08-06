@@ -17,6 +17,7 @@ namespace WebLibrary.Pages.List
         }
 
         public List<BookInfo> HotBooks { get; set; } = new List<BookInfo>();
+        public Dictionary<string, List<BookInfo>> CategoryHotBooks { get; set; } = new Dictionary<string, List<BookInfo>>();
 
         public class BookInfo
         {
@@ -27,6 +28,8 @@ namespace WebLibrary.Pages.List
             public string? Publisher { get; set; }
             public DateTime? PublicationDate { get; set; }
             public string? Description { get; set; }
+            public int CategoryId { get; set; }
+            public string? CategoryName { get; set; }
             
             [DisplayFormat(DataFormatString = "{0:0.0}")]
             public decimal BookRating { get; set; }
@@ -43,16 +46,19 @@ namespace WebLibrary.Pages.List
                 {
                     conn.Open();
                     
+                    // 获取全站热门图书
                     using (var cmd = new OracleCommand())
                     {
                         cmd.Connection = conn;
                         cmd.BindByName = true;
                         cmd.CommandText = @"
-                            SELECT book_id, title, author, ISBN, publisher, 
-                                   publication_date, description, book_rating, borrow_count
-                            FROM book
-                            WHERE book_rating >= 3
-                            ORDER BY borrow_count DESC";
+                            SELECT b.book_id, b.title, b.author, b.ISBN, b.publisher, 
+                                   b.publication_date, b.description, b.book_rating, 
+                                   b.borrow_count, b.category_id, c.category_name
+                            FROM book b
+                            JOIN category c ON b.category_id = c.category_id
+                            WHERE b.book_rating >= 3
+                            ORDER BY b.borrow_count DESC";
 
                         using (var reader = cmd.ExecuteReader())
                         {
@@ -68,15 +74,64 @@ namespace WebLibrary.Pages.List
                                     PublicationDate = reader["publication_date"] as DateTime?,
                                     Description = reader["description"] as string,
                                     BookRating = Convert.ToDecimal(reader["book_rating"]),
-                                    BorrowCount = Convert.ToInt32(reader["borrow_count"])
+                                    BorrowCount = Convert.ToInt32(reader["borrow_count"]),
+                                    CategoryId = Convert.ToInt32(reader["category_id"]),
+                                    CategoryName = reader["category_name"].ToString()
                                 };
                                 HotBooks.Add(book);
                             }
                         }
                     }
+
+                    // 获取每个分类的热门图书
+                    using (var cmd = new OracleCommand())
+                    {
+                        cmd.Connection = conn;
+                        cmd.BindByName = true;
+                        cmd.CommandText = @"
+                            WITH ranked_books AS (
+                                SELECT 
+                                    b.book_id, b.title, b.author, b.ISBN, b.publisher, 
+                                    b.publication_date, b.description, b.book_rating, 
+                                    b.borrow_count, b.category_id, c.category_name,
+                                    ROW_NUMBER() OVER (PARTITION BY b.category_id ORDER BY b.borrow_count DESC) as rank
+                                FROM book b
+                                JOIN category c ON b.category_id = c.category_id
+                                WHERE b.book_rating >= 3
+                            )
+                            SELECT * FROM ranked_books WHERE rank <= 3";
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                var book = new BookInfo
+                                {
+                                    BookId = Convert.ToInt32(reader["book_id"]),
+                                    Title = reader["title"].ToString() ?? string.Empty,
+                                    Author = reader["author"] as string,
+                                    ISBN = reader["ISBN"] as string,
+                                    Publisher = reader["publisher"] as string,
+                                    PublicationDate = reader["publication_date"] as DateTime?,
+                                    Description = reader["description"] as string,
+                                    BookRating = Convert.ToDecimal(reader["book_rating"]),
+                                    BorrowCount = Convert.ToInt32(reader["borrow_count"]),
+                                    CategoryId = Convert.ToInt32(reader["category_id"]),
+                                    CategoryName = reader["category_name"].ToString()
+                                };
+
+                                if (!CategoryHotBooks.ContainsKey(book.CategoryName))
+                                {
+                                    CategoryHotBooks[book.CategoryName] = new List<BookInfo>();
+                                }
+                                CategoryHotBooks[book.CategoryName].Add(book);
+                            }
+                        }
+                    }
                 }
                 
-                _logger.LogInformation("成功获取热门图书列表，共 {Count} 本", HotBooks.Count);
+                _logger.LogInformation("成功获取热门图书列表，全站热门 {Count} 本，分类热门 {CategoryCount} 类", 
+                    HotBooks.Count, CategoryHotBooks.Count);
             }
             catch (OracleException ex)
             {
