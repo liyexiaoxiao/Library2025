@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using WebLibrary.Pages.Shared.Utils;
 
 // >>> Scroll >>>
 using Scroll.Database;
@@ -9,6 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. 基础服务
 builder.Services.AddRazorPages();
+builder.Services.AddScoped<NotificationService>();// 通知
+builder.Services.AddScoped<NotificationStatusService>();//通知是否未读状态
 
 // 2. Cookie 认证
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
