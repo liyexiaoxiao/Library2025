@@ -13,6 +13,7 @@
             <th>最短天数</th>
             <th>最长天数</th>
             <th>最大本数</th>
+            <th>基础天数</th>
         </tr>
     </thead>
     <tbody>
@@ -23,6 +24,7 @@
                 <td>@rule.MinDays</td>
                 <td>@rule.MaxDays</td>
                 <td>@rule.MaxBooks</td>
+                <td>@rule.OriginDays</td>
             </tr>
         }
     </tbody>
@@ -37,6 +39,7 @@
             <th>加借本数</th>
             <th>降分门槛 (<)</th>
             <th>减借本数</th>
+            <th>减借天数</th>
         </tr>
     </thead>
     <tbody>
@@ -46,6 +49,7 @@
             <td>@Model.CreditRule.BonusBooks</td>
             <td>@Model.CreditRule.PenaltyThreshold</td>
             <td>@Model.CreditRule.PenaltyBooks</td>
+            <td>@Model.CreditRule.PenaltyDays</td>
         </tr>
     </tbody>
 </table>

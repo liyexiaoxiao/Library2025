@@ -54,8 +54,8 @@ namespace WebLibrary.Pages.Account
 				"SELECT COUNT(*) FROM user_answers WHERE user_id = :id", conn);
 			var exists = Convert.ToInt32(CheckCmd.ExecuteScalar()) > 0;
 			OracleCommand updateCmd;
-
-
+		
+			return Page();//暂时加了个
 		}
     }
 }
