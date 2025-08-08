@@ -198,7 +198,7 @@ namespace WebLibrary.Pages.Borrow
             }
             return RedirectToPage();
         }
-            
+
 
         public IActionResult OnPostPayFine(int copyId, int fine)
         {
@@ -263,8 +263,17 @@ namespace WebLibrary.Pages.Borrow
             var delayedDate = DateTime.Now - lastFinedDate - TimeSpan.FromDays(1);
             conn.Close();
             if (delayedDate.TotalDays <= 0) return 0; // 无逾期
-            int fine = (int)Math.Ceiling(delayedDate.TotalDays) * 1; // 每天1元
-            return fine;
+            
+            // 修改了罚金计算逻辑，前7天1元/天，之后2元/天
+            double delayedDays = delayedDate.TotalDays;
+            if (delayedDays <= 7)
+            {
+                return (int)Math.Ceiling(delayedDays) * 1; 
+            }
+            else
+            {
+                return 7 * 1 + (int)Math.Ceiling(delayedDays - 7) * 2; 
+            }
         }
 
         public class BorrowingBook
