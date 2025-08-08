@@ -156,6 +156,7 @@ namespace WebLibrary.Pages.Review
                             var avgResult = avgCmd.ExecuteScalar();
                             decimal newRating = avgResult != DBNull.Value ? Convert.ToDecimal(avgResult) : 0;
 
+
                             // 更新图书表中的评分
                             var updateCmd = new OracleCommand(
                                 "UPDATE book SET book_rating = :new_rating WHERE book_id = :book_id", conn);

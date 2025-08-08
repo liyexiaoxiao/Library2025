@@ -7,6 +7,9 @@
     // 直接通过User对象判断角色（无需依赖_LayoutModel）
     var isAdmin = User.Identity?.IsAuthenticated == true
                && User.IsInRole("图书馆管理员"); // 使用IsInRole简化判断
+
+
+    int unreadCount = ViewData["UnreadCount"] != null ? (int)ViewData["UnreadCount"] : 0;
 }
 
 <!DOCTYPE html>
@@ -20,6 +23,8 @@
     <link rel="stylesheet" href="~/WebLibrary.styles.css" asp-append-version="true" />
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
 </head>
 <body>
     @if (!hideNav)
@@ -68,6 +73,17 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-page="/Settings/Settings">设置</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/Notification/ReceivedNotifications" class="nav-link position-relative me-3">
+                                    <i class="bi bi-bell" style="font-size: 1.4rem;"></i>
+                                    @if (unreadCount > 0)
+                                    {
+                                        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
+                                            <span class="visually-hidden">有未读通知</span>
+                                        </span>
+                                    }
+                                </a>
                             </li>
                         </ul>
                     </div>

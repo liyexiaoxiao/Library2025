@@ -23,7 +23,7 @@ namespace WebLibrary.Pages.Account
             conn.Open();
 
             using var cmd = new OracleCommand(
-                "SELECT USER_ID, PASSWORD, USER_TYPE, STATUS " +
+                "SELECT USER_ID, PASSWORD, USER_TYPE, STATUS, CREDIT_SCORE " +
                 "FROM ADMINISTRATOR.USERS WHERE USER_NAME = :un", conn);
             cmd.Parameters.Add("un", UserName);
 
@@ -50,8 +50,10 @@ namespace WebLibrary.Pages.Account
             {
                 new(ClaimTypes.Name, UserName),
                 new("UserId", r["USER_ID"].ToString()!),
-                new(ClaimTypes.Role, r["USER_TYPE"].ToString()!)
-            };
+                new(ClaimTypes.Role, r["USER_TYPE"].ToString()!),
+                new("CreditScore", r["CREDIT_SCORE"].ToString()!)
+
+        };
             await HttpContext.SignInAsync(
                 new ClaimsPrincipal(
                     new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));

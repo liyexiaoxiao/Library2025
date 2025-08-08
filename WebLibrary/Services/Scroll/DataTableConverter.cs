@@ -1,0 +1,60 @@
+using System.Collections.Generic;
+using Scroll.Models;
+using System.Data;
+
+namespace Scroll.Utilities
+{
+    using UserType = Decimal;
+    using CategoryType = Int64;
+    using BookType = Int64;
+    using TitleType = String;
+    using RatingType = Single;
+    using HotnessType = Single;
+
+    public static class DataTableConverter
+    {
+        public static List<BorrowList> ConvertToBorrowList(DataTable dataTable)
+        {
+            List<BorrowList> borrowRecords = new List<BorrowList>();
+
+            foreach (DataRow row in dataTable.Rows)
+            {
+                BorrowList record = new BorrowList
+                {
+                    UserID = row["USER_ID"] is DBNull ? default(UserType) : (UserType)row["USER_ID"],
+                    BorrowDate = row["BORROW_DATE"] is DBNull ? DateTime.MinValue : (DateTime)row["BORROW_DATE"],
+                    BookID = row["BOOK_ID"] is DBNull ? default(BookType) : (BookType)row["BOOK_ID"],
+                    Title = row["TITLE"] is DBNull ? default(TitleType) : (TitleType)row["TITLE"],
+                    CategoryID = row["CATEGORY_ID"] is DBNull ? default(CategoryType) : (CategoryType)row["CATEGORY_ID"],
+                    BookRating = row["RATING"] is DBNull ? default(RatingType) : (RatingType)row["RATING"]
+                };
+
+                borrowRecords.Add(record);
+            }
+
+            return borrowRecords;
+        }
+
+        public static List<BookList> ConvertToBookList(DataTable dataTable)
+        {
+            List<BookList> bookLists = new List<BookList>();
+
+            foreach (DataRow row in dataTable.Rows)
+            {
+                BookList book = new BookList
+                {
+                    BookID = row["BOOK_ID"] is DBNull ? default(BookType) : (BookType)row["BOOK_ID"],
+                    CategoryID = row["CATEGORY_ID"] is DBNull ? default(CategoryType) : (CategoryType)row["CATEGORY_ID"],
+                    Title = row["TITLE"] is DBNull ? default(TitleType) : (TitleType)row["TITLE"],
+                    BorrowCount = row["BORROW_COUNT"] is DBNull ? 0 : Convert.ToInt64(row["BORROW_COUNT"]),
+                    Rating = row["BOOK_RATING"] is DBNull ? default(RatingType) : (RatingType)row["BOOK_RATING"],
+                    Score = row["HOTNESS"] is DBNull ? default(HotnessType) : (HotnessType)row["HOTNESS"]
+                };
+
+                bookLists.Add(book);
+            }
+
+            return bookLists;
+        }
+    }
+}

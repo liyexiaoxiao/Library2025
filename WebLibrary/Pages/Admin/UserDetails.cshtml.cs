@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using WebLibrary.Pages.Shared.Utils;
+using Microsoft.Extensions.Configuration;
 
 namespace WebLibrary.Pages.Admin
 {
@@ -20,7 +21,7 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
-            var cmd = new OracleCommand(
+            using var cmd = new OracleCommand(
                 @"SELECT u.UserName, u.Email, u.UserType, u.Status
                   FROM Users u
                   WHERE u.user_id = :id", conn);

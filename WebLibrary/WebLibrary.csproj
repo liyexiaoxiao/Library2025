@@ -19,21 +19,4 @@
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.9.1" />
   </ItemGroup>
 
-  <ItemGroup>
-    <UpToDateCheckInput Remove="Pages\Account\SecurityQuestions.cshtml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <_ContentIncludedByDefault Remove="Pages\Account\SecurityQuestions.cshtml" />
-    <_ContentIncludedByDefault Remove="Pages\Account\UserManagement.cshtml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="Pages\Account\SecurityQuestions.cshtml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <UpToDateCheckInput Remove="Pages\Account\UserManagement.cshtml" />
-  </ItemGroup>
-
 </Project>

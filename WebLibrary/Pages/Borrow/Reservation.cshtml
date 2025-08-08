@@ -23,7 +23,12 @@
     </div>
 }
 <h5 class="text-primary mb-3">预约队列</h5>
-
+@if (Model.Reservations == null || !Model.Reservations.Any())
+{
+    <div class="alert alert-info text-center">无预约记录</div>
+}
+else
+{
 <table class="table table-hover">
     <thead><tr><th>书名</th><th>排队位次</th><th>状态</th><th>操作</th></tr></thead>
     <tbody>
@@ -63,6 +68,7 @@
     }
     </tbody>
 </table>
+}
 @section Scripts {
 <script>
 </script>

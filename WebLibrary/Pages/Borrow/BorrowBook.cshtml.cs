@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Security.Claims;
 using WebLibrary.Pages.Shared.Models;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Borrow
 {
@@ -26,8 +28,43 @@ namespace WebLibrary.Pages.Borrow
                 var largestRecordId = cmd_find_largest_record_id.ExecuteScalar();
                 var newRecordId = largestRecordId != DBNull.Value ? Convert.ToInt32(largestRecordId) + 1 : 1;
                 var userId = User.FindFirst("UserId")?.Value;
+                using var cmdCheckLimit = new Oracle.ManagedDataAccess.Client.OracleCommand(
+                    "SELECT is_limited FROM users WHERE user_id = :userId", conn
+                    );
+                cmdCheckLimit.Parameters.Add("userId", userId);
+                var isLimited = cmdCheckLimit.ExecuteScalar();
+                if (isLimited != null && Convert.ToInt32(isLimited) == 1)
+                {
+                    TempData["ErrorMessage"] = "您的账户当前处于限制状态，无法借阅。";
+                    return;
+                }
+
                 var borrowDate = DateTime.Now;
-                var dueDate = DateTime.Now.AddDays(30); // Borrow for 30 days
+
+
+                //var dueDate = DateTime.Now.AddDays(30); // Borrow for 30 days
+
+                // 1. 获取角色（英文）
+                string role = User.FindFirst(ClaimTypes.Role)?.Value
+              ?? throw new Exception("未找到角色信息");
+
+                // 2. 获取用户请求的借阅天数（例如从表单或默认）
+                //int requestedDays = 0;  // 示例：用户请求借30天（你可以改为来自表单）
+
+                // 3. 获取用户信用分（从数据库或 Claims）
+                string? creditStr = User.FindFirst("CreditScore")?.Value;
+                int creditScore = string.IsNullOrEmpty(creditStr) ? 60 : int.Parse(creditStr);
+
+                Console.WriteLine($"Role: {role}, CreditScore: {creditScore}");
+
+                // 4. 调用 BorrowRuleCalculator 计算最终天数
+                int finalDays = BorrowRuleCalculator.CalculateBorrowDays(role, creditScore, _c);
+
+                // 5. 得到最终归还日期
+                var dueDate = DateTime.Now.AddDays(finalDays);
+
+
+
                 var lastFinedDate = DateTime.Now; // Default to now, can be updated later if needed
                 var status = "lending";
                 var renewTimes = 0;
@@ -69,7 +106,7 @@ namespace WebLibrary.Pages.Borrow
                     cmd_update_borrow_count.Parameters.Add("bookId", bookId);
                     cmd_update_borrow_count.ExecuteNonQuery();
 
-                    TempData["Message"] = "借阅成功！请在30天内归还或续借。";
+                    TempData["Message"] = "借阅成功！请在规定时间内归还或续借。";
                 }
                 else
                 {
