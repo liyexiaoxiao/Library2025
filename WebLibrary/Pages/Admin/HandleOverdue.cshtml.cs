@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.VisualBasic;
 using Oracle.ManagedDataAccess.Client;
 using System.ComponentModel.DataAnnotations;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Admin
 {
@@ -147,8 +148,7 @@ namespace WebLibrary.Pages.Admin
             using var cmd = new OracleCommand(
                 @"SELECT br.record_id, br.user_id, u.user_name, b.title, b.book_id, 
                          br.borrow_date, br.due_date,
-                         TRUNC(SYSDATE) - br.due_date AS overdue_days,
-                         (TRUNC(SYSDATE) - br.due_date) * 0.5 AS estimated_fine
+                         TRUNC(SYSDATE) - br.due_date AS overdue_days
                   FROM BorrowRecord br
                   JOIN Users u ON u.user_id = br.user_id
                   JOIN Books b ON b.book_id = br.book_id
@@ -161,6 +161,10 @@ namespace WebLibrary.Pages.Admin
 
             while (reader.Read())
             {
+                var dueDate = reader.GetDateTime(6);
+                // 使用新的罚款计算器计算罚款
+                var estimatedFine = FineCalculator.CalculateOverdueFine(dueDate);
+                
                 OverdueRecords.Add(new OverdueRecord
                 {
                     RecordId = reader.GetInt32(0),
@@ -169,9 +173,9 @@ namespace WebLibrary.Pages.Admin
                     BookTitle = reader.GetString(3),
                     BookId = reader.GetInt32(4),
                     BorrowDate = reader.GetDateTime(5),
-                    DueDate = reader.GetDateTime(6),
+                    DueDate = dueDate,
                     OverdueDays = reader.GetInt32(7),
-                    EstimatedFine = reader.GetDecimal(8)
+                    EstimatedFine = estimatedFine
                 });
             }
         }

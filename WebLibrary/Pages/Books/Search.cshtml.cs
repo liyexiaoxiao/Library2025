@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using WebLibrary.Pages.Shared.Models;
 using System.IO; // Added for StreamReader
 using System.Text.Json; // Added for JsonDocument
+using System.Security.Claims;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Books
 {
@@ -39,17 +41,40 @@ namespace WebLibrary.Pages.Books
         public DateTime? SearchPublicationDate { get; set; }
         public List<Book> SearchResults { get; set; } = new List<Book>();
 
-        public async Task OnGetAsync(string? keyword = null, string? title = null, string? author = null, 
+        public struct Category
+        {
+            public string Name { get; set; }
+            public int Id { get; set; }
+        }
+        public List<Category> BookCategories { get; set; } = new List<Category>();
+
+        public async Task OnGetAsync(string? keyword = null, string? title = null, string? author = null,
             string? category = null, string? isbn = null, string? publisher = null, string? publicationDate = null)
         {
+            // 获取所有图书分类
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            await conn.OpenAsync();
+
+            using var cmd = new OracleCommand("SELECT CATEGORY_ID, CATEGORY_NAME FROM CATEGORY", conn);
+            using var reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                BookCategories.Add(new Category
+                {
+                    Id = reader.GetInt32(0),
+                    Name = reader.GetString(1)
+                });
+            }
+
             // 如果有搜索参数，执行搜索
             if (!string.IsNullOrWhiteSpace(keyword))
             {
                 SearchKeyword = keyword;
                 SearchResults = await SearchBooksAsync(keyword);
             }
-            else if (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(author) || 
-                     !string.IsNullOrWhiteSpace(category) || !string.IsNullOrWhiteSpace(isbn) || 
+            else if (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(author) ||
+                     !string.IsNullOrWhiteSpace(category) || !string.IsNullOrWhiteSpace(isbn) ||
                      !string.IsNullOrWhiteSpace(publisher) || !string.IsNullOrWhiteSpace(publicationDate))
             {
                 // 设置高级搜索参数
@@ -62,8 +87,8 @@ namespace WebLibrary.Pages.Books
                 {
                     SearchPublicationDate = pubDate;
                 }
-                
-                SearchResults = await AdvancedSearchBooksAsync(title, author, category, isbn, publisher, 
+
+                SearchResults = await AdvancedSearchBooksAsync(title, author, category, isbn, publisher,
                     DateTime.TryParse(publicationDate, out var date) ? date : null);
             }
             else
@@ -120,9 +145,50 @@ namespace WebLibrary.Pages.Books
                 using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
                 await conn.OpenAsync();
 
-                // 1. 查找可用副本
+                // 1. 获取当前用户ID
+                var userId = User.FindFirst("UserId")?.Value;
+                if (string.IsNullOrEmpty(userId))
+                {
+                    TempData["ErrorMessage"] = "用户未登录。";
+                    return RedirectWithCurrentSearchParameters();
+                }
+
+                // 2. 获取用户角色和信用分
+                string role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Student";
+                string? creditStr = User.FindFirst("CreditScore")?.Value;
+                int creditScore = string.IsNullOrEmpty(creditStr) ? 60 : int.Parse(creditStr);
+
+                // 3. 检查借阅资格
+                var (canBorrow, maxBooks, currentBorrows, message) = BorrowLimitChecker.CheckBorrowingEligibility(
+                    int.Parse(userId), role, creditScore, _cfg);
+                
+                if (!canBorrow)
+                {
+                    TempData["ErrorMessage"] = message;
+                    return RedirectWithCurrentSearchParameters();
+                }
+
+                // 3.5. 检查用户是否已经借阅了这本书
+                using var cmdCheckExisting = new OracleCommand(@"
+                    SELECT COUNT(*) 
+                    FROM BorrowRecord br 
+                    JOIN Copy c ON br.copy_id = c.copy_id 
+                    WHERE c.book_id = :bookId 
+                      AND br.user_id = :userId 
+                      AND br.status IN ('lending', 'fined')", conn);
+                cmdCheckExisting.Parameters.Add("bookId", bookId);
+                cmdCheckExisting.Parameters.Add("userId", int.Parse(userId));
+                var existingBorrows = Convert.ToInt32(await cmdCheckExisting.ExecuteScalarAsync());
+                
+                if (existingBorrows > 0)
+                {
+                    TempData["ErrorMessage"] = "您已经借阅了这本书，不能重复借阅同一本书。";
+                    return RedirectWithCurrentSearchParameters();
+                }
+
+                // 4. 使用行锁查找并锁定可用副本（防止并发问题）
                 using var cmdFindCopy = new OracleCommand(
-                    "SELECT COPY_ID FROM COPY WHERE BOOK_ID = :bookId AND STATUS = 'AVAILABLE' AND ROWNUM = 1", conn);
+                    "SELECT COPY_ID FROM COPY WHERE BOOK_ID = :bookId AND STATUS = 'AVAILABLE' AND ROWNUM = 1 FOR UPDATE", conn);
                 cmdFindCopy.Parameters.Add("bookId", bookId);
                 var copyIdObj = await cmdFindCopy.ExecuteScalarAsync();
                 if (copyIdObj == null)
@@ -132,22 +198,17 @@ namespace WebLibrary.Pages.Books
                 }
                 var copyId = copyIdObj.ToString()!;
 
-                // 2. 生成新借阅记录ID
+                // 5. 生成新借阅记录ID
                 using var cmdMaxRecordId = new OracleCommand("SELECT NVL(MAX(RECORD_ID),0) FROM BORROWRECORD", conn);
                 var maxRecordId = Convert.ToInt32(await cmdMaxRecordId.ExecuteScalarAsync());
                 var newRecordId = maxRecordId + 1;
 
-                // 3. 获取当前用户ID
-                var userId = User.FindFirst("UserId")?.Value;
-                if (string.IsNullOrEmpty(userId))
-                {
-                    TempData["ErrorMessage"] = "用户未登录。";
-                    return RedirectWithCurrentSearchParameters();
-                }
+                // 6. 使用 BorrowRuleCalculator 计算借阅天数
+                int finalDays = BorrowRuleCalculator.CalculateBorrowDays(role, creditScore, _cfg);
 
-                // 4. 插入借阅记录
+                // 7. 插入借阅记录
                 var borrowDate = DateTime.Now;
-                var dueDate = borrowDate.AddDays(30);
+                var dueDate = borrowDate.AddDays(finalDays);
                 var status = "lending";
                 var renewTimes = 0;
                 using var cmdInsert = new OracleCommand(
@@ -162,13 +223,13 @@ namespace WebLibrary.Pages.Books
                 cmdInsert.Parameters.Add("renewTimes", renewTimes);
                 await cmdInsert.ExecuteNonQueryAsync();
 
-                // 5. 更新副本状态
+                // 8. 更新副本状态
                 using var cmdUpdateCopy = new OracleCommand(
                     "UPDATE COPY SET STATUS = 'BORROWED' WHERE COPY_ID = :copyId", conn);
                 cmdUpdateCopy.Parameters.Add("copyId", int.Parse(copyId));
                 await cmdUpdateCopy.ExecuteNonQueryAsync();
 
-                TempData["Message"] = "借阅成功！请在30天内归还。";
+                TempData["Message"] = $"借阅成功！{message}应在{finalDays}天内归还。";
             }
             catch (Exception ex)
             {

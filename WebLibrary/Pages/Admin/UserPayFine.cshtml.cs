@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Admin
 {
@@ -93,6 +94,23 @@ namespace WebLibrary.Pages.Admin
                 "UPDATE BORROWRECORD SET LAST_FINED_DATE = DUE_DATE WHERE LAST_FINED_DATE is NULL", conn);
             await cmdUpdateRecord.ExecuteNonQueryAsync();
 
+            // 先查看这个用户的所有借阅记录
+            System.Diagnostics.Debug.WriteLine($"=== 管理员页面 - 用户 {userId} 的所有借阅记录 ===");
+            using var cmdDebug = new OracleCommand(
+                @"SELECT b.title, br.due_date, br.record_id, br.copy_id, br.status, br.last_fined_date, br.borrow_date
+                  FROM BorrowRecord br
+                  JOIN Copy c ON br.copy_id = c.copy_id
+                  JOIN Book b ON c.book_id = b.book_id
+                  WHERE br.user_id = :userId
+                  ORDER BY br.due_date ASC", conn);
+            cmdDebug.Parameters.Add("userId", userId);
+            using var debugReader = await cmdDebug.ExecuteReaderAsync();
+            while (await debugReader.ReadAsync())
+            {
+                System.Diagnostics.Debug.WriteLine($"书名: {debugReader["title"]}, 到期日: {debugReader["due_date"]}, 状态: {debugReader["status"]}, 最后罚款日期: {debugReader["last_fined_date"]}, 借阅日期: {debugReader["borrow_date"]}");
+            }
+            debugReader.Close();
+
             // Get user info
             using var userCmd = new OracleCommand("SELECT USER_ID, USER_NAME, EMAIL FROM Users WHERE USER_ID = :userId", conn);
             userCmd.Parameters.Add("userId", userId);
@@ -118,10 +136,18 @@ namespace WebLibrary.Pages.Admin
                   ORDER BY br.due_date ASC", conn);
             cmd.Parameters.Add("userId", userId);
             
+            System.Diagnostics.Debug.WriteLine($"=== 管理员页面 - 用户 {userId} 符合条件的借阅记录 ===");
+            
             using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
                 var dueDate = Convert.ToDateTime(reader["due_date"]);
+                var copyId = Convert.ToInt32(reader["copy_id"]);
+                var recordId = Convert.ToInt32(reader["record_id"]);
+                var title = reader["title"].ToString();
+                
+                System.Diagnostics.Debug.WriteLine($"处理记录: 书名={title}, 到期日={dueDate:yyyy-MM-dd}, CopyId={copyId}, RecordId={recordId}");
+                
                 var daysLeft = (dueDate - DateTime.Now).Days;
                 string status = daysLeft <= 3 ? $"{daysLeft} 天后到期" : "正常";
                 if (daysLeft < 0)
@@ -141,8 +167,10 @@ namespace WebLibrary.Pages.Admin
                     Status = status,
                     RecordId = Convert.ToInt32(reader["record_id"]),
                     CopyId = Convert.ToInt32(reader["copy_id"]),
-                    Fine = await CalculateFineAsync(Convert.ToInt32(reader["copy_id"]), conn),
+                    Fine = await CalculateFineAsync(Convert.ToInt32(reader["record_id"]), conn),
                 });
+                
+                System.Diagnostics.Debug.WriteLine($"罚款计算结果: {await CalculateFineAsync(Convert.ToInt32(reader["record_id"]), conn)} 元");
             }
         }
 
@@ -161,7 +189,22 @@ namespace WebLibrary.Pages.Admin
                 using var conn = new OracleConnection(_c.GetConnectionString("OracleDb"));
                 await conn.OpenAsync();
 
-                var fine = await CalculateFineAsync(copyId, conn);
+                // 首先通过copyId找到对应的recordId
+                using var cmdGetRecordId = new OracleCommand(
+                    "SELECT RECORD_ID FROM BORROWRECORD WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'fined')", conn);
+                cmdGetRecordId.Parameters.Add("copyId", copyId);
+                cmdGetRecordId.Parameters.Add("userId", userId);
+                var recordIdObj = await cmdGetRecordId.ExecuteScalarAsync();
+                
+                if (recordIdObj == null)
+                {
+                    TempData["ErrorMessage"] = "未找到对应的借阅记录";
+                    await LoadUserBorrowingDataAsync(conn, CurrentUserId);
+                    return Page();
+                }
+                
+                int recordId = Convert.ToInt32(recordIdObj);
+                var fine = await CalculateFineAsync(recordId, conn);
                 if (fine <= 0)
                 {
                     TempData["ErrorMessage"] = "该图书无罚金需要支付。";
@@ -228,7 +271,7 @@ namespace WebLibrary.Pages.Admin
                 }
 
                 // Check if there's outstanding fine
-                var fine = await CalculateFineAsync(copyId, conn);
+                var fine = await CalculateFineAsync(recordId, conn);
                 if (fine > 0)
                 {
                     TempData["ErrorMessage"] = $"请先支付罚金 {fine} 元后再归还图书。";
@@ -322,11 +365,11 @@ namespace WebLibrary.Pages.Admin
             return Page();
         }
 
-        private async Task<int> CalculateFineAsync(int copyId, OracleConnection conn)
+        private async Task<int> CalculateFineAsync(int recordId, OracleConnection conn)
         {
             using var cmdGetLastFinedDate = new OracleCommand(
-                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE COPY_ID = :copyId AND STATUS IN ('lending', 'fined')", conn);
-            cmdGetLastFinedDate.Parameters.Add("copyId", copyId);
+                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE RECORD_ID = :recordId AND STATUS IN ('lending', 'fined')", conn);
+            cmdGetLastFinedDate.Parameters.Add("recordId", recordId);
 
             using var reader = await cmdGetLastFinedDate.ExecuteReaderAsync();
             DateTime lastFinedDate = DateTime.MinValue;
@@ -343,16 +386,17 @@ namespace WebLibrary.Pages.Admin
                 return 0;
             }
 
+            // 使用新的罚款计算器
             if (lastFinedDate == DateTime.MinValue || lastFinedDate < dueDate)
             {
-                lastFinedDate = dueDate; // If no fine record, use due date as last fined date
+                // 如果没有罚金记录或最后罚金日期早于到期日期，计算总罚款
+                return (int)FineCalculator.CalculateOverdueFine(dueDate);
             }
-            
-            var delayedDate = DateTime.Now - lastFinedDate - TimeSpan.FromDays(1);
-            if (delayedDate.TotalDays <= 0) return 0; // No overdue
-            
-            int fine = (int)Math.Ceiling(delayedDate.TotalDays) * 1; // 1 yuan per day
-            return fine;
+            else
+            {
+                // 计算增量罚款
+                return (int)FineCalculator.CalculateIncrementalFine(dueDate, lastFinedDate);
+            }
         }
 
         public class UserBorrowingBook
