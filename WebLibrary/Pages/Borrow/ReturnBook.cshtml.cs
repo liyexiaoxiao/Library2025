@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Borrow
 {
@@ -20,6 +21,23 @@ namespace WebLibrary.Pages.Borrow
             using var cmd_update_record = new OracleCommand(
                 "UPDATE BORROWRECORD SET LAST_FINED_DATE = DUE_DATE WHERE LAST_FINED_DATE is NULL", conn);
             cmd_update_record.ExecuteNonQuery();
+
+            // 先查看这个用户的所有借阅记录
+            System.Diagnostics.Debug.WriteLine($"=== 用户 {userId} 的所有借阅记录 ===");
+            using var cmdDebug = new OracleCommand(
+                @"SELECT b.title, br.due_date, br.record_id, br.copy_id, br.status, br.last_fined_date, br.borrow_date
+                  FROM BorrowRecord br
+                  JOIN Copy c ON br.copy_id = c.copy_id
+                  JOIN Book b ON c.book_id = b.book_id
+                  WHERE br.user_id = :userId
+                  ORDER BY br.due_date ASC", conn);
+            cmdDebug.Parameters.Add("userId", int.Parse(userId));
+            using var debugReader = cmdDebug.ExecuteReader();
+            while (debugReader.Read())
+            {
+                System.Diagnostics.Debug.WriteLine($"书名: {debugReader["title"]}, 到期日: {debugReader["due_date"]}, 状态: {debugReader["status"]}, 最后罚款日期: {debugReader["last_fined_date"]}, 借阅日期: {debugReader["borrow_date"]}");
+            }
+            debugReader.Close();
 
             using var cmd = new OracleCommand(
                 @"SELECT b.title, br.due_date, br.record_id, br.copy_id
@@ -240,7 +258,7 @@ namespace WebLibrary.Pages.Borrow
             conn.Open();
 
             using var cmd_get_last_fined_date = new Oracle.ManagedDataAccess.Client.OracleCommand(
-                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE COPY_ID = :copy_id AND STATUS = 'lending'", conn);
+                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE COPY_ID = :copy_id AND STATUS IN ('lending', 'fined')", conn);
             cmd_get_last_fined_date.Parameters.Add("copy_id", copy_id);
 
             using var reader = cmd_get_last_fined_date.ExecuteReader();
@@ -248,31 +266,25 @@ namespace WebLibrary.Pages.Borrow
             DateTime dueDate = DateTime.MinValue;
             if (reader.Read())
             {
-                lastFinedDate = reader.GetDateTime(0);
+                if (!reader.IsDBNull(0))
+                    lastFinedDate = reader.GetDateTime(0);
                 dueDate = reader.GetDateTime(1);
             }
             else
             {
-                conn.Close();
                 return 0;
             }
+            
+            // 使用新的罚款计算器
             if (lastFinedDate == DateTime.MinValue || lastFinedDate < dueDate)
             {
-                lastFinedDate = dueDate; // 如果没有罚金记录，使用到期日作为最后罚金日
-            }
-            var delayedDate = DateTime.Now - lastFinedDate - TimeSpan.FromDays(1);
-            conn.Close();
-            if (delayedDate.TotalDays <= 0) return 0; // 无逾期
-            
-            // 修改了罚金计算逻辑，前7天1元/天，之后2元/天
-            double delayedDays = delayedDate.TotalDays;
-            if (delayedDays <= 7)
-            {
-                return (int)Math.Ceiling(delayedDays) * 1; 
+                // 如果没有罚金记录或最后罚金日期早于到期日期，计算总罚款
+                return (int)FineCalculator.CalculateOverdueFine(dueDate);
             }
             else
             {
-                return 7 * 1 + (int)Math.Ceiling(delayedDays - 7) * 2; 
+                // 计算增量罚款
+                return (int)FineCalculator.CalculateIncrementalFine(dueDate, lastFinedDate);
             }
         }
 

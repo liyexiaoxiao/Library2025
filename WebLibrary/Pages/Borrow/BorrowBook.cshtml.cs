@@ -28,39 +28,63 @@ namespace WebLibrary.Pages.Borrow
                 var largestRecordId = cmd_find_largest_record_id.ExecuteScalar();
                 var newRecordId = largestRecordId != DBNull.Value ? Convert.ToInt32(largestRecordId) + 1 : 1;
                 var userId = User.FindFirst("UserId")?.Value;
-                using var cmdCheckLimit = new Oracle.ManagedDataAccess.Client.OracleCommand(
-                    "SELECT is_limited FROM users WHERE user_id = :userId", conn
-                    );
-                cmdCheckLimit.Parameters.Add("userId", userId);
-                var isLimited = cmdCheckLimit.ExecuteScalar();
-                if (isLimited != null && Convert.ToInt32(isLimited) == 1)
+                if (string.IsNullOrEmpty(userId))
                 {
-                    TempData["ErrorMessage"] = "ÄúµÄÕË»§µ±Ç°´¦ÓÚÏŞÖÆ×´Ì¬£¬ÎŞ·¨½èÔÄ¡£";
+                    TempData["ErrorMessage"] = "ç”¨æˆ·æœªç™»å½•ã€‚";
+                    return;
+                }
+
+                // 1. è·å–ç”¨æˆ·è§’è‰²å’Œä¿¡ç”¨åˆ†
+                string role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Student";
+                string? creditStr = User.FindFirst("CreditScore")?.Value;
+                int creditScore = string.IsNullOrEmpty(creditStr) ? 60 : int.Parse(creditStr);
+
+                // 2. æ£€æŸ¥å€Ÿé˜…èµ„æ ¼
+                var (canBorrow, maxBooks, currentBorrows, message) = BorrowLimitChecker.CheckBorrowingEligibility(
+                    int.Parse(userId), role, creditScore, _c);
+                
+                if (!canBorrow)
+                {
+                    TempData["ErrorMessage"] = message;
+                    return;
+                }
+
+                // 2.5. æŸ¥æ‰¾å›¾ä¹¦ID
+                using var cmd_find_book_id = new Oracle.ManagedDataAccess.Client.OracleCommand(
+                    "SELECT BOOK_ID FROM BOOK WHERE ISBN = :isbn", conn);
+                cmd_find_book_id.Parameters.Add("isbn", BookISBN);
+                var bookId = cmd_find_book_id.ExecuteScalar();
+                
+                if (bookId == null)
+                {
+                    TempData["ErrorMessage"] = "æœªæ‰¾åˆ°è¯¥ISBNå¯¹åº”çš„å›¾ä¹¦ã€‚";
+                    return;
+                }
+
+                // 2.6. æ£€æŸ¥ç”¨æˆ·æ˜¯å¦å·²ç»å€Ÿé˜…äº†è¿™æœ¬ä¹¦
+                using var cmd_check_existing = new Oracle.ManagedDataAccess.Client.OracleCommand(@"
+                    SELECT COUNT(*) 
+                    FROM BorrowRecord br 
+                    JOIN Copy c ON br.copy_id = c.copy_id 
+                    WHERE c.book_id = :bookId 
+                      AND br.user_id = :userId 
+                      AND br.status IN ('lending', 'fined')", conn);
+                cmd_check_existing.Parameters.Add("bookId", bookId);
+                cmd_check_existing.Parameters.Add("userId", int.Parse(userId));
+                var existingBorrows = Convert.ToInt32(cmd_check_existing.ExecuteScalar());
+                
+                if (existingBorrows > 0)
+                {
+                    TempData["ErrorMessage"] = "æ‚¨å·²ç»å€Ÿé˜…äº†è¿™æœ¬ä¹¦ï¼Œä¸èƒ½é‡å¤å€Ÿé˜…åŒä¸€æœ¬ä¹¦ã€‚";
                     return;
                 }
 
                 var borrowDate = DateTime.Now;
 
-
-                //var dueDate = DateTime.Now.AddDays(30); // Borrow for 30 days
-
-                // 1. »ñÈ¡½ÇÉ«£¨Ó¢ÎÄ£©
-                string role = User.FindFirst(ClaimTypes.Role)?.Value
-              ?? throw new Exception("Î´ÕÒµ½½ÇÉ«ĞÅÏ¢");
-
-                // 2. »ñÈ¡ÓÃ»§ÇëÇóµÄ½èÔÄÌìÊı£¨ÀıÈç´Ó±íµ¥»òÄ¬ÈÏ£©
-                //int requestedDays = 0;  // Ê¾Àı£ºÓÃ»§ÇëÇó½è30Ìì£¨Äã¿ÉÒÔ¸ÄÎªÀ´×Ô±íµ¥£©
-
-                // 3. »ñÈ¡ÓÃ»§ĞÅÓÃ·Ö£¨´ÓÊı¾İ¿â»ò Claims£©
-                string? creditStr = User.FindFirst("CreditScore")?.Value;
-                int creditScore = string.IsNullOrEmpty(creditStr) ? 60 : int.Parse(creditStr);
-
-                Console.WriteLine($"Role: {role}, CreditScore: {creditScore}");
-
-                // 4. µ÷ÓÃ BorrowRuleCalculator ¼ÆËã×îÖÕÌìÊı
+                // ä½¿ç”¨ BorrowRuleCalculator è®¡ç®—å€Ÿé˜…å¤©æ•°
                 int finalDays = BorrowRuleCalculator.CalculateBorrowDays(role, creditScore, _c);
 
-                // 5. µÃµ½×îÖÕ¹é»¹ÈÕÆÚ
+                // è®¡ç®—åˆ°æœŸæ—¥æœŸ
                 var dueDate = DateTime.Now.AddDays(finalDays);
 
 
@@ -68,16 +92,14 @@ namespace WebLibrary.Pages.Borrow
                 var lastFinedDate = DateTime.Now; // Default to now, can be updated later if needed
                 var status = "lending";
                 var renewTimes = 0;
-                using var cmd_find_book_id = new Oracle.ManagedDataAccess.Client.OracleCommand(
-                    "SELECT BOOK_ID FROM BOOK WHERE ISBN = :isbn", conn);
-                cmd_find_book_id.Parameters.Add("isbn", BookISBN);
-                var bookId = cmd_find_book_id.ExecuteScalar();
+                
+                // ä½¿ç”¨è¡Œé”æŸ¥æ‰¾å¹¶é”å®šå¯ç”¨å‰¯æœ¬ï¼ˆé˜²æ­¢å¹¶å‘é—®é¢˜ï¼‰
                 using var cmd_find_available_copy = new Oracle.ManagedDataAccess.Client.OracleCommand(
-                    "SELECT COPY_ID FROM COPY WHERE BOOK_ID = :bookId AND STATUS = 'AVAILABLE' AND rownum = 1", conn);
+                    "SELECT COPY_ID FROM COPY WHERE BOOK_ID = :bookId AND STATUS = 'AVAILABLE' AND rownum = 1 FOR UPDATE", conn);
                 cmd_find_available_copy.Parameters.Add("bookId", bookId);
                 var copyId = cmd_find_available_copy.ExecuteScalar();
 
-                if (copyId != null) // ¸üĞÂBORROWRECORD±í¡¢COPY±íºÍ BOOK±í
+                if (copyId != null) // ï¿½ï¿½ï¿½ï¿½BORROWRECORDï¿½ï¿½ï¿½ï¿½COPYï¿½ï¿½ï¿½ï¿½ BOOKï¿½ï¿½
                 {
                     using var cmd_insert_record = new Oracle.ManagedDataAccess.Client.OracleCommand(
                         "INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, LAST_FINED_DATE, STATUS, RENEW_TIMES) " +
@@ -100,22 +122,22 @@ namespace WebLibrary.Pages.Borrow
                     //com_update_available_copy.Parameters.Add("bookId", int.Parse(bookId.ToString()!));
                     //com_update_available_copy.ExecuteNonQuery();
                     
-                    //¸üĞÂborrow_count
+                    //ï¿½ï¿½ï¿½ï¿½borrow_count
                     using var cmd_update_borrow_count = new Oracle.ManagedDataAccess.Client.OracleCommand(
                         "UPDATE BOOK SET BORROW_COUNT = NVL(BORROW_COUNT, 0) + 1 WHERE BOOK_ID = :bookId", conn);
                     cmd_update_borrow_count.Parameters.Add("bookId", bookId);
                     cmd_update_borrow_count.ExecuteNonQuery();
 
-                    TempData["Message"] = "½èÔÄ³É¹¦£¡ÇëÔÚ¹æ¶¨Ê±¼äÄÚ¹é»¹»òĞø½è¡£";
+                    TempData["Message"] = $"å€Ÿä¹¦æˆåŠŸï¼{message}åº”åœ¨{finalDays}å¤©å†…å½’è¿˜å›¾ä¹¦ã€‚";
                 }
                 else
                 {
-                    TempData["ErrorMessage"] = "¸ÃÍ¼Êéµ±Ç°Ã»ÓĞ¿É½èÔÄµÄ¸±±¾£¬ÇëÉÔºóÔÙÊÔ»òÑ¡ÔñÆäËûÍ¼Êé¡£";
+                    TempData["ErrorMessage"] = "è¯¥å›¾ä¹¦å½“å‰æ²¡æœ‰å¯å€Ÿé˜…çš„å‰¯æœ¬ï¼Œè¯·ç¨åå†è¯•æˆ–é€‰æ‹©å…¶ä»–å›¾ä¹¦ã€‚";
                 }
             }
             else
             {
-                TempData["ErrorMessage"] = "ÇëÊäÈëÓĞĞ§µÄISBNºÅ¡£";
+                TempData["ErrorMessage"] = "è¯·è¾“å…¥æœ‰æ•ˆçš„ISBNå·ã€‚";
             }
         }
     }

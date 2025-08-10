@@ -40,7 +40,13 @@
                     <div class="col-md-4"><label asp-for="SearchISBN" class="form-label">ISBN</label><input asp-for="SearchISBN" class="form-control" /></div>
                     <div class="col-md-4"><label asp-for="SearchPublisher" class="form-label">出版社</label><input asp-for="SearchPublisher" class="form-control" /></div>
                     <div class="col-md-4"><label asp-for="SearchPublicationDate" class="form-label">出版日期</label><input asp-for="SearchPublicationDate" type="date" class="form-control" /></div>
-                    <div class="col-md-4"><label asp-for="SearchCategory" class="form-label">分类</label><select asp-for="SearchCategory" class="form-select"><option value="">请选择</option>...</select></div>
+                    <div class="col-md-4"><label asp-for="SearchCategory" class="form-label">分类</label><select asp-for="SearchCategory" class="form-select">
+                        <option value="">请选择</option>
+                        @foreach (var category in Model.BookCategories)
+                        {
+                            <option value="@category.Name">@category.Name</option>
+                        }
+                    </select></div>
                 </div>
                 <div class="text-end mt-3">
                     <button type="submit" class="btn btn-success"><i class="bi bi-search"></i> 高级搜索</button>
