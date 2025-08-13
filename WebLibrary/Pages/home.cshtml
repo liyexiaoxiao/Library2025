@@ -1,10 +1,376 @@
 ﻿@page
 @model WebLibrary.Pages.homeModel
 @{
-	ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="home-sections">
+    <!-- 第一部分：包含搜索框、标题和三个白色长方形区域 -->
+    <section class="section-full home-hero">
+        <div class="section-inner">
+            <!-- 搜索框和标题在上方 -->
+            <div class="text-center text-light hero-top-section">
+                <h1 class="display-4 mb-4">欢迎来到月落书院</h1>
+                <form method="get" asp-page="/Books/Search" class="home-search">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-md-8 col-lg-7">
+                            <div class="input-group input-group-lg">
+                                <input type="text" class="form-control" name="keyword" placeholder="搜索书名、作者或ISBN..." aria-label="搜索书名、作者或ISBN" required />
+                                <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> 搜索</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- 三个白色长方形区域 -->
+            <div class="row white-rectangle-container">
+                <div class="col-md-4 mb-4">
+                    <div class="white-rectangle">
+                        <div class="rectangle-content">
+                            <div class="service-sections">
+                                <!-- 到院服务 -->
+                                <div class="service-section">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <img src="/images/service.png" alt="到院服务" />
+                                        </div>
+                                        <h4>到院服务</h4>
+                                    </div>
+                                    <ul class="service-list">
+                                        <li>读者须知 | 楼层导览</li>
+                                        <li>东馆智慧导览服务</li>
+                                        <li>预约活动 | 阅览室座位</li>
+                                        <li>办证须知 | 办一张读者证</li>
+                                        <li>交通指南 | 中心馆地图</li>
+                                    </ul>
+                                </div>
+                                
+                                <!-- 院藏资源 -->
+                                <div class="service-section">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <img src="/images/book.png" alt="院藏资源" />
+                                        </div>
+                                        <h4>院藏资源</h4>
+                                    </div>
+                                    <ul class="service-list">
+                                        <li>馆藏书目查询 (OPAC)</li>
+                                        <li>上海图书馆线上展览</li>
+                                        <li>图书 | 期刊 | 报纸 | 历史文献资源</li>
+                                        <li>数字资源 (数据库) | 在上图做研究</li>
+                                        <li>上图数字阅读 | 上图视频服务</li>
+                                    </ul>
+                                </div>
+                                
+                                <!-- 咨询服务 -->
+                                <div class="service-section">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <img src="/images/message.png" alt="咨询服务" />
+                                        </div>
+                                        <h4>咨询服务</h4>
+                                    </div>
+                                    <div class="contact-icons">
+                                        <div class="contact-icon" data-tooltip="请添加管理人员" data-image="/images/erwei.png">
+                                            <i class="bi bi-wechat"></i>
+                                            <div class="tooltip-content">
+                                                <div class="tooltip-text">请添加管理人员</div>
+                                                <div class="tooltip-image">
+                                                    <img src="/images/erwei.png" alt="二维码" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="contact-icon" data-tooltip="请至书院一楼服务处咨询">
+                                            <i class="bi bi-person"></i>
+                                            <div class="tooltip-content">
+                                                <div class="tooltip-text">请至书院一楼服务处咨询</div>
+                                            </div>
+                                        </div>
+                                        <div class="contact-icon" data-tooltip="请咨询电话1008611">
+                                            <i class="bi bi-telephone"></i>
+                                            <div class="tooltip-content">
+                                                <div class="tooltip-text">请咨询电话1008611</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="white-rectangle">
+                        <div class="rectangle-content">
+                            <h3>区域二</h3>
+                            <p>这里放置第二个区域的内容</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="white-rectangle">
+                        <div class="rectangle-content">
+                            <h3>区域三</h3>
+                            <p>这里放置第三个区域的内容</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-full section-white">
+        <div class="section-inner">
+            <div class="floor-guide-container">
+                <!-- 开放时间标题 -->
+                <div class="opening-hours-header">
+                    <div class="clock-icon">
+                        <img src="/images/clock.png" alt="开放时间" />
+                    </div>
+                    <h3>开放时间</h3>
+                </div>
+                
+                <!-- 楼层导览标题 -->
+                <div class="floor-guide-header">
+                    <h2>楼层导览</h2>
+                    <a href="#" class="view-details">查看详情>></a>
+                </div>
+                
+                <!-- 主要内容区域 -->
+                <div class="floor-guide-content">
+                    <!-- 左侧导航 -->
+                    <div class="floor-nav">
+                        <!-- 建筑区域选择 -->
+                        <div class="building-tabs">
+                            <button class="building-tab active" data-building="zhongshan">中山路院</button>
+                            <button class="building-tab" data-building="function">功能厅</button>
+                        </div>
+                        
+                        <!-- 楼层选择 -->
+                        <div class="floor-buttons" id="zhongshan-buttons">
+                            <button class="floor-btn active" data-floor="1F">1F</button>
+                            <button class="floor-btn" data-floor="2F">2F</button>
+                            <button class="floor-btn" data-floor="3F">3F</button>
+                        </div>
+                        
+                        <!-- 功能厅选择 -->
+                        <div class="floor-buttons" id="function-buttons" style="display: none;">
+                            <button class="floor-btn" data-floor="咖啡厅">咖啡厅</button>
+                            <button class="floor-btn" data-floor="演讲厅">演讲厅</button>
+                            <button class="floor-btn" data-floor="阅览室">阅览室</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧楼层图 -->
+                    <div class="floor-map">
+                        <img id="floor-image" src="/images/1F.png" alt="楼层图" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-full section-light">
+        <div class="section-inner">
+            <h2>第三部分</h2>
+            <p>这里放置第三部分内容（统计、数据或列表预览）。</p>
+        </div>
+    </section>
+
+    <section class="section-full section-dark">
+        <div class="section-inner">
+            <!-- 顶部导航信息栏 -->
+            <div class="footer-nav">
+                <button class="nav-btn active" data-content="traffic">交通信息</button>
+                <button class="nav-btn" data-content="hours">开馆时间</button>
+                <button class="nav-btn" data-content="links">友情链接</button>
+                <button class="nav-btn" data-content="about">关于我们</button>
+            </div>
+            
+            <!-- 动态内容显示区域 -->
+            <div class="footer-content">
+                <!-- 交通信息内容 -->
+                <div class="content-section active" id="traffic-content">
+                    <!-- 左侧位置信息 -->
+                    <div class="footer-left">
+                        <!-- 中山路院 -->
+                        <div class="branch-info">
+                            <div class="branch-header">
+                                <h3>中山路院</h3>
+                            </div>
+                            <div class="branch-details">
+                                <p><strong>地址:</strong> 淮海中路1555号</p>
+                                <p><strong>地铁:</strong> 10号线(上海图书馆站2号口)驾车请从高安路南门进</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧组织信息 -->
+                    <div class="footer-right">
+                        <div class="org-info">
+                            <div class="org-logo">
+                                <img src="/images/logo.png" alt="Logo" />
+                            </div>
+                            <div class="org-text">
+                                <img src="/images/title.png" alt="Title" />
+                            </div>
+                        </div>
+                        
+                        <div class="copyright-info">
+                            <p>感谢上海图书馆(上海科学技术情报研究所)提供页面范例</p>
+                            <p>同济大学软件工程数据库课程设计</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 开馆时间内容 -->
+                <div class="content-section" id="hours-content">
+                    <div class="opening-hours-content">
+                        <h3>开馆时间</h3>
+                        <div class="hours-list">
+                            <p><strong>周一：</strong>13：00-17：00</p>
+                            <p><strong>周二至周日：</strong>8：00-17：00</p>
+                            <p><strong>国定节假日：</strong>9：00-16：00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 友情链接内容 -->
+                <div class="content-section" id="links-content">
+                    <div class="friendly-links-content">
+                        <h3>友情链接</h3>
+                        <div class="links-list">
+                            <p><a href="https://www.library.sh.cn/" target="_blank">上海图书馆</a></p>
+                            <p><a href="https://sse.tongji.edu.cn/" target="_blank">同济大学软件学院</a></p>
+                            <p><a href="https://github.com/liyexiaoxiao/Library2025.git" target="_blank">项目地址</a></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 关于我们内容 -->
+                <div class="content-section" id="about-content">
+                    <div class="about-content">
+                        <h3>关于我们</h3>
+                        <div class="about-text">
+                            <p>月落书院是一个现代化的图书馆管理系统，致力于为读者提供优质的图书借阅服务。</p>
+                            <p>感谢上海图书馆(上海科学技术情报研究所)提供页面范例</p>
+                            <p>同济大学软件工程数据库课程设计</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
+
+<script>
+// 楼层切换功能
+document.addEventListener('DOMContentLoaded', function() {
+    const floorImage = document.getElementById('floor-image');
+    let currentBuilding = 'zhongshan';
+    let currentFloor = '1F';
+    
+    // 建筑区域切换功能
+    const buildingTabs = document.querySelectorAll('.building-tab');
+    const zhongshanButtons = document.getElementById('zhongshan-buttons');
+    const functionButtons = document.getElementById('function-buttons');
+    
+    buildingTabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            // 移除所有标签的active类
+            buildingTabs.forEach(t => t.classList.remove('active'));
+            
+            // 为当前标签添加active类
+            this.classList.add('active');
+            
+            // 获取建筑类型
+            const building = this.getAttribute('data-building');
+            currentBuilding = building;
+            
+            // 切换按钮组显示
+            if (building === 'zhongshan') {
+                zhongshanButtons.style.display = 'flex';
+                functionButtons.style.display = 'none';
+                
+                // 重置中山路院按钮状态
+                const zhongshanFloorBtns = zhongshanButtons.querySelectorAll('.floor-btn');
+                zhongshanFloorBtns.forEach(btn => btn.classList.remove('active'));
+                zhongshanFloorBtns[0].classList.add('active');
+                currentFloor = '1F';
+            } else if (building === 'function') {
+                zhongshanButtons.style.display = 'none';
+                functionButtons.style.display = 'flex';
+                
+                // 重置功能厅按钮状态
+                const functionFloorBtns = functionButtons.querySelectorAll('.floor-btn');
+                functionFloorBtns.forEach(btn => btn.classList.remove('active'));
+                functionFloorBtns[0].classList.add('active');
+                currentFloor = '咖啡厅';
+            }
+            
+            // 更新图片
+            updateFloorImage();
+        });
+    });
+    
+    // 楼层按钮点击事件
+    function setupFloorButtons() {
+        const allFloorButtons = document.querySelectorAll('.floor-btn');
+        
+        allFloorButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // 移除当前建筑区域所有按钮的active类
+                const currentButtonGroup = this.closest('.floor-buttons');
+                const buttonsInGroup = currentButtonGroup.querySelectorAll('.floor-btn');
+                buttonsInGroup.forEach(btn => btn.classList.remove('active'));
+                
+                // 为当前按钮添加active类
+                this.classList.add('active');
+                
+                // 获取楼层信息
+                currentFloor = this.getAttribute('data-floor');
+                
+                // 更新图片
+                updateFloorImage();
+            });
+        });
+    }
+    
+    // 更新楼层图片
+    function updateFloorImage() {
+        floorImage.src = `/images/${currentFloor}.png`;
+        floorImage.alt = `${currentFloor}平面图`;
+    }
+    
+    // 初始化楼层按钮事件
+    setupFloorButtons();
+    
+    // 底部导航按钮切换功能
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const contentSections = document.querySelectorAll('.content-section');
+    
+    navButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // 移除所有按钮的active类
+            navButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // 为当前按钮添加active类
+            this.classList.add('active');
+            
+            // 获取要显示的内容类型
+            const contentType = this.getAttribute('data-content');
+            
+            // 隐藏所有内容区域
+            contentSections.forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // 显示对应的内容区域
+            const targetContent = document.getElementById(`${contentType}-content`);
+            if (targetContent) {
+                targetContent.classList.add('active');
+            }
+        });
+    });
+});
+</script>

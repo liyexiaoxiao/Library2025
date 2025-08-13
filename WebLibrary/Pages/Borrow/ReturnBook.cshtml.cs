@@ -40,7 +40,7 @@ namespace WebLibrary.Pages.Borrow
             debugReader.Close();
 
             using var cmd = new OracleCommand(
-                @"SELECT b.title, br.due_date, br.record_id, br.copy_id
+                @"SELECT b.title, br.due_date, br.record_id, br.copy_idn
                   FROM BorrowRecord br
                   JOIN Copy c ON br.copy_id = c.copy_id
                   JOIN Book b ON c.book_id = b.book_id
