@@ -8,12 +8,12 @@ namespace WebLibrary.Pages.Admin
 {
     public class NotificationManagementModel : PageModel
     {
-        public List<string> Roles { get; } = new() { "Ñ§Éú", "Í¼Êé¹Ý¹ÜÀíÔ±", "ÆäËû½ÌÖ°¹¤" };
+        public List<string> Roles { get; } = new() { "Ñ§ï¿½ï¿½", "Í¼ï¿½ï¿½Ý¹ï¿½ï¿½ï¿½Ô±", "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö°ï¿½ï¿½" };
 
         [BindProperty] public string TargetType { get; set; } = "All"; // All/Role/User
-        [BindProperty] public string? Role { get; set; }               // ½ÇÉ«
-        [BindProperty] public string? UserId { get; set; }             // Ö¸¶¨ÓÃ»§ID
-        [BindProperty] public string Content { get; set; } = "";       // Í¨ÖªÄÚÈÝ
+        [BindProperty] public string? Role { get; set; }               // è§’è‰²
+        [BindProperty] public string? UserId { get; set; }             // æŒ‡å®šç”¨æˆ·ID
+        [BindProperty] public new string Content { get; set; } = "";       // é€šçŸ¥å†…å®¹
         [BindProperty] public string ReceiverName { get; set; } = "";
            
 
@@ -51,31 +51,31 @@ namespace WebLibrary.Pages.Admin
         {
             if (string.IsNullOrWhiteSpace(Content))
             {
-                TempData["Message"] = "ÇëÌîÐ´Í¨ÖªÄÚÈÝ";
+                TempData["Message"] = "ï¿½ï¿½ï¿½ï¿½Ð´Í¨Öªï¿½ï¿½ï¿½ï¿½";
                 return Page();
             }
-            var senderId = User.FindFirst("UserId")?.Value;// »ñÈ¡µ±Ç°¹ÜÀíÔ±ID
+            var senderId = User.FindFirst("UserId")?.Value;// ï¿½ï¿½È¡ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½Ô±ID
             switch (TargetType)
             {
                 case "All":
                     _notificationService.SendToAll(Content,senderId,ReceiverName);
-                    TempData["Message"] = "ÒÑ·¢ËÍ¸øËùÓÐÓÃ»§¡£";
+                    TempData["Message"] = "ï¿½Ñ·ï¿½ï¿½Í¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½";
                     break;
 
                 case "Role":
                     if (string.IsNullOrEmpty(Role))
                     {
-                        TempData["Message"] = "ÇëÑ¡ÔñÒ»¸ö½ÇÉ«¡£";
+                        TempData["Message"] = "ï¿½ï¿½Ñ¡ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½";
                     }
                     else
                     {
                         _notificationService.SendToRole(Role, Content,senderId,ReceiverName);
-                        TempData["Message"] = $"ÒÑ·¢ËÍ¸ø½ÇÉ«¡¸{Role}¡¹¡£";
+                        TempData["Message"] = $"ï¿½Ñ·ï¿½ï¿½Í¸ï¿½ï¿½ï¿½É«ï¿½ï¿½{Role}ï¿½ï¿½ï¿½ï¿½";
                     }
                     break;
 
                 //case "User":
-                // Role ÐèÒªÍ¨¹ý±íµ¥°ó¶¨£¬·ñÔòÎª null£¬È·±£ËüÓÐÖµ
+                // Role ï¿½ï¿½ÒªÍ¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ó¶¨£ï¿½ï¿½ï¿½ï¿½ï¿½Îª nullï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
                 /*
                 if (!string.IsNullOrEmpty(Role) && !string.IsNullOrEmpty(UserId))
                 {
@@ -83,19 +83,19 @@ namespace WebLibrary.Pages.Admin
                 }
                 else
                 {
-                    TempData["Message"] = "ÇëÌîÐ´½ÇÉ«ºÍÓÃ»§ID¡£";
+                    TempData["Message"] = "ï¿½ï¿½ï¿½ï¿½Ð´ï¿½ï¿½É«ï¿½ï¿½ï¿½Ã»ï¿½IDï¿½ï¿½";
                 }
                 break;
 
 
 
-                // µ¥·¢Ê±Í¨¹ýÐÕÃûÕÒ ID
+                // ï¿½ï¿½ï¿½ï¿½Ê±Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ID
                 if (!string.IsNullOrWhiteSpace(UserId))
                 {
                     var resolvedUserId = FindUserIdByName(ReceiverName, Role);
                     if (resolvedUserId == null)
                     {
-                        TempData["ErrorMessage"] = "ÕÒ²»µ½¸Ã½ÓÊÕÕß£¬ÇëÈ·ÈÏÐÕÃûÓë½ÇÉ«ÕýÈ·¡£";
+                        TempData["ErrorMessage"] = "ï¿½Ò²ï¿½ï¿½ï¿½ï¿½Ã½ï¿½ï¿½ï¿½ï¿½ß£ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½È·ï¿½ï¿½";
                         return Page();
                     }
 
@@ -111,13 +111,13 @@ namespace WebLibrary.Pages.Admin
                 case "User":
                     if (string.IsNullOrWhiteSpace(ReceiverName))
                     {
-                        TempData["ErrorMessage"] = "ÇëÌîÐ´½ÓÊÕÈËÐÕÃû¡£";
+                        TempData["ErrorMessage"] = "ï¿½ï¿½ï¿½ï¿½Ð´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½";
                         return Page();
                     }
                     var resolvedUserId = FindUserIdByName(ReceiverName, Role!);
                     if (resolvedUserId == null)
                     {
-                        TempData["ErrorMessage"] = "ÕÒ²»µ½¸Ã½ÓÊÕÕß£¬ÇëÈ·ÈÏÐÕÃûÓë½ÇÉ«ÕýÈ·¡£";
+                        TempData["ErrorMessage"] = "ï¿½Ò²ï¿½ï¿½ï¿½ï¿½Ã½ï¿½ï¿½ï¿½ï¿½ß£ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É«ï¿½ï¿½È·ï¿½ï¿½";
                         return Page();
                     }
                     _notificationService.SendToUser(
@@ -127,14 +127,14 @@ namespace WebLibrary.Pages.Admin
                         senderId: senderId!,
                         receiverName: ReceiverName
                     );
-                    TempData["Message"] = $"ÒÑ·¢ËÍ¸øÓÃ»§¡¸{ReceiverName}¡¹¡£";
+                    TempData["Message"] = $"ï¿½Ñ·ï¿½ï¿½Í¸ï¿½ï¿½Ã»ï¿½ï¿½ï¿½{ReceiverName}ï¿½ï¿½ï¿½ï¿½";
                     break;
 
 
                     
 
                 default:
-                    TempData["Message"] = "Î´ÖªµÄ½ÓÊÕÀàÐÍ¡£";
+                    TempData["Message"] = "Î´Öªï¿½Ä½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¡ï¿½";
                     break;
             }
 

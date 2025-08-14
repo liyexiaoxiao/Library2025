@@ -14,7 +14,7 @@ namespace WebLibrary.Pages.Notification
 
         public DateTime CreateTime { get; private set; }
         public string SenderId { get; private set; } = "";
-        public string Content { get; private set; } = "";
+        public new string Content { get; private set; } = "";
 
         private readonly IConfiguration _config;
         public ReceivedNotificationDetailModel(IConfiguration config) => _config = config;
@@ -27,10 +27,10 @@ namespace WebLibrary.Pages.Notification
 
             string table = roleCn switch
             {
-                "Ñ§Éú" => "NOTIFICATIONS_STUDENT",
-                "Í¼Êé¹Ý¹ÜÀíÔ±" => "NOTIFICATIONS_LIBRARIAN",
-                "ÆäËû½ÌÖ°¹¤" => "NOTIFICATIONS_STAFF",
-                _ => throw new ArgumentException("Î´Öª½ÇÉ«")
+                "Ñ§ï¿½ï¿½" => "NOTIFICATIONS_STUDENT",
+                "Í¼ï¿½ï¿½Ý¹ï¿½ï¿½ï¿½Ô±" => "NOTIFICATIONS_LIBRARIAN",
+                "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö°ï¿½ï¿½" => "NOTIFICATIONS_STAFF",
+                _ => throw new ArgumentException("Î´Öªï¿½ï¿½É«")
             };
 
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
@@ -50,7 +50,7 @@ SELECT SENDER_ID, CONTENT, IS_READ, CREATE_TIME
                 Content = reader.GetString(1);
                 CreateTime = reader.GetDateTime(3);
 
-                // ±ê¼ÇÎªÒÑ¶Á
+                // ï¿½ï¿½ï¿½Îªï¿½Ñ¶ï¿½
                 if (reader.GetInt32(2) == 0)
                 {
                     MarkAsRead(conn, table, Id);

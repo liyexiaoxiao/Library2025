@@ -9,46 +9,57 @@ namespace WebLibrary.Pages.Account
         private readonly IConfiguration _config;
         public ForgotPasswordModel(IConfiguration config) => _config = config;
 
-        [BindProperty] public string Email { get; set; }=string.Empty;
+        [BindProperty] public string Email { get; set; } = string.Empty;
+        public string ErrorMessage { get; set; } = string.Empty;
 
         public async Task<IActionResult> OnPostAsync()
         {
-            using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
-            await conn.OpenAsync();
-
-            // ÑéÖ¤ÓÊÏäÊÇ·ñ´æÔÚ
-            using var cmd = new OracleCommand(
-            "SELECT user_id FROM Users WHERE Email = :email", conn);
-            cmd.Parameters.Add("email", Email);
-            var userId = (int?)await cmd.ExecuteScalarAsync();
-            if (userId == null)
+            try
             {
-                ModelState.AddModelError("", "ÓÃ»§²»´æÔÚ");
+                using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                // éªŒè¯é‚®ç®±æ˜¯å¦å­˜åœ¨
+                using var cmd = new OracleCommand(
+                    "SELECT user_id FROM Users WHERE Email = :email", conn);
+                cmd.Parameters.Add("email", Email);
+                var userId = (int?)await cmd.ExecuteScalarAsync();
+                if (userId == null)
+                {
+                    ErrorMessage = "ç”¨æˆ·ä¸å­˜åœ¨";
+                    return Page();
+                }
+
+                // æŸ¥è¯¢å®‰å…¨é—®é¢˜
+                using var questioncmd = new OracleCommand(
+                    "SELECT question_text FROM SecurityQuestions WHERE user_id = :id ORDER BY question_number", conn);
+                questioncmd.Parameters.Add("id", userId.Value);
+
+                var questions = new List<string>();
+                using var reader = await questioncmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    questions.Add(reader.GetString(0));
+                }
+
+                if (questions.Count < 2)
+                {
+                    ErrorMessage = "è®¾ç½®çš„å®‰å…¨é—®é¢˜ä¸è¶³ï¼Œæ— æ³•é€šè¿‡å®‰å…¨é—®é¢˜é‡ç½®å¯†ç ï¼Œè¯·è”ç³»ç®¡ç†å‘˜ååŠ©";
+                    return Page();
+                }
+
+                HttpContext.Session.SetInt32("ResetUserId", userId.Value);
+                return RedirectToPage("SecurityQuestions", new
+                {
+                    q1 = questions[0],
+                    q2 = questions[1]
+                });
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "å¤„ç†è¯·æ±‚æ—¶å‘ç”Ÿé”™è¯¯ï¼Œè¯·ç¨åé‡è¯•";
                 return Page();
             }
-
-            //²éÑ¯ÃÜ±£ÎÊÌâ
-            using var questioncmd = new OracleCommand(
-                "SELECT question_text"+"FROM SequrityQuestions"+"WHERE user_id = :id"+"ORDER BY question_number", conn);
-            questioncmd.Parameters.Add("id", userId.Value);
-
-            var questions = new List<string>();
-            using var reader = await questioncmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-            {
-                questions.Add(reader.GetString(0));
-            }
-
-            if (questions.Count < 2) {
-                ModelState.AddModelError("", "ÉèÖÃµÄÃÜ±£ÎÊÌâÉÙÓÚÁ½¸ö£¬ÎŞ·¨Í¨¹ıÃÜ±£ÎÊÌâÖØÖÃÃÜÂë£¬ÇëÁªÏµ¹ÜÀíÔ±ÒÔĞ­Öú");
-                return Page();
-            }
-            HttpContext.Session.SetInt32("ResetUserId", userId.Value);
-            return RedirectToPage("SecurityQuestions", new
-            {
-                q1 = questions[0],
-                q2 = questions[1]
-            });
         }
     }
 }
