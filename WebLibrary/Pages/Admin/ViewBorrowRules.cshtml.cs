@@ -15,6 +15,8 @@ namespace WebLibrary.Pages.Admin
             public int MinDays { get; set; }
             public int MaxDays { get; set; }
             public int MaxBooks { get; set; }
+
+            public int OriginDays { get; set; }
         }
 
         public class CreditRuleModel
@@ -24,6 +26,8 @@ namespace WebLibrary.Pages.Admin
             public int BonusBooks { get; set; }
             public int PenaltyThreshold { get; set; }
             public int PenaltyBooks { get; set; }
+
+            public int PenaltyDays { get; set; } 
         }
 
         public List<RoleRule> RoleRules { get; private set; } = new();
@@ -38,7 +42,7 @@ namespace WebLibrary.Pages.Admin
             conn.Open();
 
             // 1. 查询 BORROW_RULES
-            using (var cmd = new OracleCommand("SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS FROM BORROW_RULES", conn))
+            using (var cmd = new OracleCommand("SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS, ORIGIN_DAYS FROM BORROW_RULES", conn))
             using (var reader = cmd.ExecuteReader())
             {
                 while (reader.Read())
@@ -48,14 +52,15 @@ namespace WebLibrary.Pages.Admin
                         RoleName = reader.GetString(0),
                         MinDays = reader.GetInt32(1),
                         MaxDays = reader.GetInt32(2),
-                        MaxBooks = reader.GetInt32(3)
+                        MaxBooks = reader.GetInt32(3),
+                        OriginDays = reader.GetInt32(4)
                     });
                 }
             }
 
             // 2. 查询 CREDIT_RULES（只取一条）
             using (var cmd = new OracleCommand(@"
-SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS 
+SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS,PENALTY_DAYS
 FROM CREDIT_RULES 
 WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)", conn))
             using (var reader = cmd.ExecuteReader())
@@ -68,7 +73,8 @@ WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)", conn))
                         BonusDays = reader.GetInt32(1),
                         BonusBooks = reader.GetInt32(2),
                         PenaltyThreshold = reader.GetInt32(3),
-                        PenaltyBooks = reader.GetInt32(4)
+                        PenaltyBooks = reader.GetInt32(4),
+                        PenaltyDays = reader.GetInt32(5)
                     };
                 }
             }

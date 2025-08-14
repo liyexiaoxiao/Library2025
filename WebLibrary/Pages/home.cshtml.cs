@@ -14,7 +14,7 @@ namespace WebLibrary.Pages
 
         public void OnGet()
         {
-
+            ViewData["BodyClass"] = "home-page";
         }
     }
 }

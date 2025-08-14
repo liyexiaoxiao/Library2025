@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.VisualBasic;
 using Oracle.ManagedDataAccess.Client;
 using System.Collections.Generic;
 using WebLibrary.Pages.Shared.Models;
@@ -22,14 +24,15 @@ namespace WebLibrary.Pages.Admin
         public void OnGet(string sortColumn, string sortOrder)
         {
             // 确保排序列合法
-            var validColumns = new List<string> { "BOOK_ID", "TITLE", "AUTHOR", "ISBN", "CATEGORY_ID", "publisher", "PUBLISHED_DATE" };  // 这里列出你的合法列名
+            var validColumns = new List<string> { "RECORD_ID", "USER_ID", "COPY_ID", "BORROW_DATE", "DUE_DATE", "STATUS", "RENEW_TIMES", "RETURN_DATE", "LAST_FINED_DATE"
+                                    };  // 这里列出你的合法列名
 
-            if (!validColumns.Contains(sortColumn)) sortColumn = "BOOK_ID";  // 默认排序列
+            if (!validColumns.Contains(sortColumn)) sortColumn = "RECORD_ID";  // 默认排序列
             // 确保排序顺序合法
             if (sortOrder != "ASC" && sortOrder != "DESC") sortOrder = "ASC";  // 默认升序
             // 打印调试信息
 
-            SortColumn = (sortColumn ?? "BOOK_ID").ToUpperInvariant();
+            SortColumn = (sortColumn ?? "RECORD_ID").ToUpperInvariant();
             SortOrder = (sortOrder ?? "ASC").ToUpperInvariant();
 
             Console.WriteLine($"Sorting by column: {sortColumn}, Order: {sortOrder}");
@@ -40,7 +43,7 @@ namespace WebLibrary.Pages.Admin
             conn.Open();
 
             // 获取列名
-            var columnQuery = "SELECT column_name FROM user_tab_columns WHERE table_name = 'BOOK'";
+            var columnQuery = "SELECT column_name FROM user_tab_columns WHERE table_name = 'BORROWRECORD'";
             using var cmd = new OracleCommand(columnQuery, conn);
             using var reader = cmd.ExecuteReader();
 
@@ -50,7 +53,7 @@ namespace WebLibrary.Pages.Admin
             }
 
             // 获取表数据并按照排序列和排序顺序排序
-            var dataQuery = $"SELECT * FROM book ORDER BY {SortColumn} {SortOrder}";  // 动态排序查询
+            var dataQuery = $"SELECT * FROM BORROWRECORD ORDER BY {SortColumn} {SortOrder}";  // 动态排序查询
             using var dataCmd = new OracleCommand(dataQuery, conn);
             using var dataReader = dataCmd.ExecuteReader();
 
@@ -64,5 +67,6 @@ namespace WebLibrary.Pages.Admin
                 TableData.Add(rowData);  // 将数据行加入结果列表
             }
         }
+
     }
 }

@@ -1,9 +1,11 @@
-﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Hosting;
+﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
+using System;
+using System.Security.Claims; 
+using System.Threading;
+using System.Threading.Tasks;
+using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Services
 {
@@ -11,12 +13,14 @@ namespace WebLibrary.Services
     {
         private readonly ILogger<BorrowStatusUpdateService> _logger;
         private readonly string _connectionString;
+        //private readonly ViolationCreditRuleService _ruleService;
         private readonly TimeSpan _checkInterval = TimeSpan.FromHours(24); // 每天检查一次
 
         public BorrowStatusUpdateService(IConfiguration config, ILogger<BorrowStatusUpdateService> logger)
         {
             _connectionString = config.GetConnectionString("OracleDb");
             _logger = logger;
+            //_ruleService = ruleService;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -44,6 +48,60 @@ namespace WebLibrary.Services
                 {
                     break;
                 }
+            }
+        }
+        /*
+        private async Task<int> CountPastViolations(OracleConnection conn, OracleTransaction tx, int userId)
+        {
+            using var cmd = new OracleCommand(
+                "SELECT COUNT(*) FROM violation_record WHERE user_id = :uid AND type = 'overdue'", conn)
+            { Transaction = tx };
+            cmd.Parameters.Add("uid", userId);
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+        }
+
+        private async Task<int> GetCurrentCredit(OracleConnection conn, OracleTransaction tx, int userId)
+        {
+            using var cmd = new OracleCommand(
+                "SELECT CREDIT_SCORE FROM USERS WHERE USER_ID = :uid", conn)
+            { Transaction = tx };
+            cmd.Parameters.Add("uid", userId);
+            var obj = await cmd.ExecuteScalarAsync();
+            return obj == null ? 0 : Convert.ToInt32(obj);
+        }
+        */
+
+
+        private async Task<int> GetCurrentCredit(OracleConnection conn, OracleTransaction transaction, int userId)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = transaction;
+            cmd.CommandText = "SELECT CREDIT_SCORE FROM USERS WHERE USER_ID = :uid";
+            cmd.Parameters.Add("uid", userId);
+
+            var result = await cmd.ExecuteScalarAsync();
+            return result != null && result != DBNull.Value ? Convert.ToInt32(result) : 60;
+        }
+        public class CreditCalculator
+        {
+            public static (int Delta, int NewScore) ComputeCreditChange(
+     int currentCredit,
+     DateTime dueDate,
+     int firstPeriodDays,
+     int firstPeriodPenalty,
+     int extraDailyPenalty)
+            {
+                int overdueDays = (DateTime.Today - dueDate.Date).Days;
+
+                if (overdueDays <= 0)
+                    return (0, currentCredit); // 未逾期
+
+                int delta = overdueDays <= firstPeriodDays
+                    ? -firstPeriodPenalty
+                    : -firstPeriodPenalty - (overdueDays - firstPeriodDays) * extraDailyPenalty;
+
+                int newScore = Math.Max(0, currentCredit + delta);
+                return (delta, newScore);
             }
         }
 
@@ -80,6 +138,10 @@ namespace WebLibrary.Services
                 cmdFineOverdues.Transaction = transaction;
                 using var readerOverdues = await cmdFineOverdues.ExecuteReaderAsync();
 
+
+
+
+
                 while (await readerOverdues.ReadAsync())
                 {
                     int recordId = readerOverdues.GetInt32(0);
@@ -98,6 +160,108 @@ namespace WebLibrary.Services
 
                     await cmdInsertViolation.ExecuteNonQueryAsync();
                     _logger.LogInformation($"记录了用户{userId}的逾期不还违规行为，相关借阅记录ID为{recordId}");
+
+
+                    // 当前日期（只比较日期，忽略时间）
+                    DateTime today = DateTime.Today;
+                    int daysOverdue = (today - dueDate.Date).Days;
+
+                    // 2. 读取当前信用分
+                    int currScore = await GetCurrentCredit(conn, transaction, userId);
+
+                    // 3. 计算扣分（核心逻辑）
+                    int delta = 0;
+
+                    if (daysOverdue <= 5)
+                    {
+                        delta = 10; // 5天内扣10分
+                    }
+                    else
+                    {
+                        delta = 10 + (daysOverdue - 5) * 3; // 超过5天：10 + 每天3分
+                    }
+                    int newScore = Math.Max(0, currScore - delta); // 信用分不低于0
+
+                    // 4. 更新用户信用分
+                    using var cmdUpd = new OracleCommand(
+                        "UPDATE USERS SET CREDIT_SCORE = :cs WHERE USER_ID = :uid", conn)
+                    {
+                        Transaction = transaction
+                    };
+                    cmdUpd.Parameters.Add("cs", newScore);
+                    cmdUpd.Parameters.Add("uid", userId);
+                    await cmdUpd.ExecuteNonQueryAsync();
+
+                    _logger.LogInformation($"用户{userId}信用分由{currScore}变为{newScore}，本次扣分：{delta}分（逾期{daysOverdue}天）");
+
+                    //更新信用分
+
+
+                    /*
+                    // —— 新增扣分逻辑 ——
+                    // 读取当前规则
+                    var rule = _ruleService.GetCurrentRule();
+                    // 计算逾期天数和历史逾期次数
+                    //int daysOverdue = (DateTime.Today - dueDate.Date).Days;
+                    int pastCount = await CountPastViolations(conn, transaction, userId);
+
+                    // 取当前信用分
+                    int currScore = await GetCurrentCredit(conn, transaction, userId);
+
+                    // 调用计算器
+                    
+                    var (delta, newScore) = CreditCalculator.ComputeCreditChange(
+                        currentCredit: currScore,
+                        dueDate: dueDate.Date,                 
+                        rule: rule);
+                    
+                    
+                    // 更新用户信用分
+                    using var cmdUpd = new OracleCommand(
+                        "UPDATE USERS SET CREDIT_SCORE = :cs WHERE USER_ID = :uid", conn)
+                    { Transaction = transaction };
+                    cmdUpd.Parameters.Add("cs", newScore);
+                    cmdUpd.Parameters.Add("uid", userId);
+                    await cmdUpd.ExecuteNonQueryAsync();
+
+                    _logger.LogInformation($"用户{userId}信用分由{currScore}变为{newScore}，delta={delta}");
+                    */
+
+                    /*
+                    // —— 新增：直接读取规则，不使用注入服务 —— //
+                    int firstPeriodDays = 7, firstPeriodPenalty = 5, extraDailyPenalty = 1;
+
+                    using (var cmdRule = conn.CreateCommand())
+                    {
+                        cmdRule.Transaction = transaction;
+                        cmdRule.CommandText = @"
+        SELECT FIRST_PERIOD_DAYS, FIRST_PERIOD_PENALTY, EXTRA_DAILY_PENALTY
+        FROM VIOLATION_CREDIT_RULE
+        WHERE ROWNUM = 1";
+                        using var readerRule = await cmdRule.ExecuteReaderAsync();
+                        if (await readerRule.ReadAsync())
+                        {
+                            firstPeriodDays = readerRule.GetInt32(0);
+                            firstPeriodPenalty = readerRule.GetInt32(1);
+                            extraDailyPenalty = readerRule.GetInt32(2);
+                        }
+                    }
+
+                    //  正确获取信用分
+                    string? creditStr = User.FindFirst("CreditScore")?.Value;
+
+                    int currScore = string.IsNullOrEmpty(creditStr) ? 60 : int.Parse(creditStr);
+
+
+                    var (delta, newScore) = CreditCalculator.ComputeCreditChange(
+       currentCredit: currScore,
+       dueDate: dueDate,
+       firstPeriodDays: firstPeriodDays,
+       firstPeriodPenalty: firstPeriodPenalty,
+       extraDailyPenalty: extraDailyPenalty);
+
+
+                    */
                 }
 
                 // 更新逾期归还状态（如果实际归还日期在逾期后）

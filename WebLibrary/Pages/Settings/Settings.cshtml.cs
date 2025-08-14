@@ -7,8 +7,10 @@ namespace WebLibrary.Pages.Settings
 {
     public class SettingsModel : PageModel
     {
+        private bool IsAdmin { get; set; }
         public void OnGet()
         {
+            IsAdmin = User.IsInRole("图书馆管理员");
         }
 
         public async Task<IActionResult> OnPostLogoutAsync()

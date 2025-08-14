@@ -11,13 +11,16 @@ namespace WebLibrary.Pages.Admin
     {
         public List<string> Roles { get; } = new() { "学生", "图书馆管理员", "其他教职工" };
         // 本地缓存，从数据库或表单读来的值
-        public Dictionary<string, (int MinDays, int MaxDays, int MaxBooks)> Rules { get; private set; } = new();
+        public Dictionary<string, (int MinDays, int MaxDays, int MaxBooks,int OriginDays)> Rules { get; private set; } = new();
 
         [BindProperty] public int CreditBonusThreshold { get; set; }
         [BindProperty] public int CreditBonusDays { get; set; }
         [BindProperty] public int CreditBonusBooks { get; set; }
         [BindProperty] public int CreditPenaltyThreshold { get; set; }
         [BindProperty] public int CreditPenaltyBooks { get; set; }
+
+        [BindProperty] public int CreditPenaltyDays { get; set; }
+
 
         private readonly IConfiguration _config;
         public BorrowRuleManagementModel(IConfiguration config) => _config = config;
@@ -29,7 +32,7 @@ namespace WebLibrary.Pages.Admin
         {
             // 初始化字典
             foreach (var role in Roles)
-                Rules[role] = (1, 1, 1);
+                Rules[role] = (1, 1, 1,1);
 
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
@@ -38,7 +41,7 @@ namespace WebLibrary.Pages.Admin
             using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = @"
-SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS
+SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS,ORIGIN_DAY
   FROM BORROW_RULES";
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
@@ -47,8 +50,9 @@ SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS
                     var min = reader.GetInt32(1);
                     var max = reader.GetInt32(2);
                     var mb = reader.GetInt32(3);
+                    var od = reader.GetInt32(4);
                     if (Rules.ContainsKey(role))
-                        Rules[role] = (min, max, mb);
+                        Rules[role] = (min, max, mb,od);
                 }
             }
 
@@ -56,7 +60,7 @@ SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS
             using (var cmd2 = conn.CreateCommand())
             {
                 cmd2.CommandText = @"
-SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS
+SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS, PENALTY_DAYS
   FROM CREDIT_RULES
  WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)";
                 using var r2 = cmd2.ExecuteReader();
@@ -67,6 +71,7 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOK
                     CreditBonusBooks = r2.GetInt32(2);
                     CreditPenaltyThreshold = r2.GetInt32(3);
                     CreditPenaltyBooks = r2.GetInt32(4);
+                    CreditPenaltyDays = r2.GetInt32(5);
                 }
             }
         }
@@ -82,7 +87,8 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOK
                 var minDays = int.Parse(Request.Form[$"{role}-MinDays"]);
                 var maxDays = int.Parse(Request.Form[$"{role}-MaxDays"]);
                 var maxBooks = int.Parse(Request.Form[$"{role}-MaxBooks"]);
-                Rules[role] = (minDays, maxDays, maxBooks);
+                var originDays = int.Parse(Request.Form[$"{role}-OriginDays"]);
+                Rules[role] = (minDays, maxDays, maxBooks,originDays);
             }
 
             CreditBonusThreshold = int.Parse(Request.Form["CreditBonusThreshold"]);
@@ -90,6 +96,7 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOK
             CreditBonusBooks = int.Parse(Request.Form["CreditBonusBooks"]);
             CreditPenaltyThreshold = int.Parse(Request.Form["CreditPenaltyThreshold"]);
             CreditPenaltyBooks = int.Parse(Request.Form["CreditPenaltyBooks"]);
+            CreditPenaltyDays = int.Parse(Request.Form["CreditPenaltyDays"]);
 
             // 写入数据库
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
@@ -98,21 +105,22 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOK
             // 1. 更新 BORROW_RULES 表
             foreach (var role in Roles)
             {
-                var (minD, maxD, mb) = Rules[role];
+                var (minD, maxD, mb,od) = Rules[role];
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = @"
 MERGE INTO BORROW_RULES tgt
 USING (SELECT :role AS ROLE_NAME FROM dual) src
    ON (tgt.ROLE_NAME = src.ROLE_NAME)
 WHEN MATCHED THEN
-  UPDATE SET MIN_DAYS = :minD, MAX_DAYS = :maxD, MAX_BOOKS = :mb
+  UPDATE SET MIN_DAYS = :minD, MAX_DAYS = :maxD, MAX_BOOKS = :mb,ORIGIN_DAY=:od
 WHEN NOT MATCHED THEN
-  INSERT (ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS)
-  VALUES (:role, :minD, :maxD, :mb)";
+  INSERT (ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS,ORIGIN_DAY)
+  VALUES (:role, :minD, :maxD, :mb,:od)";
                 cmd.Parameters.Add("role", role);
                 cmd.Parameters.Add("minD", minD);
                 cmd.Parameters.Add("maxD", maxD);
                 cmd.Parameters.Add("mb", mb);
+                cmd.Parameters.Add("od", od);
                 cmd.ExecuteNonQuery();
             }
 
@@ -129,15 +137,17 @@ WHEN MATCHED THEN
     BONUS_DAYS        = :bdy,
     BONUS_BOOKS       = :bbk,
     PENALTY_THRESHOLD = :pth,
-    PENALTY_BOOKS     = :pbk
+    PENALTY_BOOKS     = :pbk,
+    PENALTY_DAYS      = :pdy
 WHEN NOT MATCHED THEN
-  INSERT (BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS)
-  VALUES (:bth, :bdy, :bbk, :pth, :pbk)";
+  INSERT (BONUS_THRESHOLD, BONUS_DAYS, BONUS_BOOKS, PENALTY_THRESHOLD, PENALTY_BOOKS, PENALTY_DAYS)
+  VALUES (:bth, :bdy, :bbk, :pth, :pbk, :pdy)";
                 cmd2.Parameters.Add("bth", CreditBonusThreshold);
                 cmd2.Parameters.Add("bdy", CreditBonusDays);
                 cmd2.Parameters.Add("bbk", CreditBonusBooks);
                 cmd2.Parameters.Add("pth", CreditPenaltyThreshold);
                 cmd2.Parameters.Add("pbk", CreditPenaltyBooks);
+                cmd2.Parameters.Add("pdy", CreditPenaltyDays);
                 cmd2.ExecuteNonQuery();
             }
 
@@ -150,5 +160,6 @@ WHEN NOT MATCHED THEN
         public int GetMinDays(string role) => Rules.ContainsKey(role) ? Rules[role].MinDays : 1;
         public int GetMaxDays(string role) => Rules.ContainsKey(role) ? Rules[role].MaxDays : 1;
         public int GetMaxBooks(string role) => Rules.ContainsKey(role) ? Rules[role].MaxBooks : 1;
+        public int GetOriginDays(string role) =>Rules.ContainsKey(role) ? Rules[role].OriginDays : 1;
     }
 }

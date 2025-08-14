@@ -1,5 +1,5 @@
 ﻿@page
-@model WebLibrary.Pages.Admin.BorrowManagement
+@model WebLibrary.Pages.Admin.BorrowManagementModel
 @{
     ViewData["Title"] = "借阅管理";
 }
@@ -13,6 +13,11 @@
         + 新增借阅
     </button>
 </div>
+
+<a asp-page="./BorrowManagement" asp-route-handler="ExportOverdue" class="btn btn-primary">
+    导出逾期
+</a>
+
 
 <table class="table table-hover">
     <thead>
@@ -111,7 +116,8 @@
                             <input id="RenewTimes" name="RenewTimes" type="number" class="form-control" min="0" required />
                         </div>
                     </div>
-
+                    <!-- ✅ 放在这里，modal-body 开头，用户一眼就能看到错误 -->
+                    <div asp-validation-summary="All" class="text-danger"></div>
                     <div class="text-end mt-4">
                         <button type="submit" formaction="?handler=Create" class="btn btn-primary">保存</button>
                         <button type="button" class="btn btn-secondary ms-2" data-bs-dismiss="modal">取消</button>
