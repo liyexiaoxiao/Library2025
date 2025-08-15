@@ -20,10 +20,15 @@
                     <label>最长可借天数</label>
                     <input type="number" class="form-control" name="@role-MaxDays" value="@Model.GetMaxDays(role)" min="1">
                 </div>
+				
                 <div class="col-md-3">
                     <label>最多可借本数</label>
                     <input type="number" class="form-control" name="@role-MaxBooks" value="@Model.GetMaxBooks(role)" min="1">
                 </div>
+				<div class="col-md-3">
+					<label>基础可借天数</label>
+					<input type="number" class="form-control" name="@role-OriginDays" value="@Model.GetOriginDays(role)" min="1">
+				</div>
             </div>
         </div>
     }
@@ -51,7 +56,10 @@
                 <label>减借本数</label>
                 <input type="number" class="form-control" name="CreditPenaltyBooks" value="@Model.CreditPenaltyBooks">
             </div>
-
+			<div class="col-md-3">
+				<label>减借天数</label>
+				<input type="number" class="form-control" name="CreditPenaltyDays" value="@Model.CreditPenaltyDays">
+			</div>
         </div>
     </div>
 

@@ -16,13 +16,15 @@ namespace WebLibrary.Pages.Shared.Utils
         /// <returns>最终可借天数</returns>
         public static int CalculateBorrowDays(
             string role,
-            int requestedDays,
+            
             int creditScore,
             IConfiguration config)
         {
             // 默认值以防查询不到
-            int minDays = 1, maxDays = 1;
+            int minDays = 3, maxDays = 5;
             int bonusThreshold = 0, bonusDays = 0;
+            int penaltyThreshold = 0, penaltyDays = 0;
+            int requestedDays = 3;
 
             string connStr = config.GetConnectionString("OracleDb");
             using var conn = new OracleConnection(connStr);
@@ -32,7 +34,7 @@ namespace WebLibrary.Pages.Shared.Utils
             using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = @"
-SELECT MIN_DAYS, MAX_DAYS
+SELECT MIN_DAYS, MAX_DAYS,ORIGIN_DAY
   FROM BORROW_RULES
  WHERE ROLE_NAME = :role";
                 cmd.Parameters.Add("role", role);
@@ -41,14 +43,18 @@ SELECT MIN_DAYS, MAX_DAYS
                 {
                     minDays = reader.GetInt32(0);
                     maxDays = reader.GetInt32(1);
+                    requestedDays = reader.GetInt32(2);
                 }
             }
+
+            Console.WriteLine($"role:{role},minDays:{minDays},maxDays:{maxDays},requestedDays:{requestedDays}");
+
 
             // 2. 读取加分规则（取第一条）
             using (var cmd = conn.CreateCommand())
             {
                 cmd.CommandText = @"
-SELECT BONUS_THRESHOLD, BONUS_DAYS
+SELECT BONUS_THRESHOLD, BONUS_DAYS,PENALTY_THRESHOLD,PENALTY_DAYS
   FROM CREDIT_RULES
  WHERE RULE_ID = (SELECT MIN(RULE_ID) FROM CREDIT_RULES)";
                 using var reader = cmd.ExecuteReader();
@@ -56,15 +62,24 @@ SELECT BONUS_THRESHOLD, BONUS_DAYS
                 {
                     bonusThreshold = reader.GetInt32(0);
                     bonusDays = reader.GetInt32(1);
+                    penaltyThreshold = reader.GetInt32(2);
+                    penaltyDays = reader.GetInt32(3);
+
                 }
             }
-
-            // 3. clamp 用户请求的天数到[minDays, maxDays]
-            int days = Math.Min(Math.Max(requestedDays, minDays), maxDays);
-
-            // 4. 如果信用分足够，则加上 bonusDays
+            int days=requestedDays;
+            // 3. 如果信用分足够，则加上 bonusDays
             if (creditScore >= bonusThreshold)
                 days += bonusDays;
+            if (creditScore <= penaltyThreshold)
+                days -= penaltyDays;
+
+            // 4. clamp 用户请求的天数到[minDays, maxDays]
+             days = Math.Min(Math.Max(requestedDays, minDays), maxDays);
+
+           
+
+
 
             return days;
         }

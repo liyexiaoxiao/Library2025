@@ -46,28 +46,28 @@ namespace WebLibrary.Pages.Account
             // 1. 基础校验
             if (!string.IsNullOrWhiteSpace(NewPassword) && NewPassword != ConfirmPassword)
             {
-                ModelState.AddModelError(string.Empty, "两次新密码不一致");
+                ModelState.AddModelError(nameof(NewPassword), "两次新密码不一致");
                 return Page();
             }
 
             // 2. 唯一性校验 
             if (DbUniqueChecker.Exists(_c, "USER_NAME", UserName, excludeId: userId))
             {
-                ModelState.AddModelError(string.Empty, "用户名已被占用");
+                ModelState.AddModelError(nameof(UserName), "用户名已被占用");
                 return Page();
             }
 
             if (!string.IsNullOrWhiteSpace(Email) &&
                 DbUniqueChecker.Exists(_c, "EMAIL", Email, excludeId: userId))
             {
-                ModelState.AddModelError(string.Empty, "邮箱已被占用");
+                ModelState.AddModelError(nameof(Email), "邮箱已被占用");
                 return Page();
             }
 
             if (!string.IsNullOrWhiteSpace(Phone) &&
                 DbUniqueChecker.Exists(_c, "PHONE", Phone, excludeId: userId))
             {
-                ModelState.AddModelError(string.Empty, "手机号已被占用");
+                ModelState.AddModelError(nameof(Phone), "手机号已被占用");
                 return Page();
             }
 
@@ -76,12 +76,12 @@ namespace WebLibrary.Pages.Account
             conn.Open();
 
             using var cmd = new OracleCommand(@"
-                UPDATE Users
-                SET user_name = :un,
+            UPDATE Users
+            SET user_name = :un,
                 email     = :em,
                 phone     = :ph
-               {0}
-                WHERE user_id = :id", conn);
+                {0}
+            WHERE user_id = :id", conn);
 
             cmd.BindByName = true;
             if (!string.IsNullOrWhiteSpace(NewPassword))
@@ -95,8 +95,8 @@ namespace WebLibrary.Pages.Account
             }
 
             cmd.Parameters.Add("un", UserName);
-            cmd.Parameters.Add("em",string.IsNullOrWhiteSpace(Email) ? DBNull.Value : Email);
-            cmd.Parameters.Add("ph",string.IsNullOrWhiteSpace(Phone) ? DBNull.Value : Phone);
+            cmd.Parameters.Add("em", string.IsNullOrWhiteSpace(Email) ? DBNull.Value : Email);
+            cmd.Parameters.Add("ph", string.IsNullOrWhiteSpace(Phone) ? DBNull.Value : Phone);
             cmd.Parameters.Add("id", userId);
 
             cmd.ExecuteNonQuery();

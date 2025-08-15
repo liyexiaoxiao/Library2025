@@ -1,0 +1,41 @@
+﻿@page
+@model WebLibrary.Pages.Notification.ReceivedNotificationsModel
+@{
+    ViewData["Title"] = "我的通知";
+}
+
+<h4 class="text-primary mb-3">我的通知</h4>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>时间</th>
+            <th>发送者</th>
+            <th>预览</th>
+            <th>状态</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.Notifications.Count == 0)
+        {
+            <tr><td colspan="4">暂无通知</td></tr>
+        }
+        else
+        {
+            foreach (var n in Model.Notifications)
+            {
+                <tr class="@(n.IsRead ? "" : "fw-bold")">
+                    <td>@n.CreateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@n.SenderId</td>
+                    <td>
+                        <a asp-page="./ReceivedNotificationDetail"
+                           asp-route-id="@n.Id">
+                            @n.ContentPreview
+                        </a>
+                    </td>
+                    <td>@(n.IsRead ? "已读" : "未读")</td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>

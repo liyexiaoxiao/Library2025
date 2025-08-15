@@ -6,45 +6,44 @@ namespace WebLibrary.Pages.Account
 {
     public class EditSecurityQuestionsModel : PageModel
     {
-		[BindProperty]
-		public string? Question1 { get; set; }
-		[BindProperty]
-		public string? Question2 { get; set; }
-		[BindProperty]
-		public string? Question3 { get; set; }
-		[BindProperty]
-		public string? Answer1 { get; set; }
-		[BindProperty]
-		public string? Answer2 { get; set; }
-		[BindProperty]
-		public string? Answer3 { get; set; }
+        [BindProperty]
+        public string? Question1 { get; set; }
+        [BindProperty]
+        public string? Question2 { get; set; }
+        [BindProperty]
+        public string? Question3 { get; set; }
+        [BindProperty]
+        public string? Answer1 { get; set; }
+        [BindProperty]
+        public string? Answer2 { get; set; }
+        [BindProperty]
+        public string? Answer3 { get; set; }
 
-		private readonly IConfiguration _c;
-		public EditSecurityQuestionsModel(IConfiguration c) => _c = c;
+        private readonly IConfiguration _c;
+        public EditSecurityQuestionsModel(IConfiguration c) => _c = c;
 
-		public void OnGet()
+        public void OnGet()
         {
-			var userId = User.FindFirst("UserId")?.Value;
-			using var conn = new OracleConnection(_c.GetConnectionString("OracleDb"));
-			conn.Open();
-			using var questionCmd = new OracleCommand(
-				@"SELECT question_text1, question_text2, question_text3,
-						 answer_text1, answer_text2, answer_text3
-				  FROM user_answers
-				  WHERE user_id = :id", conn);
-			questionCmd.Parameters.Add("id", int.Parse(userId!));
-			using var reader = questionCmd.ExecuteReader();
-			if(reader.Read())
-			{
-				Question1 = reader["question_text1"]?.ToString();
-				Question2 = reader["question_text2"]?.ToString();
-				Question3 = reader["question_text3"]?.ToString();
-				Answer1 = reader["answer_text1"]?.ToString();
-				Answer2 = reader["answer_text2"]?.ToString();
-				Answer3 = reader["answer_text3"]?.ToString();
-			}
+            var userId = User.FindFirst("UserId")?.Value;
+            using var conn = new OracleConnection(_c.GetConnectionString("OracleDb"));
+            conn.Open();
+            using var questionCmd = new OracleCommand(
+                @"SELECT question_text1, question_text2, question_text3,
+                  answer_text1, answer_text2, answer_text3
+                  FROM user_answers
+                  WHERE user_id = :id", conn);
+            questionCmd.Parameters.Add("id", int.Parse(userId!));
+            using var reader = questionCmd.ExecuteReader();
+            if (reader.Read())
+            {
+                Question1 = reader["question_text1"]?.ToString();
+                Question2 = reader["question_text2"]?.ToString();
+                Question3 = reader["question_text3"]?.ToString();
+                Answer1 = reader["answer_text1"]?.ToString();
+                Answer2 = reader["answer_text2"]?.ToString();
+                Answer3 = reader["answer_text3"]?.ToString();
+            }
         }
-
 		public IActionResult OnPost()
 		{
 			var userId = User.FindFirst("UserId")?.Value;
@@ -53,7 +52,7 @@ namespace WebLibrary.Pages.Account
 				(!string.IsNullOrWhiteSpace(Question2) && string.IsNullOrWhiteSpace(Answer2)) ||
 				(!string.IsNullOrWhiteSpace(Question3) && string.IsNullOrWhiteSpace(Answer3)))
             {
-                TempData["ErrorMessage"] = "ÓÐµÄÎÊÌâÃ»ÓÐÌîÐ´´ð°¸";
+                TempData["ErrorMessage"] = "ï¿½Ðµï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½Ð´ï¿½ï¿½";
                 return RedirectToPage("/Account/EditSecurityQuestions");
             }
 
@@ -103,14 +102,14 @@ namespace WebLibrary.Pages.Account
 				updateCmd.Parameters.Add("a3", string.IsNullOrWhiteSpace(Answer3) ? DBNull.Value : Answer3);
 
 				updateCmd.ExecuteNonQuery();
-				TempData["SuccessMessage"] = "ÃÜ±£ÎÊÌâÒÑ±£´æ£¡";
+				TempData["SuccessMessage"] = "ï¿½Ü±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ±ï¿½ï¿½æ£¡";
 			}
 			catch (Exception ex) 
 			{
-				TempData["ErrorMessage"] = $"±£´æÊ§°Ü£º{ex.Message}";
+				TempData["ErrorMessage"] = $"ï¿½ï¿½ï¿½ï¿½Ê§ï¿½Ü£ï¿½{ex.Message}";
 			}
 
 			return RedirectToPage("/Account/EditSecurityQuestions");
-		}
-    }
+      }
+   }
 }
