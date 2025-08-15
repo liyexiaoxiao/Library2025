@@ -13,12 +13,23 @@ namespace WebLibrary.Pages.Settings
         public DataExtractModel(IConfiguration cfg) => _cfg = cfg;
         [BindProperty] public string ExtractType { get; set; } = "All";
         [BindProperty] public string ExtractFormat { get; set; } = "CSV";
-        public void OnGet()
+        private bool IsAdmin => User.Identity?.IsAuthenticated == true && User.IsInRole("图书馆管理员");
+
+        public IActionResult OnGet()
         {
+            if (!IsAdmin)
+            {
+                return Redirect("/home");
+            }
+            return Page();
         }
 
         public IActionResult OnPost()
         {
+            if (!IsAdmin)
+            {
+                return Redirect("/home");
+            }
             if (ExtractFormat == "CSV")
             {
                 using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
