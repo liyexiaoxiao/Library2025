@@ -149,7 +149,7 @@ namespace WebLibrary.Services
                     DateTime dueDate = readerOverdues.GetDateTime(2);
 
                     using var cmdInsertViolation = new OracleCommand(@"
-                        INSERT INTO violation_record(recorded_by, recorded_at, user_id, record_id, type, occured_at)
+                        INSERT INTO violation_record(recorded_by, recorded_at, user_id, record_id, type, occurred_at)
                         VALUES(:adminID, SYSDATE, :userID, :recordID, '逾期', :occurredAt)", conn);
 
                     cmdInsertViolation.Transaction = transaction;

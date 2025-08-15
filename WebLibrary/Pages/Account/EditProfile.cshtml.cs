@@ -83,6 +83,7 @@ namespace WebLibrary.Pages.Account
                 {0}
             WHERE user_id = :id", conn);
 
+            cmd.BindByName = true;
             if (!string.IsNullOrWhiteSpace(NewPassword))
             {
                 cmd.CommandText = string.Format(cmd.CommandText, ", password = :pw");
