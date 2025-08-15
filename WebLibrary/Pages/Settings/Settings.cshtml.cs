@@ -11,6 +11,14 @@ namespace WebLibrary.Pages.Settings
         public void OnGet()
         {
             IsAdmin = User.IsInRole("图书馆管理员");
+            if (!User.Identity.IsAuthenticated)
+            {
+                RedirectToPage("/Account/Login");
+            }
+            if (!IsAdmin)
+            {
+                RedirectToPage("/Index");
+            }
         }
 
         public async Task<IActionResult> OnPostLogoutAsync()
