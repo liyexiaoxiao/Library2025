@@ -24,9 +24,17 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "INSERT INTO ADMINISTRATOR.CATEGORY (CATEGORY_NAME) VALUES (:name)";
+
+            // 获取下一个 ID
+            cmd.CommandText = "SELECT ADMINISTRATOR.CATEGORY_SEQ.NEXTVAL FROM DUAL";
+            var nextId = Convert.ToInt32(cmd.ExecuteScalar());
+
+            // 插入新分类
+            cmd.CommandText = "INSERT INTO ADMINISTRATOR.CATEGORY (CATEGORY_ID, CATEGORY_NAME) VALUES (:id, :name)";
+            cmd.Parameters.Add("id", nextId);
             cmd.Parameters.Add("name", categoryName);
             cmd.ExecuteNonQuery();
+
             return RedirectToPage();
         }
 
