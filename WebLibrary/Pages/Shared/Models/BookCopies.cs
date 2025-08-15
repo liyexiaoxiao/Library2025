@@ -7,7 +7,7 @@
         // 对应 COPY.BOOK_ID
         public int BookId { get; set; }
         // 对应 COPY.STATUS
-        public bool Status { get; set; }
+        public string? Status { get; set; }
         // 对应 COPY.SHELF_LOCATION
         public string? ShelfLocation { get; set; }
         // 对应 COPY.CREATED_BY

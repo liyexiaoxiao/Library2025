@@ -84,21 +84,47 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT FROM ADMINISTRATOR.COPY WHERE BOOK_ID = :bookId";
+            cmd.CommandText = @"
+        SELECT COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT 
+        FROM ADMINISTRATOR.COPY 
+        WHERE BOOK_ID = :bookId";
             cmd.Parameters.Add("bookId", BookId);
+
             using var rdr = cmd.ExecuteReader();
             while (rdr.Read())
             {
                 BookCopies.Add(new BookCopy
                 {
-                    CopyId = Convert.ToInt32(rdr.GetDecimal(0)), // COPY_ID
-                    BookId = Convert.ToInt32(rdr.GetDecimal(1)), // BOOK_ID
-                    Status = rdr.GetString(2) == "Y", // STATUS
-                    ShelfLocation = rdr.IsDBNull(3) ? null : rdr.GetString(3), // SHELF_LOCATION
-                    CreatedBy = rdr.IsDBNull(4) ? null : rdr.GetString(4), // CREATED_BY
-                    CreatedAt = rdr.IsDBNull(5) ? (DateTime?)null : rdr.GetDateTime(5) // CREATED_AT
+                    CopyId = Convert.ToInt32(rdr.GetDecimal(0)),
+                    BookId = Convert.ToInt32(rdr.GetDecimal(1)),
+                    Status = rdr.GetString(2),              // 直接取字符串
+                    ShelfLocation = rdr.IsDBNull(3) ? null : rdr.GetString(3),
+                    CreatedBy = rdr.IsDBNull(4) ? null : rdr.GetString(4),
+                    CreatedAt = rdr.IsDBNull(5) ? (DateTime?)null : rdr.GetDateTime(5)
                 });
             }
+        }
+
+        public IActionResult OnPostSetRepairing(int copyId)
+        {
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE ADMINISTRATOR.BOOKCOPY SET STATUS = 'REPAIRING' WHERE COPY_ID = :copyId";
+            cmd.Parameters.Add("copyId", copyId);
+            cmd.ExecuteNonQuery();
+            return RedirectToPage(new { bookId = BookId });
+        }
+
+        public IActionResult OnPostSetAvailable(int copyId)
+        {
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE ADMINISTRATOR.BOOKCOPY SET STATUS = 'AVAILABLE' WHERE COPY_ID = :copyId";
+            cmd.Parameters.Add("copyId", copyId);
+            cmd.ExecuteNonQuery();
+            return RedirectToPage(new { bookId = BookId });
         }
     }
 }
