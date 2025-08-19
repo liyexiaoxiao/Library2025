@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Linq;
-using System.Transactions;
 using WebLibrary.Pages.Shared.Models;
 
 namespace WebLibrary.Pages.Admin
@@ -73,29 +72,32 @@ namespace WebLibrary.Pages.Admin
 
             if (!ModelState.IsValid)
             {
-                ReloadWithError("请填写所有必填字段", "create");
+                // 添加详细错误日志
+                var errors = string.Join("; ", ModelState
+                    .Where(x => x.Value.Errors.Count > 0)
+                    .Select(x => $"{x.Key}: {string.Join(",", x.Value.Errors.Select(e => e.ErrorMessage))}"));
+
+                ReloadWithError($"验证失败: {errors}", "create");
                 return Page();
             }
 
-            try
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // ISBN 唯一性检查
+            using (var chk = conn.CreateCommand())
             {
-                using var scope = new TransactionScope();
-                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
-                conn.Open();
-
-                // ISBN 唯一性检查
-                using (var chk = conn.CreateCommand())
+                chk.BindByName = true;
+                chk.CommandText = "SELECT 1 FROM ADMINISTRATOR.BOOK WHERE ISBN = :isbn";
+                chk.Parameters.Add("isbn", NewBook.ISBN);
+                if (chk.ExecuteScalar() != null)
                 {
-                    chk.BindByName = true;
-                    chk.CommandText = "SELECT 1 FROM ADMINISTRATOR.BOOK WHERE ISBN = :isbn";
-                    chk.Parameters.Add("isbn", NewBook.ISBN);
-                    if (chk.ExecuteScalar() != null)
-                    {
-                        throw new Exception("ISBN 已存在，无法重复添加。");
-                    }
+                    ReloadWithError("ISBN 已存在，无法重复添加。", "create");
+                    return Page();
                 }
+            }
 
-                const string sql = @"
+            const string sql = @"
 INSERT INTO ADMINISTRATOR.BOOK
  (BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER,
   PUBLICATION_DATE, CATEGORY_ID, DESCRIPTION,
@@ -106,115 +108,96 @@ VALUES
   :pubDate, :catId, :descr,
   :total, :avail)
 RETURNING BOOK_ID INTO :bookId";
-                int bookId;
-                using (var cmd = new OracleCommand(sql, conn) { BindByName = true })
-                {
-                    cmd.Parameters.Add("title", NewBook.Title);
-                    cmd.Parameters.Add("author", NewBook.Author);
-                    cmd.Parameters.Add("isbn", NewBook.ISBN);
-                    cmd.Parameters.Add("publisher", (object?)NewBook.Publisher ?? DBNull.Value);
-                    cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
-                    cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
-                    cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
-                    cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
-                    cmd.Parameters.Add("avail", NewBook.TotalCopies!.Value);
-                    var bookIdParam = cmd.Parameters.Add("bookId", OracleDbType.Decimal, 0, ParameterDirection.Output);
-                    cmd.ExecuteNonQuery();
-                    bookId = Convert.ToInt32(bookIdParam.Value);
-                }
+            int bookId;
+            using (var cmd = new OracleCommand(sql, conn) { BindByName = true })
+            {
+                cmd.Parameters.Add("title", NewBook.Title);
+                cmd.Parameters.Add("author", NewBook.Author);
+                cmd.Parameters.Add("isbn", NewBook.ISBN);
+                cmd.Parameters.Add("publisher", (object?)NewBook.Publisher ?? DBNull.Value);
+                cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
+                cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
+                cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
+                cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
+                cmd.Parameters.Add("avail", NewBook.TotalCopies!.Value);
+                var bookIdParam = cmd.Parameters.Add("bookId", OracleDbType.Decimal, 0, ParameterDirection.Output);
+                cmd.ExecuteNonQuery();
+                bookId = Convert.ToInt32(bookIdParam.Value);
+            }
 
-                for (int i = 0; i < NewBook.TotalCopies!.Value; i++)
-                {
-                    using var cmd = conn.CreateCommand();
-                    cmd.CommandText = @"
+            for (int i = 0; i < NewBook.TotalCopies!.Value; i++)
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
 INSERT INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
 VALUES (COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE)";
-                    cmd.Parameters.Add("bookId", bookId);
-                    cmd.Parameters.Add("shelfLocation", "默认位置");
-                    cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM");
-                    cmd.ExecuteNonQuery();
-                }
+                cmd.Parameters.Add("bookId", bookId);
+                cmd.Parameters.Add("shelfLocation", "默认位置");
+                cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM");
+                cmd.ExecuteNonQuery();
+            }
 
-                scope.Complete();
-                return RedirectToPage();
-            }
-            catch (Exception ex)
-            {
-                ReloadWithError($"新增失败: {ex.Message}", "create");
-                return Page();
-            }
+            return RedirectToPage();
         }
 
         /* ---------------- 编辑 ---------------- */
         public IActionResult OnPostEdit()
         {
+            // 跳过筛选字段的验证
             ModelState.Remove("SearchTerm");
             ModelState.Remove("StatusFilter");
             ModelState.Remove("CategoryFilter");
 
             if (!ModelState.IsValid || NewBook.BookId <= 0)
             {
-                ReloadWithError("请填写所有必填字段", "edit");
+                // 添加详细错误日志
+                var errors = string.Join("; ", ModelState
+                    .Where(x => x.Value.Errors.Count > 0)
+                    .Select(x => $"{x.Key}: {string.Join(",", x.Value.Errors.Select(e => e.ErrorMessage))}"));
+
+                ReloadWithError($"验证失败: {errors}", "edit");
                 return Page();
             }
 
-            try
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            // 获取原始副本数
+            int originalTotalCopies = 0;
+            using (var getTotalCmd = conn.CreateCommand())
             {
-                using var scope = new TransactionScope();
-                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
-                conn.Open();
-
-                // 获取原始数据
-                int originalTotalCopies = 0;
-                int originalAvailableCopies = 0;
-                using (var getTotalCmd = conn.CreateCommand())
+                getTotalCmd.CommandText = "SELECT TOTAL_COPIES FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
+                getTotalCmd.Parameters.Add("id", NewBook.BookId);
+                var result = getTotalCmd.ExecuteScalar();
+                if (result == null)
                 {
-                    getTotalCmd.CommandText = "SELECT TOTAL_COPIES, AVAILABLE_COPIES FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
-                    getTotalCmd.Parameters.Add("id", NewBook.BookId);
-                    using var rdr = getTotalCmd.ExecuteReader();
-                    if (rdr.Read())
-                    {
-                        originalTotalCopies = rdr.GetInt32(0);
-                        originalAvailableCopies = rdr.GetInt32(1);
-                    }
-                    else
-                    {
-                        throw new Exception("未找到要编辑的图书。");
-                    }
+                    ReloadWithError("未找到要编辑的图书。", "edit");
+                    return Page();
                 }
+                originalTotalCopies = Convert.ToInt32(result);
+            }
 
-                // ISBN 唯一性检查
-                using (var dup = conn.CreateCommand())
-                {
-                    dup.BindByName = true;
-                    dup.CommandText = @"
+            // ISBN 唯一性检查
+            using (var dup = conn.CreateCommand())
+            {
+                dup.BindByName = true;
+                dup.CommandText = @"
 SELECT 1 FROM ADMINISTRATOR.BOOK
  WHERE ISBN = :isbn AND BOOK_ID <> :id";
-                    dup.Parameters.Add("isbn", NewBook.ISBN);
-                    dup.Parameters.Add("id", NewBook.BookId);
-                    if (dup.ExecuteScalar() != null)
-                    {
-                        throw new Exception("ISBN 已存在，无法重复使用。");
-                    }
-                }
-
-                // 计算副本变化量
-                int change = NewBook.TotalCopies!.Value - originalTotalCopies;
-                int newAvailableCopies = originalAvailableCopies + change;
-
-                // 验证副本数量
-                if (change < 0 && Math.Abs(change) > originalAvailableCopies)
+                dup.Parameters.Add("isbn", NewBook.ISBN);
+                dup.Parameters.Add("id", NewBook.BookId);
+                if (dup.ExecuteScalar() != null)
                 {
-                    throw new Exception($"无法删除 {Math.Abs(change)} 本图书，只有 {originalAvailableCopies} 本可用。");
+                    ReloadWithError("ISBN 已存在，无法重复使用。", "edit");
+                    return Page();
                 }
+            }
 
-                if (newAvailableCopies < 0)
-                {
-                    throw new Exception("可用副本数不能为负数。");
-                }
+            // 计算副本变化量
+            int change = NewBook.TotalCopies!.Value - originalTotalCopies;
 
-                // 更新图书信息
-                const string sql = @"
+            // 更新图书信息
+            const string sql = @"
 UPDATE ADMINISTRATOR.BOOK
    SET TITLE            = :title,
        AUTHOR           = :author,
@@ -224,46 +207,46 @@ UPDATE ADMINISTRATOR.BOOK
        CATEGORY_ID      = :catId,
        DESCRIPTION      = :descr,
        TOTAL_COPIES     = :total,
-       AVAILABLE_COPIES = :available
+       AVAILABLE_COPIES = AVAILABLE_COPIES + :change
  WHERE BOOK_ID = :id";
 
-                using (var cmd = new OracleCommand(sql, conn) { BindByName = true })
-                {
-                    cmd.Parameters.Add("title", NewBook.Title);
-                    cmd.Parameters.Add("author", NewBook.Author);
-                    cmd.Parameters.Add("isbn", NewBook.ISBN);
-                    cmd.Parameters.Add("publisher", (object?)NewBook.Publisher ?? DBNull.Value);
-                    cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
-                    cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
-                    cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
-                    cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
-                    cmd.Parameters.Add("available", newAvailableCopies);
-                    cmd.Parameters.Add("id", NewBook.BookId);
-                    cmd.ExecuteNonQuery();
-                }
+            using (var cmd = new OracleCommand(sql, conn) { BindByName = true })
+            {
+                cmd.Parameters.Add("title", NewBook.Title);
+                cmd.Parameters.Add("author", NewBook.Author);
+                cmd.Parameters.Add("isbn", NewBook.ISBN);
+                cmd.Parameters.Add("publisher", (object?)NewBook.Publisher ?? DBNull.Value);
+                cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
+                cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
+                cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
+                cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
+                cmd.Parameters.Add("change", change);
+                cmd.Parameters.Add("id", NewBook.BookId);
+                cmd.ExecuteNonQuery();
+            }
 
-                // 调整物理副本数量
-                if (change > 0)
+            // 调整物理副本数量
+            if (change > 0)
+            {
+                // 增加副本
+                for (int i = 0; i < change; i++)
                 {
-                    // 增加副本
-                    for (int i = 0; i < change; i++)
-                    {
-                        using var cmd = conn.CreateCommand();
-                        cmd.CommandText = @"
-INSERT INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
-VALUES (COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE)";
-                        cmd.Parameters.Add("bookId", NewBook.BookId);
-                        cmd.Parameters.Add("shelfLocation", "默认位置");
-                        cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM");
-                        cmd.ExecuteNonQuery();
-                    }
-                }
-                else if (change < 0)
-                {
-                    // 减少副本 - 仅删除可删除的副本（未被借出的）
-                    int copiesToRemove = -change;
                     using var cmd = conn.CreateCommand();
                     cmd.CommandText = @"
+INSERT INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
+VALUES (COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE)";
+                    cmd.Parameters.Add("bookId", NewBook.BookId);
+                    cmd.Parameters.Add("shelfLocation", "默认位置");
+                    cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM");
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            else if (change < 0)
+            {
+                // 减少副本 - 仅删除可删除的副本（未被借出的）
+                int copiesToRemove = -change;
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
 DELETE FROM ADMINISTRATOR.COPY 
 WHERE COPY_ID IN (
     SELECT COPY_ID 
@@ -272,63 +255,27 @@ WHERE COPY_ID IN (
       AND STATUS = 'Y' 
       AND ROWNUM <= :count
 )";
-                    cmd.Parameters.Add("bookId", NewBook.BookId);
-                    cmd.Parameters.Add("count", copiesToRemove);
-                    int deletedRows = cmd.ExecuteNonQuery();
-
-                    if (deletedRows < copiesToRemove)
-                    {
-                        throw new Exception($"只删除了 {deletedRows} 本，无法删除全部请求的 {copiesToRemove} 本。");
-                    }
-                }
-
-                scope.Complete();
-                return RedirectToPage();
+                cmd.Parameters.Add("bookId", NewBook.BookId);
+                cmd.Parameters.Add("count", copiesToRemove);
+                cmd.ExecuteNonQuery();
             }
-            catch (Exception ex)
-            {
-                ReloadWithError($"编辑失败: {ex.Message}", "edit");
-                return Page();
-            }
+
+            return RedirectToPage();
         }
 
         /* ---------------- 删除 ---------------- */
         public IActionResult OnPostDelete(int id)
         {
-            try
-            {
-                using var scope = new TransactionScope();
-                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
-                conn.Open();
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
 
-                // 先删除副本
-                using (var cmd = conn.CreateCommand())
-                {
-                    cmd.BindByName = true;
-                    cmd.CommandText = "DELETE FROM ADMINISTRATOR.COPY WHERE BOOK_ID = :id";
-                    cmd.Parameters.Add("id", id);
-                    cmd.ExecuteNonQuery();
-                }
+            using var cmd = conn.CreateCommand();
+            cmd.BindByName = true;
+            cmd.CommandText = "DELETE FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
+            cmd.Parameters.Add("id", id);
+            cmd.ExecuteNonQuery();
 
-                // 再删除图书
-                using (var cmd = conn.CreateCommand())
-                {
-                    cmd.BindByName = true;
-                    cmd.CommandText = "DELETE FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
-                    cmd.Parameters.Add("id", id);
-                    cmd.ExecuteNonQuery();
-                }
-
-                scope.Complete();
-                return RedirectToPage();
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = $"删除失败: {ex.Message}";
-                LoadCategories();
-                LoadBooks();
-                return Page();
-            }
+            return RedirectToPage();
         }
 
         /* ---------------- 新增分类 ---------------- */
@@ -340,35 +287,28 @@ WHERE COPY_ID IN (
                 return Page();
             }
 
-            try
-            {
-                using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
-                conn.Open();
+            using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
+            conn.Open();
 
-                using var cmd = conn.CreateCommand();
-                cmd.BindByName = true;
-                cmd.CommandText = @"
+            using var cmd = conn.CreateCommand();
+            cmd.BindByName = true;
+            cmd.CommandText = @"
 INSERT INTO ADMINISTRATOR.CATEGORY (CATEGORY_ID, CATEGORY_NAME)
 SELECT CATEGORY_SEQ.NEXTVAL, :name
   FROM dual
  WHERE NOT EXISTS (
        SELECT 1 FROM ADMINISTRATOR.CATEGORY WHERE CATEGORY_NAME = :name
 )";
-                cmd.Parameters.Add("name", categoryName);
-                var rows = cmd.ExecuteNonQuery();
+            cmd.Parameters.Add("name", categoryName);
+            var rows = cmd.ExecuteNonQuery();
 
-                if (rows == 0)
-                {
-                    throw new Exception("该分类已存在");
-                }
-
-                return RedirectToPage();
-            }
-            catch (Exception ex)
+            if (rows == 0)
             {
-                ReloadWithError($"新增分类失败: {ex.Message}", null);
+                ReloadWithError("该分类已存在", null);
                 return Page();
             }
+
+            return RedirectToPage();
         }
 
         /* ======================================================
