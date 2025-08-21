@@ -21,6 +21,72 @@ body {
   margin-bottom: 60px;
 }
 
+/* 热门图书卡片样式 */
+.book-card {
+  border: 1px solid #e9ecef;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.book-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  border-color: #0056b3;
+}
+
+.book-card .card-body {
+  padding: 1rem;
+}
+
+.book-card .card-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 0.75rem;
+}
+
+.book-card .badge {
+  font-size: 0.9rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 50%;
+  min-width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-info {
+  margin-top: 0.75rem;
+}
+
+.book-info .text-warning {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.book-info .text-muted {
+  font-size: 0.9rem;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .book-card .card-body {
+    padding: 0.75rem;
+  }
+  
+  .book-card .card-title {
+    font-size: 1rem;
+  }
+  
+  .book-info .text-warning,
+  .book-info .text-muted {
+    font-size: 0.9rem;
+  }
+}
+
+
 /* ========== ͳһ��ɫ���� ========== */
 :root {
     --bs-primary: #0056b3;

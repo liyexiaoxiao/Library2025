@@ -15,14 +15,15 @@
                     <div class="row justify-content-center">
                         <div class="col-12 col-md-8 col-lg-7">
                             <div class="input-group input-group-lg">
-                                <input type="text" class="form-control" name="keyword" placeholder="搜索书名、作者或ISBN..." aria-label="搜索书名、作者或ISBN" required />
+                                <input type="text" class="form-control" name="keyword" placeholder="搜索书名、作者或ISBN..."
+                                    aria-label="搜索书名、作者或ISBN" required />
                                 <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> 搜索</button>
                             </div>
                         </div>
                     </div>
                 </form>
             </div>
-            
+
             <!-- 三个白色长方形区域 -->
             <div class="row white-rectangle-container">
                 <div class="col-md-4 mb-4">
@@ -45,7 +46,7 @@
                                         <li>交通指南</li>
                                     </ul>
                                 </div>
-                                
+
                                 <!-- 院藏资源 -->
                                 <div class="service-section">
                                     <div class="service-header">
@@ -61,7 +62,7 @@
                                         <li>数字资源 (数据库) | 在上图做研究</li>
                                     </ul>
                                 </div>
-                                
+
                                 <!-- 咨询服务 -->
                                 <div class="service-section">
                                     <div class="service-header">
@@ -128,13 +129,13 @@
                     </div>
                     <h3>开放时间</h3>
                 </div>
-                
+
                 <!-- 导览标题 -->
                 <div class="floor-guide-header">
                     <h2>书院导览</h2>
                     <a href="#" class="view-details">查看详情>></a>
                 </div>
-                
+
                 <!-- 主要内容区域 -->
                 <div class="floor-guide-content">
                     <!-- 左侧导航 -->
@@ -144,14 +145,14 @@
                             <button class="building-tab active" data-building="zhongshan">中山路院</button>
                             <button class="building-tab" data-building="function">功能厅</button>
                         </div>
-                        
+
                         <!-- 楼层选择 -->
                         <div class="floor-buttons" id="zhongshan-buttons">
                             <button class="floor-btn active" data-floor="1F">1F</button>
                             <button class="floor-btn" data-floor="2F">2F</button>
                             <button class="floor-btn" data-floor="3F">3F</button>
                         </div>
-                        
+
                         <!-- 功能厅选择 -->
                         <div class="floor-buttons" id="function-buttons" style="display: none;">
                             <button class="floor-btn" data-floor="咖啡厅">咖啡厅</button>
@@ -159,7 +160,7 @@
                             <button class="floor-btn" data-floor="阅览室">阅览室</button>
                         </div>
                     </div>
-                    
+
                     <!-- 右侧楼层图 -->
                     <div class="floor-map">
                         <img id="floor-image" src="/images/1F.png" alt="楼层图" />
@@ -169,10 +170,89 @@
         </div>
     </section>
 
-    <section class="section-full section-light">
+    <section class="section-full section-white">
         <div class="section-inner">
-            <h2>第三部分</h2>
-            <p>这里可以放置全馆热门图书推荐，之前做了相关页面的同学可以加进来</p>
+            <div class="d-flex justify-content-between align-items-center mb-4 position-relative">
+                <h2 class="text-primary position-absolute start-50 translate-middle-x">热门图书</h2>
+                <a href="/List/HotBookList" class="btn btn-outline-primary ms-auto">查看完整榜单</a>
+            </div>
+
+            @if (Model.HotBooks.Any() || Model.CategoryHotBooks.Any())
+            {
+                <!-- 全站热门图书 -->
+                <div class="mb-2">
+                    <div class="row">
+                        @for (int i = 0; i < Model.HotBooks.Count && i < 9; i++)
+                        {
+                            var book = Model.HotBooks[i];
+                            <div class="col-md-4 mb-2">
+                                <div class="card h-100 book-card">
+                                    <div class="card-body">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <span class="badge bg-primary me-2 fs-6">@(i + 1)</span>
+                                            <h6 class="card-title mb-0 text-truncate">@book.Title</h6>
+                                        </div>
+                                        <div class="book-info">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="text-warning">
+                                                    评分 @book.BookRating.ToString("0.0")
+                                                </span>
+                                                <span class="text-muted">
+                                                    借阅次数： @book.BorrowCount
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- 分类热门图书 -->
+                <div class="mt-5 pt-4">
+                    <h2 class="text-primary text-center mb-4">各板块热门图书</h2>
+                    <div class="row">
+                        @foreach (var category in Model.CategoryHotBooks)
+                        {
+                            <div class="col-md-4 mb-4">
+                                <div class="category-section">
+                                    <h4 class="text-info mb-3 text-center">@category.Key</h4>
+                                    <div class="d-flex flex-column">
+                                        @{
+                                            var booksToShow = category.Value.Take(3);
+                                        }
+                                        @foreach (var book in booksToShow)
+                                        {
+                                            <div class="mb-3">
+                                                <div class="card h-100 book-card">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title text-truncate">@book.Title</h6>
+                                                        <div class="book-info">
+                                                            <div class="d-flex justify-content-between align-items-center">
+                                                                <span class="text-warning">
+                                                                    评分 @book.BookRating.ToString("0.0")
+                                                                </span>
+                                                                <span class="text-muted">
+                                                                    借阅次数： @book.BorrowCount
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning">暂无热门图书数据</div>
+            }
         </div>
     </section>
 
@@ -185,7 +265,7 @@
                 <button class="nav-btn" data-content="links">友情链接</button>
                 <button class="nav-btn" data-content="about">关于我们</button>
             </div>
-            
+
             <!-- 动态内容显示区域 -->
             <div class="footer-content">
                 <!-- 交通信息内容 -->
@@ -203,7 +283,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- 右侧组织信息 -->
                     <div class="footer-right">
                         <div class="org-info">
@@ -214,7 +294,7 @@
                                 <img src="/images/title.png" alt="Title" />
                             </div>
                         </div>
-                        
+
                         <div class="copyright-info">
                             <p>感谢上海图书馆(上海科学技术情报研究所)提供页面范例</p>
                             <p>同济大学软件工程数据库课程设计</p>
@@ -241,7 +321,8 @@
                         <div class="links-list">
                             <p><a href="https://www.library.sh.cn/" target="_blank">上海图书馆</a></p>
                             <p><a href="https://sse.tongji.edu.cn/" target="_blank">同济大学软件学院</a></p>
-                            <p><a href="https://github.com/liyexiaoxiao/Library2025.git" target="_blank">项目代码托管git地址</a></p>
+                            <p><a href="https://github.com/liyexiaoxiao/Library2025.git" target="_blank">项目代码托管git地址</a>
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -263,113 +344,113 @@
 </div>
 
 <script>
-// 楼层切换功能
-document.addEventListener('DOMContentLoaded', function() {
-    const floorImage = document.getElementById('floor-image');
-    let currentBuilding = 'zhongshan';
-    let currentFloor = '1F';
-    
-    // 建筑区域切换功能
-    const buildingTabs = document.querySelectorAll('.building-tab');
-    const zhongshanButtons = document.getElementById('zhongshan-buttons');
-    const functionButtons = document.getElementById('function-buttons');
-    
-    buildingTabs.forEach(tab => {
-        tab.addEventListener('click', function() {
-            // 移除所有标签的active类
-            buildingTabs.forEach(t => t.classList.remove('active'));
-            
-            // 为当前标签添加active类
-            this.classList.add('active');
-            
-            // 获取建筑类型
-            const building = this.getAttribute('data-building');
-            currentBuilding = building;
-            
-            // 切换按钮组显示
-            if (building === 'zhongshan') {
-                zhongshanButtons.style.display = 'flex';
-                functionButtons.style.display = 'none';
-                
-                // 重置中山路院按钮状态
-                const zhongshanFloorBtns = zhongshanButtons.querySelectorAll('.floor-btn');
-                zhongshanFloorBtns.forEach(btn => btn.classList.remove('active'));
-                zhongshanFloorBtns[0].classList.add('active');
-                currentFloor = '1F';
-            } else if (building === 'function') {
-                zhongshanButtons.style.display = 'none';
-                functionButtons.style.display = 'flex';
-                
-                // 重置功能厅按钮状态
-                const functionFloorBtns = functionButtons.querySelectorAll('.floor-btn');
-                functionFloorBtns.forEach(btn => btn.classList.remove('active'));
-                functionFloorBtns[0].classList.add('active');
-                currentFloor = '咖啡厅';
-            }
-            
-            // 更新图片
-            updateFloorImage();
-        });
-    });
-    
-    // 楼层按钮点击事件
-    function setupFloorButtons() {
-        const allFloorButtons = document.querySelectorAll('.floor-btn');
-        
-        allFloorButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                // 移除当前建筑区域所有按钮的active类
-                const currentButtonGroup = this.closest('.floor-buttons');
-                const buttonsInGroup = currentButtonGroup.querySelectorAll('.floor-btn');
-                buttonsInGroup.forEach(btn => btn.classList.remove('active'));
-                
-                // 为当前按钮添加active类
+    // 楼层切换功能
+    document.addEventListener('DOMContentLoaded', function () {
+        const floorImage = document.getElementById('floor-image');
+        let currentBuilding = 'zhongshan';
+        let currentFloor = '1F';
+
+        // 建筑区域切换功能
+        const buildingTabs = document.querySelectorAll('.building-tab');
+        const zhongshanButtons = document.getElementById('zhongshan-buttons');
+        const functionButtons = document.getElementById('function-buttons');
+
+        buildingTabs.forEach(tab => {
+            tab.addEventListener('click', function () {
+                // 移除所有标签的active类
+                buildingTabs.forEach(t => t.classList.remove('active'));
+
+                // 为当前标签添加active类
                 this.classList.add('active');
-                
-                // 获取楼层信息
-                currentFloor = this.getAttribute('data-floor');
-                
+
+                // 获取建筑类型
+                const building = this.getAttribute('data-building');
+                currentBuilding = building;
+
+                // 切换按钮组显示
+                if (building === 'zhongshan') {
+                    zhongshanButtons.style.display = 'flex';
+                    functionButtons.style.display = 'none';
+
+                    // 重置中山路院按钮状态
+                    const zhongshanFloorBtns = zhongshanButtons.querySelectorAll('.floor-btn');
+                    zhongshanFloorBtns.forEach(btn => btn.classList.remove('active'));
+                    zhongshanFloorBtns[0].classList.add('active');
+                    currentFloor = '1F';
+                } else if (building === 'function') {
+                    zhongshanButtons.style.display = 'none';
+                    functionButtons.style.display = 'flex';
+
+                    // 重置功能厅按钮状态
+                    const functionFloorBtns = functionButtons.querySelectorAll('.floor-btn');
+                    functionFloorBtns.forEach(btn => btn.classList.remove('active'));
+                    functionFloorBtns[0].classList.add('active');
+                    currentFloor = '咖啡厅';
+                }
+
                 // 更新图片
                 updateFloorImage();
             });
         });
-    }
-    
-    // 更新楼层图片
-    function updateFloorImage() {
-        floorImage.src = `/images/${currentFloor}.png`;
-        floorImage.alt = `${currentFloor}平面图`;
-    }
-    
-    // 初始化楼层按钮事件
-    setupFloorButtons();
-    
-    // 底部导航按钮切换功能
-    const navButtons = document.querySelectorAll('.nav-btn');
-    const contentSections = document.querySelectorAll('.content-section');
-    
-    navButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            // 移除所有按钮的active类
-            navButtons.forEach(btn => btn.classList.remove('active'));
-            
-            // 为当前按钮添加active类
-            this.classList.add('active');
-            
-            // 获取要显示的内容类型
-            const contentType = this.getAttribute('data-content');
-            
-            // 隐藏所有内容区域
-            contentSections.forEach(section => {
-                section.classList.remove('active');
+
+        // 楼层按钮点击事件
+        function setupFloorButtons() {
+            const allFloorButtons = document.querySelectorAll('.floor-btn');
+
+            allFloorButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    // 移除当前建筑区域所有按钮的active类
+                    const currentButtonGroup = this.closest('.floor-buttons');
+                    const buttonsInGroup = currentButtonGroup.querySelectorAll('.floor-btn');
+                    buttonsInGroup.forEach(btn => btn.classList.remove('active'));
+
+                    // 为当前按钮添加active类
+                    this.classList.add('active');
+
+                    // 获取楼层信息
+                    currentFloor = this.getAttribute('data-floor');
+
+                    // 更新图片
+                    updateFloorImage();
+                });
             });
-            
-            // 显示对应的内容区域
-            const targetContent = document.getElementById(`${contentType}-content`);
-            if (targetContent) {
-                targetContent.classList.add('active');
-            }
+        }
+
+        // 更新楼层图片
+        function updateFloorImage() {
+            floorImage.src = `/images/${currentFloor}.png`;
+            floorImage.alt = `${currentFloor}平面图`;
+        }
+
+        // 初始化楼层按钮事件
+        setupFloorButtons();
+
+        // 底部导航按钮切换功能
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const contentSections = document.querySelectorAll('.content-section');
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', function () {
+                // 移除所有按钮的active类
+                navButtons.forEach(btn => btn.classList.remove('active'));
+
+                // 为当前按钮添加active类
+                this.classList.add('active');
+
+                // 获取要显示的内容类型
+                const contentType = this.getAttribute('data-content');
+
+                // 隐藏所有内容区域
+                contentSections.forEach(section => {
+                    section.classList.remove('active');
+                });
+
+                // 显示对应的内容区域
+                const targetContent = document.getElementById(`${contentType}-content`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                }
+            });
         });
     });
-});
 </script>
