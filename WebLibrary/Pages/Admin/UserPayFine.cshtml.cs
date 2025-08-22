@@ -132,7 +132,7 @@ namespace WebLibrary.Pages.Admin
                   FROM BorrowRecord br
                   JOIN Copy c ON br.copy_id = c.copy_id
                   JOIN Book b ON c.book_id = b.book_id
-                  WHERE br.user_id = :userId AND (br.status = 'lending' OR br.status = 'fined')
+                  WHERE br.user_id = :userId AND (br.status = 'lending' OR br.status = 'overdue')
                   ORDER BY br.due_date ASC", conn);
             cmd.Parameters.Add("userId", userId);
             
@@ -191,7 +191,7 @@ namespace WebLibrary.Pages.Admin
 
                 // 首先通过copyId找到对应的recordId
                 using var cmdGetRecordId = new OracleCommand(
-                    "SELECT RECORD_ID FROM BORROWRECORD WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'fined')", conn);
+                    "SELECT RECORD_ID FROM BORROWRECORD WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'overdue')", conn);
                 cmdGetRecordId.Parameters.Add("copyId", copyId);
                 cmdGetRecordId.Parameters.Add("userId", userId);
                 var recordIdObj = await cmdGetRecordId.ExecuteScalarAsync();
@@ -214,7 +214,7 @@ namespace WebLibrary.Pages.Admin
 
                 // Update the last fined date to mark fine as paid
                 using var cmdUpdateRecord = new OracleCommand(
-                    "UPDATE BORROWRECORD SET LAST_FINED_DATE = :nowDate WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'fined')", conn);
+                    "UPDATE BORROWRECORD SET LAST_FINED_DATE = :nowDate WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'overdue')", conn);
                 cmdUpdateRecord.Parameters.Add("nowDate", DateTime.Now);
                 cmdUpdateRecord.Parameters.Add("copyId", copyId);
                 cmdUpdateRecord.Parameters.Add("userId", userId);
@@ -258,7 +258,7 @@ namespace WebLibrary.Pages.Admin
 
                 // Verify the borrow record belongs to the specified user
                 using var cmdVerify = new OracleCommand(
-                    "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'fined')", conn);
+                    "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'overdue')", conn);
                 cmdVerify.Parameters.Add("recordId", recordId);
                 cmdVerify.Parameters.Add("userId", userId);
                 var exists = await cmdVerify.ExecuteScalarAsync();
@@ -368,7 +368,7 @@ namespace WebLibrary.Pages.Admin
         private async Task<int> CalculateFineAsync(int recordId, OracleConnection conn)
         {
             using var cmdGetLastFinedDate = new OracleCommand(
-                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE RECORD_ID = :recordId AND STATUS IN ('lending', 'fined')", conn);
+                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE RECORD_ID = :recordId AND STATUS IN ('lending', 'overdue')", conn);
             cmdGetLastFinedDate.Parameters.Add("recordId", recordId);
 
             using var reader = await cmdGetLastFinedDate.ExecuteReaderAsync();

@@ -123,6 +123,7 @@ namespace WebLibrary.Pages.Review
                         WHERE book_id = :book_id",
                        conn))
                             {
+                                updateCmd.BindByName = true;
                                 updateCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = bookId;
                                 await updateCmd.ExecuteNonQueryAsync();
                             }
