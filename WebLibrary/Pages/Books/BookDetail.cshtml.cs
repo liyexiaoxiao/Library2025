@@ -118,16 +118,16 @@ namespace WebLibrary.Pages.Books
                 int finalDays = BorrowRuleCalculator.CalculateBorrowDays(role, creditScore, _cfg);
                 var borrowDate = DateTime.Now;
                 var dueDate = borrowDate.AddDays(finalDays);
-                using var cmdInsert = new OracleCommand("INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES) VALUES (:rid,:uid,:cid,:bd,:dd,'lending',0)", conn);
-                cmdInsert.Parameters.Add("rid", newRecordId);
-                cmdInsert.Parameters.Add("uid", int.Parse(userId));
-                cmdInsert.Parameters.Add("cid", copyId);
-                cmdInsert.Parameters.Add("bd", borrowDate);
-                cmdInsert.Parameters.Add("dd", dueDate);
+                using var cmdInsert = new OracleCommand("INSERT INTO BORROWRECORD (RECORD_ID, USER_ID, COPY_ID, BORROW_DATE, DUE_DATE, STATUS, RENEW_TIMES) VALUES (:recordId,:userId,:copyId,:borrowDate,:dueDate,'lending',0)", conn);
+                cmdInsert.Parameters.Add("recordId", newRecordId);
+                cmdInsert.Parameters.Add("userId", int.Parse(userId));
+                cmdInsert.Parameters.Add("copyId", copyId);
+                cmdInsert.Parameters.Add("borrowDate", borrowDate);
+                cmdInsert.Parameters.Add("dueDate", dueDate);
                 await cmdInsert.ExecuteNonQueryAsync();
 
-                using var cmdUpdateCopy = new OracleCommand("UPDATE COPY SET STATUS='BORROWED' WHERE COPY_ID=:cid", conn);
-                cmdUpdateCopy.Parameters.Add("cid", copyId);
+                using var cmdUpdateCopy = new OracleCommand("UPDATE COPY SET STATUS='BORROWED' WHERE COPY_ID=:copyId", conn);
+                cmdUpdateCopy.Parameters.Add("copyId", copyId);
                 await cmdUpdateCopy.ExecuteNonQueryAsync();
 
                 TempData["Message"] = $"借阅成功！{message}应在{finalDays}天内归还。";
@@ -165,13 +165,13 @@ namespace WebLibrary.Pages.Books
                 var newQueuePos = maxQueue + 1;
                 var now = DateTime.Now.Date;
                 var expiry = now.AddDays(30);
-                using var cmdInsert = new OracleCommand("INSERT INTO Reservation (reservation_id,user_id,book_id,reservation_date,status,expiry_date,queue_position) VALUES (:rid,:uid,:bid,:rdate,'pending',:exp,:qpos)", conn);
-                cmdInsert.Parameters.Add("rid", newReservationId);
-                cmdInsert.Parameters.Add("uid", int.Parse(userId));
-                cmdInsert.Parameters.Add("bid", bookId);
-                cmdInsert.Parameters.Add("rdate", now);
-                cmdInsert.Parameters.Add("exp", expiry);
-                cmdInsert.Parameters.Add("qpos", newQueuePos);
+                using var cmdInsert = new OracleCommand("INSERT INTO Reservation (reservation_id,user_id,book_id,reservation_date,status,expiry_date,queue_position) VALUES (:reservation_id,:user_id,:book_id,:reservation_date,'pending',:expiry_date,:queue_position)", conn);
+                cmdInsert.Parameters.Add("reservation_id", newReservationId);
+                cmdInsert.Parameters.Add("user_id", int.Parse(userId));
+                cmdInsert.Parameters.Add("book_id", bookId);
+                cmdInsert.Parameters.Add("reservation_date", now);
+                cmdInsert.Parameters.Add("expiry_date", expiry);
+                cmdInsert.Parameters.Add("queue_position", newQueuePos);
                 await cmdInsert.ExecuteNonQueryAsync();
                 TempData["Message"] = "预约成功！您已加入预约队列。";
             }
