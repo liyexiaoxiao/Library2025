@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.ComponentModel.DataAnnotations;
 
-
 namespace WebLibrary.Pages.Review
 {
     [Authorize]
@@ -23,6 +22,7 @@ namespace WebLibrary.Pages.Review
         public ReviewInput Input { get; set; } = new ReviewInput();
 
         public string BookTitle { get; set; } = "";
+        public string Author { get; set; } = ""; // 添加Author属性
 
         public class ReviewInput
         {
@@ -53,7 +53,7 @@ namespace WebLibrary.Pages.Review
                     await conn.OpenAsync();
 
                     using var cmd = new OracleCommand(
-                        @"SELECT c.comment_id, c.content, c.rating, c.book_id, b.title
+                        @"SELECT c.comment_id, c.content, c.rating, c.book_id, b.title, b.author
                           FROM comments c
                           JOIN book b ON c.book_id = b.book_id
                           WHERE c.comment_id = :comment_id AND c.user_id = :user_id", conn);
@@ -73,6 +73,7 @@ namespace WebLibrary.Pages.Review
                                 BookId = Convert.ToInt32(reader["book_id"])
                             };
                             BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString();
+                            Author = reader["author"] == DBNull.Value ? "未知作者" : reader["author"].ToString();
                         }
                         else
                         {
@@ -95,6 +96,8 @@ namespace WebLibrary.Pages.Review
         {
             if (!ModelState.IsValid)
             {
+                // 重新获取图书信息，因为Post请求中不包含这些信息
+                await LoadBookInfo();
                 return Page();
             }
 
@@ -133,6 +136,7 @@ namespace WebLibrary.Pages.Review
                                 await transaction.RollbackAsync();
                                 _logger.LogError("更新评论失败，影响行数: {RowsAffected}", rowsAffected);
                                 ModelState.AddModelError("", "更新评论失败");
+                                await LoadBookInfo(); // 重新加载图书信息
                                 return Page();
                             }
 
@@ -157,6 +161,7 @@ namespace WebLibrary.Pages.Review
                             await transaction.RollbackAsync();
                             _logger.LogError(ex, "更新评论时出错");
                             ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
+                            await LoadBookInfo(); // 重新加载图书信息
                         }
                     }
                 }
@@ -165,14 +170,48 @@ namespace WebLibrary.Pages.Review
             {
                 _logger.LogError(ex, "Oracle数据库错误，错误代码: {ErrorCode}", ex.Number);
                 ModelState.AddModelError("", $"数据库错误(ORA-{ex.Number}): {ex.Message}");
+                await LoadBookInfo(); // 重新加载图书信息
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "更新评论时发生未知错误");
                 ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
+                await LoadBookInfo(); // 重新加载图书信息
             }
 
             return Page();
+        }
+
+        // 辅助方法：加载图书信息
+        private async Task LoadBookInfo()
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                {
+                    await conn.OpenAsync();
+
+                    using var cmd = new OracleCommand(
+                        @"SELECT title, author FROM book WHERE book_id = :book_id", conn);
+
+                    cmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString();
+                            Author = reader["author"] == DBNull.Value ? "未知作者" : reader["author"].ToString();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "加载图书信息时出错");
+                BookTitle = "加载失败";
+                Author = "加载失败";
+            }
         }
     }
 }

@@ -5,8 +5,8 @@
 }
 
 <div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-primary">📊 热门图书排行榜</h2>
+    <div class="text-center mb-4">
+        <h2 class="text-primary">热门图书排行榜</h2>
     </div>
 
     @if (ModelState.ErrorCount > 0)
@@ -22,24 +22,21 @@
     {
         <!-- 全站热门图书 -->
         <div class="mb-5">
-            <h3 class="text-success mb-3">📚 全站热门图书</h3>
-            <div class="list-group">
-                @for (int i = 0; i < Model.HotBooks.Count && i < 9; i++)
+            <h3 class="text-success text-center mb-4">全站热门图书</h3>
+            <div class="row">
+                @for (int i = 0; i < Model.HotBooks.Count && i < 99; i++)
                 {
                     var book = Model.HotBooks[i];
-                    <div class="list-group-item">
-                        <div class="d-flex align-items-center">
-                            <span class="badge text-dark me-3 fs-5">@(i + 1)</span>
-                            <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
-                                <h6 class="text-center m-0">@book.Title</h6>
-                            </div>
-                            <div class="flex-grow-1">
-                                <h5 class="mb-1">@book.Title</h5>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div class="text-warning">
-                                        评分: @book.BookRating.ToString("0.0")
-                                    </div>
-                                    <div class="text-muted">借阅次数: @book.BorrowCount</div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100 book-card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="badge bg-primary fs-6">第 @(i + 1) 名</span>
+                                    <span class="text-warning fw-bold">评分 @book.BookRating.ToString("0.0")</span>
+                                </div>
+                                <h5 class="card-title text-truncate">@book.Title</h5>
+                                <div class="text-center mt-3">
+                                    <span class="text-muted">借阅次数: @book.BorrowCount</span>
                                 </div>
                             </div>
                         </div>
@@ -49,27 +46,28 @@
         </div>
 
         <!-- 分类热门图书 -->
-        <div>
-            <h3 class="text-success mb-3">🏷️ 分类热门图书</h3>
+        <div class="mt-5 pt-4">
+            <h3 class="text-success text-center mb-4">各板块热门图书</h3>
             @foreach (var category in Model.CategoryHotBooks)
             {
                 <div class="mb-4">
-                    <h4 class="text-info">@category.Key</h4>
-                    <div class="list-group">
+                    <h4 class="text-info text-center mb-3">@category.Key</h4>
+                    <div class="row">
                         @foreach (var book in category.Value)
                         {
-                            <div class="list-group-item">
-                                <div class="d-flex align-items-center">
-                                    <div class="book-cover-small d-flex align-items-center justify-content-center bg-light me-3" style="width: 80px; height: 100px;">
-                                        <h6 class="text-center m-0">@book.Title</h6>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="mb-1">@book.Title</h5>
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div class="text-warning">
-                                                评分: @book.BookRating.ToString("0.0")
+                            <div class="col-md-4 mb-3">
+                                <div class="card h-100 book-card">
+                                    <div class="card-body">
+                                        <h6 class="card-title text-truncate">@book.Title</h6>
+                                        <div class="book-info">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="text-warning">
+                                                    评分 @book.BookRating.ToString("0.0")
+                                                </span>
+                                                <span class="text-muted">
+                                                    借阅次数： @book.BorrowCount
+                                                </span>
                                             </div>
-                                            <div class="text-muted">借阅次数: @book.BorrowCount</div>
                                         </div>
                                     </div>
                                 </div>
@@ -82,20 +80,22 @@
     }
     else
     {
-        <div class="alert alert-warning">暂无热门图书数据</div>
+        <div class="alert alert-warning text-center">暂无热门图书数据</div>
     }
 </div>
 
 <style>
-    .book-cover-small {
+    .book-card {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        border-radius: 8px;
         transition: transform 0.3s;
-        border: 1px solid #eee;
+        border: none;
     }
-    .book-cover-small:hover {
-        transform: scale(1.02);
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    .book-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
     }
-    .list-group-item:hover {
-        background-color: #f8f9fa;
+    .card-title {
+        font-weight: 600;
     }
 </style>

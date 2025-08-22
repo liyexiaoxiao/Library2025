@@ -30,10 +30,10 @@ namespace WebLibrary.Pages.List
             public string? Description { get; set; }
             public int CategoryId { get; set; }
             public string? CategoryName { get; set; }
-            
+
             [DisplayFormat(DataFormatString = "{0:0.0}")]
             public decimal BookRating { get; set; }
-            
+
             [Display(Name = "借阅次数")]
             public int BorrowCount { get; set; }
         }
@@ -45,7 +45,7 @@ namespace WebLibrary.Pages.List
                 using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
                 {
                     conn.Open();
-                    
+
                     // 获取全站热门图书
                     using (var cmd = new OracleCommand())
                     {
@@ -99,7 +99,7 @@ namespace WebLibrary.Pages.List
                                 JOIN category c ON b.category_id = c.category_id
                                 WHERE b.book_rating >= 3
                             )
-                            SELECT * FROM ranked_books WHERE rank <= 3";
+                            SELECT * FROM ranked_books WHERE rank <= 6";
 
                         using (var reader = cmd.ExecuteReader())
                         {
@@ -120,17 +120,17 @@ namespace WebLibrary.Pages.List
                                     CategoryName = reader["category_name"].ToString()
                                 };
 
-                                if (!CategoryHotBooks.ContainsKey(book.CategoryName))
+                                if (!CategoryHotBooks.ContainsKey(book.CategoryName ?? string.Empty))
                                 {
-                                    CategoryHotBooks[book.CategoryName] = new List<BookInfo>();
+                                    CategoryHotBooks[book.CategoryName ?? string.Empty] = new List<BookInfo>();
                                 }
-                                CategoryHotBooks[book.CategoryName].Add(book);
+                                CategoryHotBooks[book.CategoryName ?? string.Empty].Add(book);
                             }
                         }
                     }
                 }
-                
-                _logger.LogInformation("成功获取热门图书列表，全站热门 {Count} 本，分类热门 {CategoryCount} 类", 
+
+                _logger.LogInformation("成功获取热门图书列表，全站热门 {Count} 本，分类热门 {CategoryCount} 类",
                     HotBooks.Count, CategoryHotBooks.Count);
             }
             catch (OracleException ex)
