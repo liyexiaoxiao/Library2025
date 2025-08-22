@@ -8,7 +8,7 @@ namespace WebLibrary.Pages.Admin
 {
     public class NotificationManagementModel : PageModel
     {
-        public List<string> Roles { get; } = new() { "ѧ��", "ͼ��ݹ���Ա", "������ְ��" };
+        public List<string> Roles { get; } = new() { "学生", "图书馆管理员", "其他教职工" };
 
         [BindProperty] public string TargetType { get; set; } = "All"; // All/Role/User
         [BindProperty] public string? Role { get; set; }               // 角色
@@ -51,31 +51,31 @@ namespace WebLibrary.Pages.Admin
         {
             if (string.IsNullOrWhiteSpace(Content))
             {
-                TempData["Message"] = "����д֪ͨ����";
+                TempData["Message"] = "请填写通知内容";
                 return Page();
             }
-            var senderId = User.FindFirst("UserId")?.Value;// ��ȡ��ǰ����ԱID
+            var senderId = User.FindFirst("UserId")?.Value;//获取当前管理员ID
             switch (TargetType)
             {
                 case "All":
                     _notificationService.SendToAll(Content,senderId,ReceiverName);
-                    TempData["Message"] = "�ѷ��͸������û���";
+                    TempData["Message"] = "已发送给所有用户。";
                     break;
 
                 case "Role":
                     if (string.IsNullOrEmpty(Role))
                     {
-                        TempData["Message"] = "��ѡ��һ����ɫ��";
+                        TempData["Message"] = "请选择一个角色。";
                     }
                     else
                     {
                         _notificationService.SendToRole(Role, Content,senderId,ReceiverName);
-                        TempData["Message"] = $"�ѷ��͸���ɫ��{Role}����";
+                        TempData["Message"] = $"已发送给角色「{Role}」。";
                     }
                     break;
 
                 //case "User":
-                // Role ��Ҫͨ�������󶨣�����Ϊ null��ȷ������ֵ
+                // Role 需要通过表单绑定，否则为 null，确保它有值ֵ
                 /*
                 if (!string.IsNullOrEmpty(Role) && !string.IsNullOrEmpty(UserId))
                 {
@@ -83,19 +83,19 @@ namespace WebLibrary.Pages.Admin
                 }
                 else
                 {
-                    TempData["Message"] = "����д��ɫ���û�ID��";
+                    TempData["Message"] = "请填写角色和用户ID。";
                 }
                 break;
 
 
 
-                // ����ʱͨ�������� ID
+                // 单发时通过姓名找 ID
                 if (!string.IsNullOrWhiteSpace(UserId))
                 {
                     var resolvedUserId = FindUserIdByName(ReceiverName, Role);
                     if (resolvedUserId == null)
                     {
-                        TempData["ErrorMessage"] = "�Ҳ����ý����ߣ���ȷ���������ɫ��ȷ��";
+                        TempData["ErrorMessage"] = "找不到该接收者，请确认姓名与角色正确。";
                         return Page();
                     }
 
@@ -111,13 +111,13 @@ namespace WebLibrary.Pages.Admin
                 case "User":
                     if (string.IsNullOrWhiteSpace(ReceiverName))
                     {
-                        TempData["ErrorMessage"] = "����д������������";
+                        TempData["ErrorMessage"] = "请填写接收人姓名。";
                         return Page();
                     }
                     var resolvedUserId = FindUserIdByName(ReceiverName, Role!);
                     if (resolvedUserId == null)
                     {
-                        TempData["ErrorMessage"] = "�Ҳ����ý����ߣ���ȷ���������ɫ��ȷ��";
+                        TempData["ErrorMessage"] = "找不到该接收者，请确认姓名与角色正确。";
                         return Page();
                     }
                     _notificationService.SendToUser(
@@ -127,14 +127,14 @@ namespace WebLibrary.Pages.Admin
                         senderId: senderId!,
                         receiverName: ReceiverName
                     );
-                    TempData["Message"] = $"�ѷ��͸��û���{ReceiverName}����";
+                    TempData["Message"] = $"已发送给用户「{ReceiverName}」。";
                     break;
 
 
                     
 
                 default:
-                    TempData["Message"] = "δ֪�Ľ������͡�";
+                    TempData["Message"] = "未知的接收类型。";
                     break;
             }
 
