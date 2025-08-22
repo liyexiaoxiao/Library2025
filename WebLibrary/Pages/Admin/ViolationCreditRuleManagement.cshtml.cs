@@ -67,6 +67,7 @@ WHEN NOT MATCHED THEN
   ) VALUES (
     :fpd, :fpp, :edp, :oft, :dp, :otb
   )";
+            cmd.BindByName = true;
             cmd.Parameters.Add("fpd", FirstPeriodDays);
             cmd.Parameters.Add("fpp", FirstPeriodPenalty);
             cmd.Parameters.Add("edp", ExtraDailyPenalty);

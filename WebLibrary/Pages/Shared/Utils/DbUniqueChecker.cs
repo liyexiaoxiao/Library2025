@@ -23,6 +23,7 @@ namespace WebLibrary.Pages.Shared.Utils
                 : $"SELECT 1 FROM ADMINISTRATOR.USERS WHERE {column} = :val";
 
             using var cmd = new OracleCommand(sql, conn);
+            cmd.BindByName = true;
             cmd.Parameters.Add("val", value);
             if (excludeId.HasValue)
                 cmd.Parameters.Add("id", excludeId.Value);

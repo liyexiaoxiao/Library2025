@@ -551,7 +551,7 @@ namespace WebLibrary.Pages.Admin
 
             sqlBuilder.Append(" ORDER BY br.BORROW_DATE DESC");
 
-            using (var cmd = new OracleCommand(sqlBuilder.ToString(), conn))
+            using (var cmd = new OracleCommand(sqlBuilder.ToString(), conn) {BindByName = true})
             {
                 cmd.Parameters.AddRange(parameters.ToArray());
 

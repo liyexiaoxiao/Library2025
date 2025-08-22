@@ -27,10 +27,10 @@ namespace WebLibrary.Pages.Notification
 
             string table = roleCn switch
             {
-                "ѧ��" => "NOTIFICATIONS_STUDENT",
-                "ͼ��ݹ���Ա" => "NOTIFICATIONS_LIBRARIAN",
-                "������ְ��" => "NOTIFICATIONS_STAFF",
-                _ => throw new ArgumentException("δ֪��ɫ")
+                "学生" => "NOTIFICATIONS_STUDENT",
+                "图书馆管理员" => "NOTIFICATIONS_LIBRARIAN",
+                "教师" => "NOTIFICATIONS_STAFF",
+                _ => throw new ArgumentException("无效的参数")
             };
 
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
