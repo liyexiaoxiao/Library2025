@@ -569,8 +569,8 @@ header .navbar .container::after {
   background-color: rgba(255, 255, 255, 0.85);
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  padding: 3rem; /* 减少内边距，让长方形看起来更宽 */
-  height: 800px; /* 固定高度，确保宽比长短 */
+  padding: 2rem; /* 减少内边距 */
+  height: 650px; /* 增加高度以容纳所有内容 */
   width: 100%; /* 占满容器宽度 */
   max-width: none; /* 移除最大宽度限制 */
   display: flex;
@@ -628,13 +628,13 @@ header .navbar .container::after {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1.2rem; /* 进一步减少间距，为开放时间标题留出空间 */
+  gap: 1.0rem; /* 减少间距，让内容更紧凑 */
 }
 
 .service-section {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem; /* 减少间距 */
+  gap: 0.6rem; /* 进一步减少间距 */
 }
 
 .service-header {
@@ -675,7 +675,7 @@ header .navbar .container::after {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem; /* 减少间距 */
+  gap: 1.5rem; /* 进一步减少间距 */
   text-align: left; /* 左对齐 */
 }
 
@@ -700,6 +700,18 @@ header .navbar .container::after {
 
 .service-list li:hover {
   color: #0b3a75;
+}
+
+/* 服务链接样式 */
+.service-link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.service-link:hover {
+  color: #0056b3;
+  text-decoration: none;
 }
 
 /* 联系图标样式 */

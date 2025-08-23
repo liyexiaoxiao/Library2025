@@ -6,62 +6,53 @@ namespace Scroll.Database
 {
     public class DatabaseContext : IDisposable
     {
-        private OracleConnection _connection;
         private readonly string _connectionString;
 
         public DatabaseContext(IConfiguration configuration)
         {
             _connectionString = configuration.GetConnectionString("OracleDb");
+            if (string.IsNullOrEmpty(_connectionString))
+            {
+                throw new InvalidOperationException("Oracle数据库连接字符串未配置");
+            }
         }
 
         public DatabaseContext(string connectionString)
         {
-            _connectionString = connectionString;
+            _connectionString = connectionString ?? throw new ArgumentNullException(nameof(connectionString));
         }
 
         public OracleConnection GetConnection()
         {
-            if (_connection == null)
+            try
             {
-                _connection = new OracleConnection(_connectionString);
+                var connection = new OracleConnection(_connectionString);
+                connection.Open();
+                return connection;
             }
-
-            if (_connection.State != System.Data.ConnectionState.Open)
+            catch (Exception ex)
             {
-                _connection.Open();
+                throw new InvalidOperationException($"无法连接到Oracle数据库: {ex.Message}", ex);
             }
-
-            return _connection;
         }
 
         public async Task<OracleConnection> GetConnectionAsync()
         {
-            if (_connection == null)
+            try
             {
-                _connection = new OracleConnection(_connectionString);
+                var connection = new OracleConnection(_connectionString);
+                await connection.OpenAsync();
+                return connection;
             }
-
-            if (_connection.State != System.Data.ConnectionState.Open)
+            catch (Exception ex)
             {
-                await _connection.OpenAsync();
+                throw new InvalidOperationException($"无法连接到Oracle数据库: {ex.Message}", ex);
             }
-
-            return _connection;
         }
 
         public void Dispose()
         {
-            if (_connection != null)
-            {
-                if (_connection.State != System.Data.ConnectionState.Closed)
-                {
-                    _connection.Close();
-                }
-
-                _connection.Dispose();
-                _connection = null;
-            }
+            // 不再需要管理连接，因为每次调用都创建新连接
         }
     }
-
 }

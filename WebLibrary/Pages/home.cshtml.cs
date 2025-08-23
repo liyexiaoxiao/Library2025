@@ -19,6 +19,11 @@ namespace WebLibrary.Pages
 
         public List<BookInfo> HotBooks { get; set; } = new List<BookInfo>();
         public Dictionary<string, List<BookInfo>> CategoryHotBooks { get; set; } = new Dictionary<string, List<BookInfo>>();
+        
+        // 讲座相关数据
+        public List<LectureInfo> Lectures { get; set; } = new List<LectureInfo>();
+        public List<LectureInfo> UpcomingLectures { get; set; } = new List<LectureInfo>();
+        public Dictionary<int, bool> LectureDates { get; set; } = new Dictionary<int, bool>();
 
         public class BookInfo
         {
@@ -39,7 +44,19 @@ namespace WebLibrary.Pages
             public int BorrowCount { get; set; }
         }
 
-        public void OnGet()
+        public class LectureInfo
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string Speaker { get; set; } = string.Empty;
+            public DateTime LectureDate { get; set; }
+            public string? Summary { get; set; }
+            public byte[]? Picture { get; set; }
+            public int MaxNum { get; set; }
+            public int NowNum { get; set; }
+        }
+
+        public async Task OnGetAsync()
         {
             try
             {
@@ -128,6 +145,87 @@ namespace WebLibrary.Pages
                                 CategoryHotBooks[book.CategoryName ?? string.Empty].Add(book);
                             }
                         }
+                    }
+
+                    // 获取讲座数据
+                    try
+                    {
+                        // 检查LECTURE表是否存在
+                        using (var cmd = new OracleCommand())
+                        {
+                            cmd.Connection = conn;
+                            cmd.BindByName = true;
+                            cmd.CommandText = "SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME = 'LECTURE'";
+                            
+                            var tableExists = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                            if (tableExists == 0)
+                            {
+                                _logger.LogInformation("LECTURE表不存在，跳过讲座数据加载");
+                            }
+                            else
+                            {
+                                // 获取所有讲座数据
+                                using (var lectureCmd = new OracleCommand())
+                                {
+                                    lectureCmd.Connection = conn;
+                                    lectureCmd.BindByName = true;
+                                    lectureCmd.CommandText = @"
+                                        SELECT ID, NAME, LECTURE_DATE, SPEAKER, SUMMARY, PICTURE, MAX_NUM, NOW_NUM 
+                                        FROM LECTURE 
+                                        ORDER BY LECTURE_DATE DESC";
+
+                                    using (var reader = await lectureCmd.ExecuteReaderAsync())
+                                    {
+                                        while (await reader.ReadAsync())
+                                        {
+                                            var lecture = new LectureInfo
+                                            {
+                                                Id = Convert.ToInt32(reader["ID"]),
+                                                Name = reader["NAME"].ToString() ?? string.Empty,
+                                                Speaker = reader["SPEAKER"].ToString() ?? string.Empty,
+                                                LectureDate = Convert.ToDateTime(reader["LECTURE_DATE"]),
+                                                Summary = reader["SUMMARY"] as string,
+                                                MaxNum = Convert.ToInt32(reader["MAX_NUM"]),
+                                                NowNum = Convert.ToInt32(reader["NOW_NUM"])
+                                            };
+
+                                            if (reader["PICTURE"] != DBNull.Value)
+                                            {
+                                                lecture.Picture = (byte[])reader["PICTURE"];
+                                            }
+
+                                            Lectures.Add(lecture);
+                                        }
+                                    }
+                                }
+
+                                // 获取未来最近的三个讲座
+                                var now = DateTime.Now;
+                                UpcomingLectures = Lectures
+                                    .Where(l => l.LectureDate > now)
+                                    .OrderBy(l => l.LectureDate)
+                                    .Take(3)
+                                    .ToList();
+
+                                // 构建当月讲座日期字典
+                                var currentMonth = DateTime.Now;
+                                var daysInMonth = DateTime.DaysInMonth(currentMonth.Year, currentMonth.Month);
+                                
+                                for (int day = 1; day <= daysInMonth; day++)
+                                {
+                                    var date = new DateTime(currentMonth.Year, currentMonth.Month, day);
+                                    var hasLecture = Lectures.Any(l => l.LectureDate.Date == date.Date);
+                                    LectureDates[day] = hasLecture;
+                                }
+
+                                _logger.LogInformation("成功加载讲座数据，共 {Count} 个讲座，未来讲座 {UpcomingCount} 个",
+                                    Lectures.Count, UpcomingLectures.Count);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "加载讲座数据时发生错误");
                     }
                 }
 
