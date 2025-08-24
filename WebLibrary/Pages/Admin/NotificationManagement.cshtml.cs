@@ -30,21 +30,24 @@ namespace WebLibrary.Pages.Admin
         {
             // nothing
         }
-        private string? FindUserIdByName(string name, string role)
+        private (string?, string?) FindUserIdAndRoleByName(string name)
         {
             string? userId = null;
+            string? role = null;
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT USER_ID FROM USERS WHERE USER_NAME = :name AND USER_TYPE = :role";
+            cmd.CommandText = "SELECT USER_ID, USER_TYPE FROM USERS WHERE USER_NAME = :name";
             cmd.Parameters.Add("name", name);
-            cmd.Parameters.Add("role", role);
+
             using var reader = cmd.ExecuteReader();
             if (reader.Read())
             {
                 userId = reader.GetString(0);
+                role = reader.GetString(1);
             }
-            return userId;
+            Console.WriteLine($"UserId: {userId}, Role: {role}");
+            return (userId, role);
         }
 
         public IActionResult OnPost()
@@ -59,19 +62,22 @@ namespace WebLibrary.Pages.Admin
             {
                 case "All":
                     _notificationService.SendToAll(Content,senderId,ReceiverName);
+
                     TempData["Message"] = "已发送给所有用户。";
+
                     break;
 
                 case "Role":
                     if (string.IsNullOrEmpty(Role))
                     {
                         TempData["Message"] = "请选择一个角色。";
-                    }
+                 }
                     else
                     {
                         _notificationService.SendToRole(Role, Content,senderId,ReceiverName);
+
                         TempData["Message"] = $"已发送给角色「{Role}」。";
-                    }
+                  }
                     break;
 
                 //case "User":
@@ -109,31 +115,38 @@ namespace WebLibrary.Pages.Admin
                     Console.WriteLine($"User ID: {resolvedUserId}");
                 }*/
                 case "User":
+                    
                     if (string.IsNullOrWhiteSpace(ReceiverName))
                     {
+
                         TempData["ErrorMessage"] = "请填写接收人姓名。";
+
                         return Page();
                     }
-                    var resolvedUserId = FindUserIdByName(ReceiverName, Role!);
+                    //var resolvedUserId, resolvedRole = FindUserIdByName(ReceiverName, Role!);
+                    var resolvedUserId = FindUserIdAndRoleByName(ReceiverName).Item1;
+                    var resolvedRole = FindUserIdAndRoleByName(ReceiverName).Item2;
                     if (resolvedUserId == null)
                     {
                         TempData["ErrorMessage"] = "找不到该接收者，请确认姓名与角色正确。";
-                        return Page();
+                      return Page();
                     }
                     _notificationService.SendToUser(
-                        roleCn: Role!,
+                        roleCn: resolvedRole,
                         userId: resolvedUserId,
                         content: Content,
                         senderId: senderId!,
                         receiverName: ReceiverName
                     );
+
                     TempData["Message"] = $"已发送给用户「{ReceiverName}」。";
-                    break;
+                  break;
 
 
                     
 
                 default:
+
                     TempData["Message"] = "未知的接收类型。";
                     break;
             }
