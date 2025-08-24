@@ -30,6 +30,8 @@ namespace WebLibrary.Pages.Shared.Utils
             conn.Open();
             using var cmd = conn.CreateCommand();
 
+            //Console.WriteLine($"INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME) VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid, :username)");
+
             cmd.CommandText = $@"
 INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME)
 VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid, :username)";

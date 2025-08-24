@@ -32,7 +32,8 @@
         <label class="form-label">用户ID</label>
         <input type="text" class="form-control w-auto" name="UserId" />
 	</div>-->
-    <div class="mb-3">
+    <!-- 接收人姓名（仅 TargetType == User 时显示） -->
+    <div class="mb-3" id="userInput" style="display:none;">
         <label class="form-label">接收人姓名</label>
         <input class="form-control" name="ReceiverName" value="@Model.ReceiverName" />
     </div>
@@ -55,25 +56,27 @@
         const toUser = document.getElementById('toUser');
         const toAll = document.getElementById('toAll');
         const roleSelect = document.getElementById('roleSelect');
-        const userInput = document.getElementById('userInput');
+        const userInput = document.getElementById('userInput'); // 现在指向“接收人姓名”的容器
 
         function toggleInputs() {
             if (toRole.checked) {
-                roleSelect.style.display = '';
-                userInput.style.display = 'none';
+                roleSelect.style.display = 'block';   // 显示角色选择
+                userInput.style.display = 'none';     // 隐藏接收人姓名
             } else if (toUser.checked) {
-                roleSelect.style.display = 'none';
-                userInput.style.display = '';
-            } else {
+                roleSelect.style.display = 'none';    // 隐藏角色选择
+                userInput.style.display = 'block';    // 显示接收人姓名
+            } else { // toAll.checked
                 roleSelect.style.display = 'none';
                 userInput.style.display = 'none';
             }
         }
+
+        // 绑定事件
         toAll.addEventListener('change', toggleInputs);
         toRole.addEventListener('change', toggleInputs);
         toUser.addEventListener('change', toggleInputs);
-        // 初始
+
+        // 初始调用一次
         toggleInputs();
     </script>
 }
-

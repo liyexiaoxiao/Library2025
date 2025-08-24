@@ -8,7 +8,7 @@ namespace WebLibrary.Pages.Admin
 {
     public class NotificationManagementModel : PageModel
     {
-        public List<string> Roles { get; } = new() { "ѧ��", "ͼ��ݹ���Ա", "������ְ��" };
+        public List<string> Roles { get; } = new() { "学生", "图书馆管理员", "其他教职工" };
 
         [BindProperty] public string TargetType { get; set; } = "All"; // All/Role/User
         [BindProperty] public string? Role { get; set; }               // 角色
@@ -30,28 +30,31 @@ namespace WebLibrary.Pages.Admin
         {
             // nothing
         }
-        private string? FindUserIdByName(string name, string role)
+        private (string?, string?) FindUserIdAndRoleByName(string name)
         {
             string? userId = null;
+            string? role = null;
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT USER_ID FROM USERS WHERE USER_NAME = :name AND USER_TYPE = :role";
+            cmd.CommandText = "SELECT USER_ID, USER_TYPE FROM USERS WHERE USER_NAME = :name";
             cmd.Parameters.Add("name", name);
-            cmd.Parameters.Add("role", role);
+
             using var reader = cmd.ExecuteReader();
             if (reader.Read())
             {
                 userId = reader.GetString(0);
+                role = reader.GetString(1);
             }
-            return userId;
+            Console.WriteLine($"UserId: {userId}, Role: {role}");
+            return (userId, role);
         }
 
         public IActionResult OnPost()
         {
             if (string.IsNullOrWhiteSpace(Content))
             {
-                TempData["Message"] = "����д֪ͨ����";
+                TempData["Message"] = "请填写通知内容";
                 return Page();
             }
             var senderId = User.FindFirst("UserId")?.Value;// ��ȡ��ǰ����ԱID
@@ -59,18 +62,18 @@ namespace WebLibrary.Pages.Admin
             {
                 case "All":
                     _notificationService.SendToAll(Content,senderId,ReceiverName);
-                    TempData["Message"] = "�ѷ��͸������û���";
+                    TempData["Message"] = "已发送给所有用户";
                     break;
 
                 case "Role":
                     if (string.IsNullOrEmpty(Role))
                     {
-                        TempData["Message"] = "��ѡ��һ����ɫ��";
+                        TempData["Message"] = "请选择一个角色";
                     }
                     else
                     {
                         _notificationService.SendToRole(Role, Content,senderId,ReceiverName);
-                        TempData["Message"] = $"�ѷ��͸���ɫ��{Role}����";
+                        TempData["Message"] = $"已发送给角色{Role}";
                     }
                     break;
 
@@ -109,32 +112,35 @@ namespace WebLibrary.Pages.Admin
                     Console.WriteLine($"User ID: {resolvedUserId}");
                 }*/
                 case "User":
+                    
                     if (string.IsNullOrWhiteSpace(ReceiverName))
                     {
-                        TempData["ErrorMessage"] = "����д������������";
+                        TempData["ErrorMessage"] = "请填写用户名称";
                         return Page();
                     }
-                    var resolvedUserId = FindUserIdByName(ReceiverName, Role!);
+                    //var resolvedUserId, resolvedRole = FindUserIdByName(ReceiverName, Role!);
+                    var resolvedUserId = FindUserIdAndRoleByName(ReceiverName).Item1;
+                    var resolvedRole = FindUserIdAndRoleByName(ReceiverName).Item2;
                     if (resolvedUserId == null)
                     {
-                        TempData["ErrorMessage"] = "�Ҳ����ý����ߣ���ȷ���������ɫ��ȷ��";
+                        TempData["ErrorMessage"] = "找不到该用户";
                         return Page();
                     }
                     _notificationService.SendToUser(
-                        roleCn: Role!,
+                        roleCn: resolvedRole,
                         userId: resolvedUserId,
                         content: Content,
                         senderId: senderId!,
                         receiverName: ReceiverName
                     );
-                    TempData["Message"] = $"�ѷ��͸��û���{ReceiverName}����";
+                    TempData["Message"] = $"已发送给用户{ReceiverName}";
                     break;
 
 
                     
 
                 default:
-                    TempData["Message"] = "δ֪�Ľ������͡�";
+                    TempData["Message"] = "未知的接收类型";
                     break;
             }
 
