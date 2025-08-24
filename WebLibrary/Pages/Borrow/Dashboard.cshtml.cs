@@ -57,6 +57,13 @@ namespace WebLibrary.Pages.Borrow
                 });
             }
         }
+
+        public IActionResult OnPostReturnBook()
+        {
+            TempData["Message"] = "请联系图书管理员处理还书事项";
+            return RedirectToPage();
+        }
+
         public class BorrowingBook
         {
             public string BookTitle { get; set; }

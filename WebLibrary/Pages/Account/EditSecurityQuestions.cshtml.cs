@@ -52,7 +52,7 @@ namespace WebLibrary.Pages.Account
 				(!string.IsNullOrWhiteSpace(Question2) && string.IsNullOrWhiteSpace(Answer2)) ||
 				(!string.IsNullOrWhiteSpace(Question3) && string.IsNullOrWhiteSpace(Answer3)))
             {
-                TempData["ErrorMessage"] = "�е�����û����д��";
+                TempData["ErrorMessage"] = "有的问题没有填写答案";
                 return RedirectToPage("/Account/EditSecurityQuestions");
             }
 
@@ -102,11 +102,11 @@ namespace WebLibrary.Pages.Account
 				updateCmd.Parameters.Add("a3", string.IsNullOrWhiteSpace(Answer3) ? DBNull.Value : Answer3);
 
 				updateCmd.ExecuteNonQuery();
-				TempData["SuccessMessage"] = "�ܱ������ѱ��棡";
+				TempData["SuccessMessage"] = "密保问题已修改";
 			}
 			catch (Exception ex) 
 			{
-				TempData["ErrorMessage"] = $"����ʧ�ܣ�{ex.Message}";
+				TempData["ErrorMessage"] = $"出现了错误：{ex.Message}";
 			}
 
 			return RedirectToPage("/Account/EditSecurityQuestions");

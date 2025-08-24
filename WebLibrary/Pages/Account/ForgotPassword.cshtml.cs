@@ -55,7 +55,7 @@ namespace WebLibrary.Pages.Account
                     q2 = questions[1]
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 ErrorMessage = "处理请求时发生错误，请稍后重试";
                 return Page();

@@ -46,9 +46,15 @@ namespace WebLibrary.Pages.Admin
                 
                 if (!string.IsNullOrWhiteSpace(SearchUserId))
                 {
+                    // 用户ID搜索需要是数字，增加健壮性校验
+                    if (!int.TryParse(SearchUserId, out var parsedUserId))
+                    {
+                        TempData["ErrorMessage"] = "用户ID必须是数字";
+                        return Page();
+                    }
                     userQuery = "SELECT USER_ID, USER_NAME, EMAIL FROM Users WHERE USER_ID = :searchValue";
                     userCmd = new OracleCommand(userQuery, conn);
-                    userCmd.Parameters.Add("searchValue", int.Parse(SearchUserId));
+                    userCmd.Parameters.Add("searchValue", parsedUserId);
                 }
                 else
                 {
@@ -89,10 +95,14 @@ namespace WebLibrary.Pages.Admin
         {
             UserBorrowingBooks.Clear();
             
-            // Update last fined date for old records
-            using var cmdUpdateRecord = new OracleCommand(
-                "UPDATE BORROWRECORD SET LAST_FINED_DATE = DUE_DATE WHERE LAST_FINED_DATE is NULL", conn);
-            await cmdUpdateRecord.ExecuteNonQueryAsync();
+            // 初始化该用户尚未设置 LAST_FINED_DATE 的记录，使其与 DUE_DATE 对齐（仅限当前用户且仍在借/逾期）
+            using (var cmdUpdateRecord = new OracleCommand(
+                       "UPDATE BORROWRECORD SET LAST_FINED_DATE = DUE_DATE " +
+                       "WHERE LAST_FINED_DATE IS NULL AND USER_ID = :userId AND STATUS IN ('lending','overdue')", conn))
+            {
+                cmdUpdateRecord.Parameters.Add("userId", userId);
+                await cmdUpdateRecord.ExecuteNonQueryAsync();
+            }
 
             // 先查看这个用户的所有借阅记录
             System.Diagnostics.Debug.WriteLine($"=== 管理员页面 - 用户 {userId} 的所有借阅记录 ===");
@@ -132,7 +142,7 @@ namespace WebLibrary.Pages.Admin
                   FROM BorrowRecord br
                   JOIN Copy c ON br.copy_id = c.copy_id
                   JOIN Book b ON c.book_id = b.book_id
-                  WHERE br.user_id = :userId AND (br.status = 'lending' OR br.status = 'fined')
+                  WHERE br.user_id = :userId AND (br.status = 'lending' OR br.status = 'overdue')
                   ORDER BY br.due_date ASC", conn);
             cmd.Parameters.Add("userId", userId);
             
@@ -158,6 +168,9 @@ namespace WebLibrary.Pages.Admin
                 {
                     status = "今天到期";
                 }
+
+                // 只计算一次罚金，避免重复数据库访问
+                var fine = await CalculateFineAsync(recordId, conn);
                 
                 UserBorrowingBooks.Add(new UserBorrowingBook
                 {
@@ -167,11 +180,14 @@ namespace WebLibrary.Pages.Admin
                     Status = status,
                     RecordId = Convert.ToInt32(reader["record_id"]),
                     CopyId = Convert.ToInt32(reader["copy_id"]),
-                    Fine = await CalculateFineAsync(Convert.ToInt32(reader["record_id"]), conn),
+                    Fine = fine,
                 });
                 
-                System.Diagnostics.Debug.WriteLine($"罚款计算结果: {await CalculateFineAsync(Convert.ToInt32(reader["record_id"]), conn)} 元");
+                System.Diagnostics.Debug.WriteLine($"罚款计算结果: {fine} 元");
             }
+
+            // 便于页面回填搜索框
+            SearchUserId = userId.ToString();
         }
 
         public async Task<IActionResult> OnPostPayFineAsync(int copyId, int userId)
@@ -191,7 +207,7 @@ namespace WebLibrary.Pages.Admin
 
                 // 首先通过copyId找到对应的recordId
                 using var cmdGetRecordId = new OracleCommand(
-                    "SELECT RECORD_ID FROM BORROWRECORD WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'fined')", conn);
+                    "SELECT RECORD_ID FROM BORROWRECORD WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'overdue')", conn);
                 cmdGetRecordId.Parameters.Add("copyId", copyId);
                 cmdGetRecordId.Parameters.Add("userId", userId);
                 var recordIdObj = await cmdGetRecordId.ExecuteScalarAsync();
@@ -214,8 +230,9 @@ namespace WebLibrary.Pages.Admin
 
                 // Update the last fined date to mark fine as paid
                 using var cmdUpdateRecord = new OracleCommand(
-                    "UPDATE BORROWRECORD SET LAST_FINED_DATE = :nowDate WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'fined')", conn);
-                cmdUpdateRecord.Parameters.Add("nowDate", DateTime.Now);
+                    "UPDATE BORROWRECORD SET LAST_FINED_DATE = :nowDate WHERE COPY_ID = :copyId AND USER_ID = :userId AND STATUS IN ('lending', 'overdue')", conn);
+                // 使用 DateTime.Today 保持与计算逻辑（按日）一致，避免同一天时间差导致的边界问题
+                cmdUpdateRecord.Parameters.Add("nowDate", DateTime.Today);
                 cmdUpdateRecord.Parameters.Add("copyId", copyId);
                 cmdUpdateRecord.Parameters.Add("userId", userId);
                 
@@ -258,7 +275,7 @@ namespace WebLibrary.Pages.Admin
 
                 // Verify the borrow record belongs to the specified user
                 using var cmdVerify = new OracleCommand(
-                    "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'fined')", conn);
+                    "SELECT 1 FROM BORROWRECORD WHERE RECORD_ID = :recordId AND USER_ID = :userId AND (STATUS = 'lending' OR STATUS = 'overdue')", conn);
                 cmdVerify.Parameters.Add("recordId", recordId);
                 cmdVerify.Parameters.Add("userId", userId);
                 var exists = await cmdVerify.ExecuteScalarAsync();
@@ -368,7 +385,7 @@ namespace WebLibrary.Pages.Admin
         private async Task<int> CalculateFineAsync(int recordId, OracleConnection conn)
         {
             using var cmdGetLastFinedDate = new OracleCommand(
-                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE RECORD_ID = :recordId AND STATUS IN ('lending', 'fined')", conn);
+                "SELECT LAST_FINED_DATE, DUE_DATE FROM BORROWRECORD WHERE RECORD_ID = :recordId AND STATUS IN ('lending', 'overdue')", conn);
             cmdGetLastFinedDate.Parameters.Add("recordId", recordId);
 
             using var reader = await cmdGetLastFinedDate.ExecuteReaderAsync();
