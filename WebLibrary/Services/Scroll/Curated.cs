@@ -7,12 +7,14 @@ using Scroll.Utilities;
 
 namespace Scroll.Services
 {
-    using UserType = Decimal;
-    using CategoryType = Int64;
+    using AuthorType = String;
     using BookType = Int64;
-    using TitleType = String;
-    using RatingType = Single;
+    using CategoryType = Int64;
+    using CateNameType = String;
     using HotnessType = Single;
+    using RatingType = Single;
+    using TitleType = String;
+    using UserType = Decimal;
 
     public interface ICurated
     {
@@ -55,6 +57,7 @@ namespace Scroll.Services
                 {
                     BookType bookId = row.Field<BookType>("BOOK_ID");
                     CategoryType categoryId = row.Field<CategoryType>("CATEGORY_ID");
+                    CategoryType categoryName = row.Field<CategoryType>("CATEGORY_NAME");
 
                     HotnessType hotness = row.Field<HotnessType>("Hotness");
                     Int64 userInterest = (categoryId < userVector.Length) ? userVector[categoryId] : 0;
@@ -62,6 +65,7 @@ namespace Scroll.Services
                     HotnessType recommendScore = userInterest * hotness;
 
                     TitleType title = row.Field<TitleType>("TITLE");
+                    TitleType author = row.Field<AuthorType>("AUTHOR");
                     Int64 borrowCount = row.Field<Int64>("BORROW_COUNT");
                     RatingType bookRating = row.Field<RatingType>("BOOK_RATING");
 
@@ -69,7 +73,9 @@ namespace Scroll.Services
                     {
                         BOOK_ID = bookId,
                         CATEGORY_ID = categoryId,
+                        CATEGORY_NAME = categoryName,
                         TITLE = title,
+                        AUTHOR = author,
                         BORROW_COUNT = borrowCount,
                         BOOK_RATING = bookRating,
                         //Hotness = hotness,
@@ -84,7 +90,9 @@ namespace Scroll.Services
             DataTable result = new DataTable();
             result.Columns.Add("BOOK_ID", typeof(BookType));
             result.Columns.Add("CATEGORY_ID", typeof(CategoryType));
+            result.Columns.Add("CATEGORY_NAME", typeof(CateNameType));
             result.Columns.Add("TITLE", typeof(TitleType));
+            result.Columns.Add("AUTHOR", typeof(AuthorType));
             //result.Columns.Add("Hotness", typeof(HotnessType));
             //result.Columns.Add("UserInterest", typeof(Int64));
             result.Columns.Add("BORROW_COUNT", typeof(Int64));

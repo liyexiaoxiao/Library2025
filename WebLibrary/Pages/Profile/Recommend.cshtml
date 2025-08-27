@@ -1,0 +1,234 @@
+@page
+@model WebLibrary.Pages.ProfileModel
+@{
+  int pageSize = 10;
+  int totalBooks = Model.RecommendedBooks?.Count ?? 0;
+  int totalPages = Math.Max(1, (int)Math.Ceiling(totalBooks / (double)pageSize));
+
+  // 从 URL 获取 page 参数（用 ViewContext.HttpContext，而不是 Context）
+  var pageStr = ViewContext.HttpContext.Request.Query["page"].ToString();
+  int currentPage = 1;
+  if (!string.IsNullOrEmpty(pageStr) && int.TryParse(pageStr, out var p) && p > 0)
+  {
+      currentPage = p;
+  }
+  currentPage = Math.Min(Math.Max(1, currentPage), totalPages); // clamp
+
+  // 计算当前页需要渲染的索引范围
+  int start = (currentPage - 1) * pageSize;
+  int end = Math.Min(start + pageSize, totalBooks);
+
+  // 生成链接的小函数（保留 tab=recommend）
+  string BuildPageUrl(int page) => $"?tab=recommend&page={page}";
+}
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>图书馆用户主页</title>
+  <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+<body>
+  <!-- 图书馆用户主页包装在专用容器中 -->
+  <div class="library-profile-container">
+    <div class="wrap">
+      <!-- Cover area -->
+      <partial name="_SpaceCover" />
+
+      <!-- Main area - 全宽度布局 -->
+      <div class="main">
+        <div class="card">
+
+          <partial name="_SpaceNav" />
+
+          <div class="grid" id="bookGrid">
+            <!-- 图书卡片 -->
+            @if (totalBooks == 0)
+            {
+                <div class="empty">暂无推荐图书</div>
+            }
+            else
+            {
+              // 生成所有图书，但默认隐藏
+              for (int i = 0; i < totalBooks; i++)
+              {
+                var book = Model.RecommendedBooks[i];
+                <div class="book" data-index="@i" data-book-id="@book.BookID">
+                  <div class="book-cover">
+                    <img src="@book.CoverUrl" alt="@book.Title" class="book-cover-img" />
+                    @book.Title
+                    <div class="book-info">
+                      <div class="rating">
+                        <span class="star">★</span>
+                        <span>@string.Format("{0:0.0}", book.Rating)</span>
+                      </div>
+                      <div>@book.BorrowCount 借阅</div>
+                    </div>
+                  </div>
+                  <div class="bmeta">
+                    <div class="btitle">@book.Title</div>
+                    <div class="bauthor">@book.Author</div>
+                    <div class="bstats">
+                      <span>@book.CategoryName</span>
+                      @{
+                        var borrowState = 1;  // borrowDate + 图书余量 运算
+                        switch (borrowState)
+                        {
+                          case 1:
+                            <span style="color: #10b981;">可借阅</span>
+                            break;
+                          case 2:
+                            <span style="color: #ef4444;">已借完</span>
+                            break;
+                          case 3:
+                            <span style="color: #f59e0b;">预约中</span>
+                            break;
+                          case 4:
+                            <span style="color: #3b82f6;">借阅中</span>
+                            break;
+                          case 5:
+                            <span style="color: #ec4899;">已归还</span>
+                            break;
+                          default:
+                            <span style="color: #000000;">null</span>
+                            break;
+                        }
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+          <!-- 分页组件 -->
+          <!-- 分页按钮将由JavaScript动态生成 -->
+          @if (totalBooks > 0)
+          {
+                <div class="pagination" id="paginationContainer">
+                </div>
+          }
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 头像查看弹窗 -->
+  <partial name="_SpaceAvatar" />
+
+
+<script>
+
+  // 分页配置
+  const pageSize = @pageSize;
+  const totalBooks = @totalBooks;
+  const totalPages = Math.max(1, Math.ceil(totalBooks / pageSize));
+  let currentPage = @currentPage;
+  // 获取URL参数
+  function getUrlParameter(name) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(name);
+  }
+  // 更新URL参数
+  function updateUrlParameter(key, value) {
+    const url = new URL(window.location);
+    url.searchParams.set(key, value);
+    window.history.pushState({}, '', url);
+  }
+  // 显示指定页码的图书
+  function showBooksForPage(page) {
+    const books = document.querySelectorAll('.book');
+    const start = (page - 1) * pageSize;
+    const end = start + pageSize;
+    books.forEach((book, index) => {
+      if (index >= start && index < end) {
+        book.classList.add('visible');
+      } else {
+        book.classList.remove('visible');
+      }
+    });
+  }
+  // 生成分页按钮
+  function generatePagination() {
+    const container = document.getElementById('paginationContainer');
+    if (!container) return;
+    let html = '';
+    // 上一页按钮
+    const prevDisabled = currentPage === 1 ? 'disabled' : '';
+    html += `<button class="page-btn ${prevDisabled}" onclick="goToPage(${Math.max(1, currentPage - 1)})">‹</button>`;
+    // 页码按钮逻辑
+    if (totalPages <= 7) {
+      // 如果总页数不超过7页，显示所有页码
+      for (let i = 1; i <= totalPages; i++) {
+        const active = i === currentPage ? 'active' : '';
+        html += `<button class="page-btn ${active}" onclick="goToPage(${i})">${i}</button>`;
+      }
+    } else {
+      // 总页数超过7页时的复杂逻辑
+      html += `<button class="page-btn ${currentPage === 1 ? 'active' : ''}" onclick="goToPage(1)">1</button>`;
+      if (currentPage > 3) {
+        html += '<span class="page-btn" style="border:none;cursor:default;">...</span>';
+      }
+      const startPage = Math.max(2, currentPage - 1);
+      const endPage = Math.min(totalPages - 1, currentPage + 1);
+      for (let i = startPage; i <= endPage; i++) {
+        const active = i === currentPage ? 'active' : '';
+        html += `<button class="page-btn ${active}" onclick="goToPage(${i})">${i}</button>`;
+      }
+      if (currentPage < totalPages - 2) {
+        html += '<span class="page-btn" style="border:none;cursor:default;">...</span>';
+      }
+      if (totalPages > 1) {
+        const active = currentPage === totalPages ? 'active' : '';
+        html += `<button class="page-btn ${active}" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+      }
+    }
+    // 下一页按钮
+    const nextDisabled = currentPage === totalPages ? 'disabled' : '';
+    html += `<button class="page-btn ${nextDisabled}" onclick="goToPage(${Math.min(totalPages, currentPage + 1)})">›</button>`;
+    // 页码信息
+    html += `<div class="page-info">第 ${currentPage} 页，共 ${totalPages} 页，总计 ${totalBooks} 本图书</div>`;
+    container.innerHTML = html;
+  }
+  // 跳转到指定页码
+  function goToPage(page) {
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    currentPage = page;
+    updateUrlParameter('page', page);
+    showBooksForPage(page);
+    generatePagination();
+    // 平滑滚动到图书列表顶部
+    document.getElementById('bookGrid').scrollIntoView({ 
+      behavior: 'smooth', 
+      block: 'start' 
+    });
+  }
+  // Book card functionality
+  document.querySelectorAll('.library-profile-container .book').forEach(book => {
+    book.addEventListener('click', () => {
+      const bookId = book.dataset.bookId;
+      const bookTitle = book.querySelector('.btitle')?.textContent;
+      // 在实际应用中，这里应该跳转到 /book/detail/{bookId}
+      alert(`即将跳转到图书详情页面 —— ${bookTitle} (ID: ${bookId})`);
+    });
+    book.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') book.click();
+    });
+  });
+  
+  // 初始化页面
+  function initializeRecommend() {
+    if (totalBooks > 0) {
+      showBooksForPage(currentPage);
+      generatePagination();
+    }
+  }
+
+  // 页面加载完成后初始化
+  document.addEventListener('DOMContentLoaded', initializeRecommend);
+</script>
+</body>
+</html>

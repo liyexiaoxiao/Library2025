@@ -2,13 +2,15 @@ using System;
 
 namespace Scroll.Models
 {
-    using UserType = Decimal;
-    using CategoryType = Int64;
+    using AuthorType = String;
     using BookType = Int64;
-    using TitleType = String;
-    using RatingType = Single;
+    using CategoryType = Int64;
+    using CateNameType = String;
     using HotnessType = Single;
+    using RatingType = Single;
+    using TitleType = String;
     using UrlType = String;
+    using UserType = Decimal;
 
     public class BorrowList
     {
@@ -23,7 +25,9 @@ namespace Scroll.Models
         public DateTime BorrowDate { get; set; }
         public BookType BookID { get; set; }
         public TitleType? Title { get; set; }
+        public AuthorType? Author { get; set; }
         public CategoryType CategoryID { get; set; }
+        public CateNameType? CategoryName { get; set; }
         public RatingType BookRating { get; set; }
         public UrlType? CoverUrl { get; set; }
     }
@@ -32,7 +36,9 @@ namespace Scroll.Models
     {
         public BookType BookID { get; set; }
         public CategoryType CategoryID { get; set; }
+        public CateNameType? CategoryName { get; set; }
         public TitleType? Title { get; set; }
+        public AuthorType? Author { get; set; }
         public Int64 BorrowCount { get; set; }
         public RatingType Rating { get; set; }
         public HotnessType Score { get; set; }

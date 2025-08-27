@@ -1,0 +1,139 @@
+
+<div class="tabs" id="tabs">
+  <!-- 在生成的 <a> 上保留 href（Razor 会输出 href），并加上 data-page 以便前端识别 -->
+  <a class="tab active" href="/profile/recommend" data-page="recommend">为您推荐</a>
+  <a class="tab" href="/profile/history" data-page="history">借阅历史</a>
+  <a class="tab" href="/profile/reviews" data-page="reviews">我的书评</a>
+  <a class="tab" href="/account/profile" data-page="info">个人信息</a>
+  <div class="tab-indicator" id="tabIndicator"></div>
+</div>
+
+<!-- <style>
+  /* 你原有的样式，稍微调整 indicator 的初始 transform */
+  .library-profile-container .tabs { position: relative; }
+  .library-profile-container .tab-indicator {
+    position: absolute;
+    bottom: -1px;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), width 0.4s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    will-change: transform, width;
+    /* 初始位置避免闪烁 */
+    transform: translateX(0);
+    width: 0;
+  }
+</style> -->
+
+<script>
+(function () {
+  const tabsContainer = document.getElementById('tabs');
+  const tabs = tabsContainer.querySelectorAll('.tab');
+  const indicator = document.getElementById('tabIndicator');
+
+  // 计算并设置指示线到指定 tab（相对于 tabsContainer）
+  function setIndicatorToTab(tab) {
+    if (!tab) return;
+    const tabRect = tab.getBoundingClientRect();
+    const containerRect = tabsContainer.getBoundingClientRect();
+    const left = tabRect.left - containerRect.left + tabsContainer.scrollLeft;
+    const width = Math.max(2, Math.round(tabRect.width)); // 小于2px 用2px 保持可见性
+
+    // 用 transform 做平滑移动（避免 layout thrash）
+    indicator.style.width = width + 'px';
+    indicator.style.transform = `translateX(${left}px)`;
+  }
+
+  // 根据当前 URL 尝试找到应该 active 的 tab（用于刷新后对齐）：
+  function findTabByLocation() {
+    // 先尝试 match href（当 href 可用时）
+    const loc = window.location.pathname.replace(/\/+$/,'');
+    for (const t of tabs) {
+      const href = t.getAttribute('href') || '';
+      if (href && href.replace(/\/+$/,'') === loc) return t;
+    }
+    // 其次按 data-page 的最后一段对比路径
+    const lastSeg = loc.split('/').filter(Boolean).pop();
+    if (lastSeg) {
+      for (const t of tabs) {
+        if (t.dataset.page === lastSeg) return t;
+      }
+    }
+    // 回退到已有 .active
+    return tabsContainer.querySelector('.tab.active') || tabs[0];
+  }
+
+  // 点击处理：可以阻止默认跳转并用 pushState（单页体验）
+  tabs.forEach(tab => {
+    tab.addEventListener('click', (e) => {
+      e.preventDefault();
+
+      // 更新 active class
+      tabsContainer.querySelector('.tab.active')?.classList.remove('active');
+      tab.classList.add('active');
+
+      // 移动指示线
+      setIndicatorToTab(tab);
+
+      // 更新 URL（不会触发页面刷新）
+      try {
+        const href = tab.getAttribute('href') || (`/${tab.dataset.page || ''}`);
+        history.pushState({tab: tab.dataset.page}, '', href);
+        window.location.reload();
+      } catch (err) {
+        // 某些环境下 pushState 可能报错，忽略即可
+        console.warn('pushState failed', err);
+      }
+
+      window.dispatchEvent(new CustomEvent('tabChanged', { detail: { page: tab.dataset.page } }));
+    });
+  });
+
+  // 当用户点击浏览器后退/前进时，根据 URL 调整 tab 指示线 & active
+  window.addEventListener('popstate', () => {
+    const t = findTabByLocation();
+    tabsContainer.querySelector('.tab.active')?.classList.remove('active');
+    t?.classList.add('active');
+    setIndicatorToTab(t);
+  });
+
+  // 在窗口大小改变时重新计算（带节流）
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const t = tabsContainer.querySelector('.tab.active') || findTabByLocation();
+      setIndicatorToTab(t);
+    }, 80);
+  });
+
+  // 初始对齐：在 DOMContentLoaded / 稍后资源加载完成后再对齐以防字体或布局抖动
+  function initIndicator() {
+    const t = findTabByLocation();
+    // 保证 active class 与 URL 一致（若服务器渲染没处理）
+    tabsContainer.querySelector('.tab.active')?.classList.remove('active');
+    t?.classList.add('active');
+
+    // 小延迟再设置，避免第一次计算时布局还没稳定导致闪回
+    requestAnimationFrame(() => {
+      // 双重保险：再下一帧确保样式已应用
+      requestAnimationFrame(() => setIndicatorToTab(t));
+    });
+  }
+
+  // 等 DOM 与样式都就绪
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initIndicator);
+  } else {
+    initIndicator();
+  }
+
+  // 如果你的页面在点击 tab 后由其它脚本异步加载内容并最终把 active 恢复回某个 tab（这就是你看到“回到为您推荐”的原因），
+  // 你可以在那个脚本完成后触发 `window.dispatchEvent(new Event('contentReady'))` 然后在这里监听以重新对齐指示线：
+  window.addEventListener('contentReady', () => {
+    const t = findTabByLocation();
+    setIndicatorToTab(t);
+  });
+})();
+</script>

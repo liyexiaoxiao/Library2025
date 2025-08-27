@@ -1,0 +1,123 @@
+@page
+@model WebLibrary.Pages.ProfileModel
+@{
+  
+}
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>个人信息</title>
+  <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+
+<body>
+  <!-- 图书馆用户主页包装在专用容器中 -->
+  <div class="library-profile-container">
+    <div class="wrap">
+      <!-- Cover area -->
+      <partial name="_SpaceCover" />
+
+      <!-- Main area - 全宽度布局 -->
+      <div class="main">
+        <div class="card">
+
+          <partial name="_SpaceNav" />
+
+          <h3 style="margin-bottom:24px; font-size: 20px;">个人信息</h3>
+          <div class="info-form">
+            <div class="form-group">
+              <label for="username">用户名</label>
+              <input type="text" id="username" value="@Model.UserInfo.UserName" readonly>
+            </div>
+            
+            <div class="form-group">
+              <label for="email">邮箱地址</label>
+              <input type="email" id="email" value="@Model.UserInfo.Email" readonly>
+            </div>
+            
+            <div class="form-group">
+              <label for="phone">手机号码</label>
+              <input type="tel" id="phone" value="@Model.UserInfo.Phone" readonly>
+            </div>
+            
+            <div class="form-group">
+              <label>账户状态</label>
+              <div style="margin-top: 8px;">
+                <span class="status-badge status-active">@Model.UserInfo.Status</span>
+                @if (Model.UserInfo.IsLimited) {
+                  <span class="status-badge status-limited">受限</span>
+                }
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-start; align-items:center; width: 300px;">
+              <button class="edit-btn" id="editInfoBtn">编辑信息</button>
+              <button class="password-btn" id="editPasswordBtn">更改密码</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 头像查看弹窗 -->
+  <partial name="_SpaceAvatar" />
+
+<script>
+  // Personal info editing functionality
+  const editInfoBtn = document.getElementById('editInfoBtn');
+  let isEditing = false;
+  editInfoBtn.addEventListener('click', () => {
+    const editableFields = ['email', 'phone', 'userType', 'signature'];
+    
+    if (!isEditing) {
+      // 进入编辑模式
+      editableFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+          field.removeAttribute('readonly');
+          field.removeAttribute('disabled');
+          field.style.background = 'white';
+          field.style.color = 'var(--text)';
+        }
+      });
+      editInfoBtn.textContent = '保存修改';
+      editInfoBtn.style.background = '#10b981';
+      isEditing = true;
+    } else {
+      // 保存修改
+      editableFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+          field.setAttribute('readonly', true);
+          if (field.tagName === 'SELECT') {
+            field.setAttribute('disabled', true);
+          }
+          field.style.background = '#f3f4f6';
+          field.style.color = 'var(--muted)';
+        }
+      });
+      editInfoBtn.textContent = '编辑信息';
+      editInfoBtn.style.background = '#10b981';
+      isEditing = false;
+      alert('个人信息保存成功！');
+    }
+  });
+  // function startEdit(type) {
+  //   const url = new URL(window.location.href);
+  //   url.searchParams.set("edit", type);
+  //   window.location.href = url.toString();
+  // }
+  // function cancelEdit(type) {
+  //   const url = new URL(window.location.href);
+  //   url.searchParams.delete("edit");
+  //   window.location.href = url.toString();
+  // }
+</script>
+</body>
+</html>

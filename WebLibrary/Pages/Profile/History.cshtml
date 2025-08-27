@@ -1,0 +1,141 @@
+@page
+@model WebLibrary.Pages.ProfileModel
+@{
+    
+}
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>借阅历史</title>
+  <link rel="stylesheet" href="/css/profile.css">
+  <!-- 添加 图表 引用 -->
+  <script src="/js/rose.js"></script>
+  <style>
+    #readingChart {
+      width: 100%;
+      height: 400px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background-color: #f9f9f9;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 图书馆用户主页包装在专用容器中 -->
+  <div class="library-profile-container">
+    <div class="wrap">
+      <!-- Cover area -->
+      <partial name="_SpaceCover" />
+
+      <!-- Main area - 全宽度布局 -->
+      <div class="main">
+        <div class="card">
+
+          <partial name="_SpaceNav" />
+          <div class="history-section">
+
+            <div>
+              <p style="color:var(--muted); text-align: center; padding: 40px 0; font-size: 16px;">这里会显示您的借阅历史记录。</p>
+              <div style="text-align: center; margin-top: 20px;">
+                <div style="display: inline-block; padding: 12px 24px; background: #f1f5f9; border-radius: 10px; color: var(--muted);">
+                  📚 暂无借阅记录，快去借阅您感兴趣的图书吧！
+                </div>
+              </div>
+            </div>
+          
+            <!-- 图表容器 -->
+            <div class="chart-container" id="readingChart"></div>
+          <div class="history-section">
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 头像查看弹窗 -->
+  <partial name="_SpaceAvatar" />
+
+<script>
+  // 图表初始化
+  document.addEventListener('DOMContentLoaded', function() {
+    // 初始化图表
+    var chartDom = document.getElementById('readingChart');
+    var myChart = echarts.init(chartDom);
+    
+    // 示例数据
+    var readingData = [
+      { value: 25, name: '文学小说' },
+      { value: 35, name: '技术编程' },
+      { value: 15, name: '历史人文' },
+      { value: 20, name: '科学科普' },
+      { value: 10, name: '艺术设计' },
+      { value: 8, name: '经济管理' },
+      { value: 12, name: '哲学宗教' }
+    ];
+    
+    // 配置项
+    var option = {
+      title: {
+        text: '阅读偏好',
+        // subtext: 'Fake Data',
+        left: 'center'
+      },
+      tooltip: {
+        trigger: 'item',
+        formatter: '{a} <br/>{b} : {c} ({d}%)'
+      },
+      legend: {
+        left: 'right',
+        top: 'center',
+        orient: 'vertical'
+      },
+      toolbox: {
+        show: true,
+        feature: {
+          mark: { show: true },
+          dataView: { show: true, readOnly: false },
+          restore: { show: true },
+          saveAsImage: { show: true }
+        }
+      },
+      series: [
+        {
+          name: 'Radius Mode',
+          type: 'pie',
+          radius: [20, 140],
+          center: ['33%', '50%'],
+          roseType: 'radius',
+          itemStyle: {
+            borderRadius: 5
+          },
+          label: {
+            show: false
+          },
+          emphasis: {
+            label: {
+              show: true
+            }
+          },
+          data: readingData,
+        }
+      ]
+    };
+    
+    // 使用配置项显示图表
+    myChart.setOption(option);
+    
+    // 响应式调整
+    window.addEventListener('resize', function() {
+      myChart.resize();
+    });
+  });
+</script>
+</body>
+</html>

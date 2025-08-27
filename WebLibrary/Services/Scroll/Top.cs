@@ -4,15 +4,18 @@ using System.Linq;
 using Scroll.Utilities;
 using Scroll.Database;
 using Scroll.Models;
+using System.DirectoryServices.Protocols;
 
 
 namespace Scroll.Services
 {
-    using CategoryType = Int64;
+    using AuthorType = String;
     using BookType = Int64;
-    using TitleType = String;
-    using RatingType = Single;
+    using CategoryType = Int64;
+    using CateNameType = String;
     using HotnessType = Single;
+    using RatingType = Single;
+    using TitleType = String;
 
     public interface ITop
     {
@@ -61,7 +64,9 @@ namespace Scroll.Services
                 .Select(g => new {
                     BOOK_ID = g.Key,
                     CATEGORY_ID = g.First().Field<CategoryType>("CATEGORY_ID"),
+                    CATEGORY_NAME = g.First().Field<CateNameType>("CATEGORY_NAME"),
                     TITLE = g.First().Field<TitleType>("TITLE"),
+                    AUTHOR = g.First().Field<AuthorType>("AUTHOR"),
                     BorrowCount = g.Count(),
                     AvgRating = g.Average(r => r.Field<RatingType>("BOOK_RATING")),
                     Hotness = GetBookHotness(g.Count(), g.Average(r => r.Field<RatingType>("BOOK_RATING")))
@@ -72,14 +77,24 @@ namespace Scroll.Services
             DataTable result = new DataTable();
             result.Columns.Add("BOOK_ID", typeof(BookType));
             result.Columns.Add("CATEGORY_ID", typeof(CategoryType));
+            result.Columns.Add("CATEGORY_NAME", typeof(CateNameType));
             result.Columns.Add("TITLE", typeof(TitleType));
+            result.Columns.Add("AUTHOR", typeof(AuthorType));
             result.Columns.Add("BORROW_COUNT", typeof(Int64));
             result.Columns.Add("BOOK_RATING", typeof(RatingType));
             result.Columns.Add("HOTNESS", typeof(HotnessType));
 
             foreach (var item in grouped)
             {
-                result.Rows.Add(item.BOOK_ID, item.CATEGORY_ID, item.TITLE, item.BorrowCount, item.AvgRating, item.Hotness);
+                result.Rows.Add(
+                    item.BOOK_ID, 
+                    item.CATEGORY_ID,
+                    item.CATEGORY_NAME,
+                    item.TITLE,
+                    item.AUTHOR,
+                    item.BorrowCount, 
+                    item.AvgRating, 
+                    item.Hotness);
             }
 
             return result;

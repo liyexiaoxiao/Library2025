@@ -6,53 +6,62 @@ namespace Scroll.Database
 {
     public class DatabaseContext : IDisposable
     {
+        private OracleConnection _connection;
         private readonly string _connectionString;
 
         public DatabaseContext(IConfiguration configuration)
         {
             _connectionString = configuration.GetConnectionString("OracleDb");
-            if (string.IsNullOrEmpty(_connectionString))
-            {
-                throw new InvalidOperationException("Oracle数据库连接字符串未配置");
-            }
         }
 
         public DatabaseContext(string connectionString)
         {
-            _connectionString = connectionString ?? throw new ArgumentNullException(nameof(connectionString));
+            _connectionString = connectionString;
         }
 
         public OracleConnection GetConnection()
         {
-            try
+            if (_connection == null)
             {
-                var connection = new OracleConnection(_connectionString);
-                connection.Open();
-                return connection;
+                _connection = new OracleConnection(_connectionString);
             }
-            catch (Exception ex)
+
+            if (_connection.State != System.Data.ConnectionState.Open)
             {
-                throw new InvalidOperationException($"无法连接到Oracle数据库: {ex.Message}", ex);
+                _connection.Open();
             }
+
+            return _connection;
         }
 
         public async Task<OracleConnection> GetConnectionAsync()
         {
-            try
+            if (_connection == null)
             {
-                var connection = new OracleConnection(_connectionString);
-                await connection.OpenAsync();
-                return connection;
+                _connection = new OracleConnection(_connectionString);
             }
-            catch (Exception ex)
+
+            if (_connection.State != System.Data.ConnectionState.Open)
             {
-                throw new InvalidOperationException($"无法连接到Oracle数据库: {ex.Message}", ex);
+                await _connection.OpenAsync();
             }
+
+            return _connection;
         }
 
         public void Dispose()
         {
-            // 不再需要管理连接，因为每次调用都创建新连接
+            if (_connection != null)
+            {
+                if (_connection.State != System.Data.ConnectionState.Closed)
+                {
+                    _connection.Close();
+                }
+
+                _connection.Dispose();
+                _connection = null;
+            }
         }
     }
+
 }
