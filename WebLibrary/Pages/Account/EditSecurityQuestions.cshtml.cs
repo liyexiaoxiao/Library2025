@@ -44,7 +44,7 @@ namespace WebLibrary.Pages.Account
                 Answer3 = reader["answer_text3"]?.ToString();
             }
         }
-		public IActionResult OnPost()
+		public IActionResult OnPostSecurityQuestions()
 		{
 			var userId = User.FindFirst("UserId")?.Value;
 
