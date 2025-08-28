@@ -39,6 +39,10 @@ namespace WebLibrary.Pages.Books
 
         [BindProperty]
         public DateTime? SearchPublicationDate { get; set; }
+
+        [BindProperty]
+        public bool OnlyShowAvailable { get; set; }
+
         public List<Book> SearchResults { get; set; } = new List<Book>();
 
         public struct Category
@@ -49,7 +53,8 @@ namespace WebLibrary.Pages.Books
         public List<Category> BookCategories { get; set; } = new List<Category>();
 
         public async Task OnGetAsync(string? keyword = null, string? title = null, string? author = null,
-            string? category = null, string? isbn = null, string? publisher = null, string? publicationDate = null)
+            string? category = null, string? isbn = null, string? publisher = null, string? publicationDate = null,
+            bool onlyShowAvailable = false)
         {
             // 获取所有图书分类
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
@@ -71,7 +76,8 @@ namespace WebLibrary.Pages.Books
             if (!string.IsNullOrWhiteSpace(keyword))
             {
                 SearchKeyword = keyword;
-                SearchResults = await SearchBooksAsync(keyword);
+                OnlyShowAvailable = onlyShowAvailable;
+                SearchResults = await SearchBooksAsync(keyword, onlyShowAvailable);
             }
             else if (!string.IsNullOrWhiteSpace(title) || !string.IsNullOrWhiteSpace(author) ||
                      !string.IsNullOrWhiteSpace(category) || !string.IsNullOrWhiteSpace(isbn) ||
@@ -83,13 +89,14 @@ namespace WebLibrary.Pages.Books
                 SearchCategory = category;
                 SearchISBN = isbn;
                 SearchPublisher = publisher;
+                OnlyShowAvailable = onlyShowAvailable;
                 if (DateTime.TryParse(publicationDate, out var pubDate))
                 {
                     SearchPublicationDate = pubDate;
                 }
 
                 SearchResults = await AdvancedSearchBooksAsync(title, author, category, isbn, publisher,
-                    DateTime.TryParse(publicationDate, out var date) ? date : null);
+                    DateTime.TryParse(publicationDate, out var date) ? date : null, onlyShowAvailable);
             }
             else
             {
@@ -128,6 +135,8 @@ namespace WebLibrary.Pages.Books
                 parameters.Add("publisher", SearchPublisher);
             if (SearchPublicationDate.HasValue)
                 parameters.Add("publicationDate", SearchPublicationDate.Value.ToString("yyyy-MM-dd"));
+            if (OnlyShowAvailable)
+                parameters.Add("onlyShowAvailable", "true");
             
             return RedirectToPage("Search", parameters);
         }
@@ -322,6 +331,8 @@ namespace WebLibrary.Pages.Books
                     parameters.Add("publisher", SearchPublisher);
                 if (SearchPublicationDate.HasValue)
                     parameters.Add("publicationDate", SearchPublicationDate.Value.ToString("yyyy-MM-dd"));
+                if (OnlyShowAvailable)
+                    parameters.Add("onlyShowAvailable", "true");
                 
                 return RedirectToPage("Search", parameters);
             }
@@ -331,7 +342,7 @@ namespace WebLibrary.Pages.Books
             }
         }
 
-        private async Task<List<Book>> SearchBooksAsync(string keyword)
+        private async Task<List<Book>> SearchBooksAsync(string keyword, bool onlyShowAvailable = false)
         {
             var books = new List<Book>();
 
@@ -352,8 +363,14 @@ namespace WebLibrary.Pages.Books
                            OR UPPER(b.AUTHOR) LIKE :keyword 
                            OR UPPER(b.ISBN) LIKE :keyword
                            OR UPPER(c.CATEGORY_NAME) LIKE :keyword
-                           OR UPPER(b.PUBLISHER) LIKE :keyword)
-                    ORDER BY b.TITLE";
+                           OR UPPER(b.PUBLISHER) LIKE :keyword)";
+
+                if (onlyShowAvailable)
+                {
+                    sql += " AND b.AVAILABLE_COPIES > 0";
+                }
+
+                sql += " ORDER BY b.TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
                 cmd.Parameters.Add("keyword", $"%{keyword.ToUpper()}%");
@@ -372,14 +389,14 @@ namespace WebLibrary.Pages.Books
                 // 如果CATEGORY表不存在，使用简化查询
                 if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
                 {
-                    books = await SearchBooksSimpleAsync(keyword);
+                    books = await SearchBooksSimpleAsync(keyword, onlyShowAvailable);
                 }
             }
 
             return books;
         }
 
-        private async Task<List<Book>> SearchBooksSimpleAsync(string keyword)
+        private async Task<List<Book>> SearchBooksSimpleAsync(string keyword, bool onlyShowAvailable = false)
         {
             var books = new List<Book>();
 
@@ -396,8 +413,14 @@ namespace WebLibrary.Pages.Books
                     FROM ADMINISTRATOR.BOOK
                     WHERE (UPPER(TITLE) LIKE :keyword 
                            OR UPPER(AUTHOR) LIKE :keyword 
-                           OR UPPER(ISBN) LIKE :keyword)
-                    ORDER BY TITLE";
+                           OR UPPER(ISBN) LIKE :keyword)";
+
+                if (onlyShowAvailable)
+                {
+                    sql += " AND AVAILABLE_COPIES > 0";
+                }
+
+                sql += " ORDER BY TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
                 cmd.Parameters.Add("keyword", $"%{keyword.ToUpper()}%");
@@ -416,7 +439,7 @@ namespace WebLibrary.Pages.Books
             return books;
         }
 
-        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? category, string? isbn, string? publisher, DateTime? publicationDate)
+        private async Task<List<Book>> AdvancedSearchBooksAsync(string? title, string? author, string? category, string? isbn, string? publisher, DateTime? publicationDate, bool onlyShowAvailable = false)
         {
             var books = new List<Book>();
 
@@ -480,6 +503,19 @@ namespace WebLibrary.Pages.Books
                     sql += " WHERE " + string.Join(" AND ", conditions);
                 }
 
+                // 添加只看可借的条件
+                if (onlyShowAvailable)
+                {
+                    if (conditions.Count > 0)
+                    {
+                        sql += " AND b.AVAILABLE_COPIES > 0";
+                    }
+                    else
+                    {
+                        sql += " WHERE b.AVAILABLE_COPIES > 0";
+                    }
+                }
+
                 sql += " ORDER BY b.TITLE";
 
                 using var cmd = new OracleCommand(sql, conn);
@@ -502,14 +538,14 @@ namespace WebLibrary.Pages.Books
                 // 如果CATEGORY表不存在，使用简化查询
                 if (ex.Message.Contains("invalid identifier") || ex.Message.Contains("table or view does not exist"))
                 {
-                    books = await AdvancedSearchBooksSimpleAsync(title, author, category, isbn, publisher, publicationDate);
+                    books = await AdvancedSearchBooksSimpleAsync(title, author, category, isbn, publisher, publicationDate, onlyShowAvailable);
                 }
             }
 
             return books;
         }
 
-        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? category, string? isbn, string? publisher, DateTime? publicationDate)
+        private async Task<List<Book>> AdvancedSearchBooksSimpleAsync(string? title, string? author, string? category, string? isbn, string? publisher, DateTime? publicationDate, bool onlyShowAvailable = false)
         {
             var books = new List<Book>();
 
@@ -569,6 +605,19 @@ namespace WebLibrary.Pages.Books
                 if (conditions.Count > 0)
                 {
                     sql += " WHERE " + string.Join(" AND ", conditions);
+                }
+
+                // 添加只看可借的条件
+                if (onlyShowAvailable)
+                {
+                    if (conditions.Count > 0)
+                    {
+                        sql += " AND AVAILABLE_COPIES > 0";
+                    }
+                    else
+                    {
+                        sql += " WHERE AVAILABLE_COPIES > 0";
+                    }
                 }
 
                 sql += " ORDER BY TITLE";

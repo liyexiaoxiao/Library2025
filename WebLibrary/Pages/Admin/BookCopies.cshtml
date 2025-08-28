@@ -6,7 +6,16 @@
 
 <div class="d-flex justify-content-between mb-3">
     <h5 class="text-primary">图书副本列表 - @Model.Book.Title</h5>
-    <a href="/Admin/BookManagement" class="btn btn-secondary">返回图书管理</a>
+    <div>
+        <form method="post" asp-page-handler="AddCopy" class="d-inline me-2">
+            <input type="hidden" name="bookId" value="@Model.BookId" />
+            <button type="submit" class="btn btn-primary btn-sm"
+                    onclick="return confirm('确认新增一个副本？');">
+                + 新增副本
+            </button>
+        </form>
+        <a href="/Admin/BookManagement" class="btn btn-secondary btn-sm">返回图书管理</a>
+    </div>
 </div>
 
 <table class="table table-hover">
@@ -45,6 +54,7 @@
                         <form method="post" asp-page-handler="SetRepairing"
                               asp-route-copyId="@copy.CopyId" class="d-inline"
                               onsubmit="return confirm('确认将该副本设为维修中？');">
+                            <input type="hidden" name="bookId" value="@Model.BookId" />
                             <button type="submit" class="btn btn-sm btn-outline-warning">设为维修中</button>
                         </form>
                     }
@@ -53,6 +63,7 @@
                         <form method="post" asp-page-handler="SetAvailable"
                               asp-route-copyId="@copy.CopyId" class="d-inline"
                               onsubmit="return confirm('确认维修完成，恢复可借？');">
+                            <input type="hidden" name="bookId" value="@Model.BookId" />
                             <button type="submit" class="btn btn-sm btn-outline-success">恢复可借</button>
                         </form>
                     }
@@ -60,6 +71,7 @@
                     <form method="post" asp-page-handler="Delete"
                           asp-route-copyId="@copy.CopyId" class="d-inline"
                           onsubmit="return confirm('确认删除？');">
+                        <input type="hidden" name="bookId" value="@Model.BookId" />
                         <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
                     </form>
                 </td>

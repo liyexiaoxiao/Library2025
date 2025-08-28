@@ -47,7 +47,7 @@
                                 <a class="nav-link gnav-link @(currentPath == "/home" ? "active" : null)" asp-area="" asp-page="/home"><span>主页</span></a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link gnav-link @(currentPath.StartsWith("/account") ? "active" : null)" asp-area="" asp-page="/Account/Profile"><span>个人中心</span></a>
+                                <a class="nav-link gnav-link @(currentPath.StartsWith("/account") ? "active" : null)" asp-area="" asp-page="/Profile/Index"><span>个人中心</span></a>
                             </li>
                             <!-- 控制台导航项：使用上面定义的isAdmin变量 -->
                             <li class="nav-item">
@@ -74,6 +74,12 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link gnav-link @(currentPath.StartsWith("/list") ? "active" : null)" asp-area="" asp-page="/List/HotBookList"><span>热门榜</span></a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link gnav-link @(currentPath.StartsWith("/lecture") ? "active" : null)" asp-area="" asp-page="/Lecture/LectureActivities"><span>讲座活动</span></a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link gnav-link @(currentPath.StartsWith("/guide") ? "active" : null)" asp-area="" asp-page="/Guide/Index"><span>指南</span></a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link gnav-link @(currentPath.StartsWith("/settings") ? "active" : null)" asp-area="" asp-page="/Settings/Settings"><span>设置</span></a>
@@ -108,6 +114,36 @@
     else
     {
         <div class="container">
+            <!-- 消息显示区域 -->
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi bi-check-circle"></i> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["InfoMessage"] != null)
+            {
+                <div class="alert alert-info alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi bi-info-circle"></i> @TempData["InfoMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["WarningMessage"] != null)
+            {
+                <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> @TempData["WarningMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            
             <main role="main" class="pb-3">
                 @RenderBody()
             </main>

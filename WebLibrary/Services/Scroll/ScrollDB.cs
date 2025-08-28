@@ -26,14 +26,18 @@ namespace Scroll.Database
                     BR.BORROW_DATE,
                     B.BOOK_ID,
                     B.TITLE,
+                    B.AUTHOR,
+                    B.BOOK_RATING,
                     B.CATEGORY_ID,
-                    B.BOOK_RATING
+                    CT.CATEGORY_NAME
                 FROM 
                     BORROWRECORD BR
                 JOIN 
                     COPY C ON BR.COPY_ID = C.COPY_ID
                 JOIN 
                     BOOK B ON C.BOOK_ID = B.BOOK_ID
+                JOIN 
+                    CATEGORY CT ON B.CATEGORY_ID = CT.CATEGORY_ID
             ";
 
             var connection = _context.GetConnection();
