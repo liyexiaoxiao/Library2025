@@ -9,10 +9,17 @@ using WebLibrary.Pages.Shared.Models;
 using DocumentFormat.OpenXml.Spreadsheet;
 using WebLibrary.Pages.Shared.Utils;
 
-namespace WebLibrary.Pages
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Oracle.ManagedDataAccess.Client;
+using WebLibrary.Pages.Shared.Utils;
+
+namespace WebLibrary.Pages.Profile
 {
     using UserType = Decimal;
 
+    [Authorize]
     public class ProfileModel : PageModel
     {
         // Recommend
@@ -26,18 +33,18 @@ namespace WebLibrary.Pages
         // Info
         private readonly IConfiguration _conf;
         [BindProperty] public User UserInfo { get; set; }
-        [BindProperty] public string UserName { get; set; } = "";
-        [BindProperty] public string? Email { get; set; }
-        [BindProperty] public string? Phone { get; set; }
+
         [BindProperty] public string? NewPassword { get; set; }
         [BindProperty] public string? ConfirmPassword { get; set; }
-        
+
         public ProfileModel(ICurated curated, IPreference preference, ITop top, IConfiguration conf)
         {
             // Scroll
             _curated = curated;
             _preference = preference;
             _top = top;
+            UserBorrowCount = 233;
+            UserCommentCount = 1000;
 
             // Info
             _conf = conf;
@@ -45,32 +52,114 @@ namespace WebLibrary.Pages
 
         public void OnGet()
         {
-            UserInfo = getUserInfo();
+            UserInfo = GetUserProfile();
 
-
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+                //return Unauthorized();
+                return;
 
             // RecommendedBooks = _curated.CuratedList(UserInfo.UserId);
             RecommendedBooks = _top.TopList();
 
-            UserBorrowCount = _preference.History(UserInfo.UserId).Count;
+            UserBorrowCount = _preference.History(userId).Count;
             UserCommentCount = 233;
         }
 
-        private User getUserInfo()
+        // 更新个人信息的AJAX处理器
+        public async Task<IActionResult> OnPostUpdateProfileAsync()
         {
-            var userId = User.FindFirst("UserId")?.Value;
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+                return Unauthorized();
+
+            // 基本验证
+            if (string.IsNullOrWhiteSpace(UserInfo.UserName))
+            {
+                return BadRequest("用户名不能为空");
+            }
+
+            // 唯一性检查
+            if (!ValidateUniqueness(userId))
+            {
+                return BadRequest("用户名、邮箱或手机号已被占用");
+            }
+
+            // 更新个人信息
+            UpdateUserProfile(userId);
+            TempData["SuccessMessage"] = "个人信息更新成功！";
+            
+            return new OkResult();
+        }
+
+        // 更新密码的AJAX处理器
+        public async Task<IActionResult> OnPostUpdatePasswordAsync()
+        {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+                return Unauthorized();
+
+            // 密码验证
+            if (string.IsNullOrWhiteSpace(NewPassword))
+            {
+                return BadRequest("请输入新密码");
+            }
+
+            if (NewPassword.Length < 6)
+            {
+                return BadRequest("密码长度不能少于6位");
+            }
+
+            if (NewPassword != ConfirmPassword)
+            {
+                return BadRequest("两次密码输入不一致");
+            }
+
+            // 更新密码
+            UpdatePassword(userId);
+            TempData["SuccessMessage"] = "密码更新成功！";
+            
+            return new OkResult();
+        }
+
+        // 兼容原有的POST方法（如果前端还有普通表单提交）
+        //public IActionResult OnPost()
+        //{
+        //    if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+        //        return Unauthorized();
+
+        //    // 密码确认检查
+        //    if (!string.IsNullOrWhiteSpace(NewPassword) && NewPassword != ConfirmPassword)
+        //    {
+        //        ModelState.AddModelError(nameof(NewPassword), "两次输入的密码不一致");
+        //        return Page();
+        //    }
+
+        //    // 唯一性检查
+        //    if (!ValidateUniqueness(userId)) return Page();
+
+        //    // 更新数据库
+        //    UpdateUserProfile(userId);
+        //    TempData["SuccessMessage"] = "信息更新成功！";
+        //    return RedirectToPage();
+        //}
+
+        private User GetUserProfile()
+        {
+            var userId = int.Parse(User.FindFirst("UserId")!.Value);
             using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
             conn.Open();
-            using var cmd = new OracleCommand("SELECT * FROM Users WHERE user_id=:id", conn);
-            cmd.Parameters.Add("id", int.Parse(userId!));
+            using var cmd = new OracleCommand(
+                "SELECT user_name, email, phone, user_type, status, credit_score, is_limited " +
+                "FROM Users " +
+                "WHERE user_id=:id", 
+                conn);
+            cmd.Parameters.Add("id", userId);
             using var r = cmd.ExecuteReader();
             if (r.Read())
             {
                 return new User
                 {
                     UserName = r["user_name"].ToString()!,
-                    Email = r["email"].ToString()!,
-                    Phone = r["phone"].ToString()!,
+                    Email = r["email"] == DBNull.Value ? null : r["email"].ToString(),
+                    Phone = r["phone"] == DBNull.Value ? null : r["phone"].ToString(),
                     UserType = r["user_type"].ToString()!,
                     Status = r["status"].ToString()!,
                     CreditScore = Convert.ToInt32(r["credit_score"]),
@@ -80,316 +169,56 @@ namespace WebLibrary.Pages
             else return new User();
         }
 
-        // 主要的OnPost方法
-        public async Task<IActionResult> OnPostAsync()
+        private bool ValidateUniqueness(int userId)
         {
-            // 1. 获取用户ID并验证
-            if (!TryGetCurrentUserId(out var userId))
-                return Unauthorized();
+            if (DbUniqueChecker.Exists(_conf, "USER_NAME", UserInfo.UserName, excludeId: userId))
+                return false;
 
-            // 2. 验证输入数据
-            if (!ValidateInput())
-                return Page();
+            if (!string.IsNullOrWhiteSpace(UserInfo.Email) &&
+                DbUniqueChecker.Exists(_conf, "EMAIL", UserInfo.Email, excludeId: userId))
+                return false;
 
-            // 3. 检查数据唯一性
-            if (!await ValidateUniquenessAsync(userId))
-                return Page();
+            if (!string.IsNullOrWhiteSpace(UserInfo.Phone) &&
+                DbUniqueChecker.Exists(_conf, "PHONE", UserInfo.Phone, excludeId: userId))
+                return false;
 
-            // 4. 分别处理用户信息和密码更新
-            var hasProfileChanges = HasProfileChanges();
-            var hasPasswordChange = !string.IsNullOrWhiteSpace(NewPassword);
+            return true;
+        }
 
+        private void UpdateUserProfile(int userId)
+        {
             using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
-            await conn.OpenAsync();
-            using var transaction = conn.BeginTransaction();
+            conn.Open();
 
-            try
-            {
-                // 更新基本信息
-                if (hasProfileChanges)
-                    await UpdateUserProfileAsync(conn, transaction, userId);
+            using var cmd = new OracleCommand(
+                "UPDATE Users " +
+                "SET " +
+                "user_name = :un, " +
+                "email = :em, " +
+                "phone = :ph " +
+                "WHERE user_id = :id", 
+                conn);
+            cmd.BindByName = true;
+            cmd.Parameters.Add("un", UserInfo.UserName);
+            cmd.Parameters.Add("em", string.IsNullOrWhiteSpace(UserInfo.Email) ? DBNull.Value : UserInfo.Email);
+            cmd.Parameters.Add("ph", string.IsNullOrWhiteSpace(UserInfo.Phone) ? DBNull.Value : UserInfo.Phone);
+            cmd.Parameters.Add("id", userId);
 
-                // 更新密码
-                if (hasPasswordChange)
-                    await UpdateUserPasswordAsync(conn, transaction, userId);
-
-                transaction.Commit();
-
-                // 根据更新内容返回不同的成功消息
-                if (hasProfileChanges && hasPasswordChange)
-                    TempData["SuccessMessage"] = "个人信息和密码更新成功";
-                else if (hasProfileChanges)
-                    TempData["SuccessMessage"] = "个人信息更新成功";
-                else if (hasPasswordChange)
-                    TempData["SuccessMessage"] = "密码更新成功";
-
-                return RedirectToPage("/Account/Profile");
-            }
-            catch
-            {
-                transaction.Rollback();
-                throw;
-            }
+            cmd.ExecuteNonQuery();
         }
 
-        // 单独的更新密码方法
-        public async Task<IActionResult> OnPostUpdatePasswordAsync()
+        private void UpdatePassword(int userId)
         {
-            if (!TryGetCurrentUserId(out var userId))
-                return Unauthorized();
+            using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
+            conn.Open();
 
-            // 只验证密码相关字段
-            if (!ValidatePasswordInput())
-                return Page();
+            using var cmd = new OracleCommand(
+                "UPDATE Users SET password = :pw WHERE user_id = :id", conn);
+            cmd.BindByName = true;
+            cmd.Parameters.Add("pw", PasswordHelper.HashPassword(NewPassword!));
+            cmd.Parameters.Add("id", userId);
 
-            try
-            {
-                using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
-                await conn.OpenAsync();
-                using var transaction = conn.BeginTransaction();
-
-                try
-                {
-                    await UpdateUserPasswordAsync(conn, transaction, userId);
-                    transaction.Commit();
-                    
-                    TempData["SuccessMessage"] = "密码更新成功";
-                    return RedirectToPage("/Account/Profile");
-                }
-                catch
-                {
-                    transaction.Rollback();
-                    throw;
-                }
-            }
-            catch (Exception ex)
-            {
-                // _logger.LogError(ex, "更新密码失败，用户ID: {UserId}", userId);
-                ModelState.AddModelError("", "密码更新失败，请稍后重试");
-                return Page();
-            }
-        }
-
-        // 单独的更新个人信息方法
-        public async Task<IActionResult> OnPostUpdateProfileAsync()
-        {
-            if (!TryGetCurrentUserId(out var userId))
-                return Unauthorized();
-
-            // 只验证个人信息字段
-            if (!ValidateProfileInput())
-                return Page();
-
-            // 检查唯一性
-            if (!await ValidateUniquenessAsync(userId))
-                return Page();
-
-            try
-            {
-                using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
-                await conn.OpenAsync();
-                using var transaction = conn.BeginTransaction();
-
-                try
-                {
-                    await UpdateUserProfileAsync(conn, transaction, userId);
-                    transaction.Commit();
-                    
-                    TempData["SuccessMessage"] = "个人信息更新成功";
-                    return RedirectToPage("/Account/Profile");
-                }
-                catch
-                {
-                    transaction.Rollback();
-                    throw;
-                }
-            }
-            catch (Exception ex)
-            {
-                // _logger.LogError(ex, "更新个人信息失败，用户ID: {UserId}", userId);
-                ModelState.AddModelError("", "个人信息更新失败，请稍后重试");
-                return Page();
-            }
-        }
-
-        private bool TryGetCurrentUserId(out int userId)
-        {
-            var userIdStr = User.FindFirst("UserId")?.Value;
-            return int.TryParse(userIdStr, out userId);
-        }
-
-        private bool HasProfileChanges()
-        {
-            // 这里可以添加逻辑来检查是否有实际的个人信息变更
-            // 比如与数据库中的当前值比较
-            return !string.IsNullOrWhiteSpace(UserName) || 
-                Email != null || 
-                Phone != null;
-        }
-
-        private bool ValidateInput()
-        {
-            return ValidateProfileInput() && ValidatePasswordInput();
-        }
-
-        private bool ValidateProfileInput()
-        {
-            var isValid = true;
-
-            // 验证用户名
-            if (string.IsNullOrWhiteSpace(UserName))
-            {
-                ModelState.AddModelError(nameof(UserName), "用户名不能为空");
-                isValid = false;
-            }
-
-            // 验证邮箱格式
-            if (!string.IsNullOrWhiteSpace(Email))
-            {
-                var emailRegex = new System.Text.RegularExpressions.Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
-                if (!emailRegex.IsMatch(Email))
-                {
-                    ModelState.AddModelError(nameof(Email), "邮箱格式不正确");
-                    isValid = false;
-                }
-            }
-
-            // 验证手机号格式
-            if (!string.IsNullOrWhiteSpace(Phone))
-            {
-                var phoneRegex = new System.Text.RegularExpressions.Regex(@"^1[3-9]\d{9}$");
-                if (!phoneRegex.IsMatch(Phone))
-                {
-                    ModelState.AddModelError(nameof(Phone), "手机号格式不正确");
-                    isValid = false;
-                }
-            }
-
-            return isValid;
-        }
-
-        private bool ValidatePasswordInput()
-        {
-            var isValid = true;
-
-            // 只有在输入了新密码时才进行验证
-            if (!string.IsNullOrWhiteSpace(NewPassword))
-            {
-                if (NewPassword != ConfirmPassword)
-                {
-                    ModelState.AddModelError(nameof(NewPassword), "两次新密码不一致");
-                    isValid = false;
-                }
-
-                if (NewPassword.Length < 6)
-                {
-                    ModelState.AddModelError(nameof(NewPassword), "密码长度不能少于6位");
-                    isValid = false;
-                }
-
-                // 可以添加更多密码强度验证
-                if (!HasValidPasswordComplexity(NewPassword))
-                {
-                    ModelState.AddModelError(nameof(NewPassword), "密码必须包含字母和数字");
-                    isValid = false;
-                }
-            }
-
-            return isValid;
-        }
-
-        private bool HasValidPasswordComplexity(string password)
-        {
-            return System.Text.RegularExpressions.Regex.IsMatch(password, @"^(?=.*[A-Za-z])(?=.*\d)");
-        }
-
-        private async Task<bool> ValidateUniquenessAsync(int userId)
-        {
-            var validationTasks = new List<Task<(bool exists, string field, string message)>>();
-
-            // 并行检查唯一性
-            validationTasks.Add(CheckFieldUniquenessAsync("USER_NAME", UserName, userId, nameof(UserName), "用户名已被占用"));
-            
-            if (!string.IsNullOrWhiteSpace(Email))
-            {
-                validationTasks.Add(CheckFieldUniquenessAsync("EMAIL", Email, userId, nameof(Email), "邮箱已被占用"));
-            }
-            
-            if (!string.IsNullOrWhiteSpace(Phone))
-            {
-                validationTasks.Add(CheckFieldUniquenessAsync("PHONE", Phone, userId, nameof(Phone), "手机号已被占用"));
-            }
-
-            var results = await Task.WhenAll(validationTasks);
-            var isValid = true;
-
-            foreach (var (exists, field, message) in results)
-            {
-                if (exists)
-                {
-                    ModelState.AddModelError(field, message);
-                    isValid = false;
-                }
-            }
-
-            return isValid;
-        }
-
-        private async Task<(bool exists, string field, string message)> CheckFieldUniquenessAsync(
-            string columnName, string value, int excludeId, string fieldName, string errorMessage)
-        {
-            var exists = await Task.Run(() => DbUniqueChecker.Exists(_conf, columnName, value, excludeId: excludeId));
-            return (exists, fieldName, errorMessage);
-        }
-
-        private async Task UpdateUserProfileAsync(OracleConnection conn, OracleTransaction transaction, int userId)
-        {
-            var sql = @"UPDATE Users 
-                        SET user_name = :un, 
-                            email = :em, 
-                            phone = :ph,
-                            updated_at = SYSDATE
-                        WHERE user_id = :id";
-
-            using var cmd = new OracleCommand(sql, conn) { BindByName = true, Transaction = transaction };
-            
-            cmd.Parameters.Add("un", OracleDbType.Varchar2).Value = UserName;
-            cmd.Parameters.Add("em", OracleDbType.Varchar2).Value = string.IsNullOrWhiteSpace(Email) ? DBNull.Value : Email;
-            cmd.Parameters.Add("ph", OracleDbType.Varchar2).Value = string.IsNullOrWhiteSpace(Phone) ? DBNull.Value : Phone;
-            cmd.Parameters.Add("id", OracleDbType.Int32).Value = userId;
-
-            await cmd.ExecuteNonQueryAsync();
-        }
-
-        private async Task UpdateUserPasswordAsync(OracleConnection conn, OracleTransaction transaction, int userId)
-        {
-            var sql = @"UPDATE Users 
-                        SET password = :pw,
-                            password_updated_at = SYSDATE
-                        WHERE user_id = :id";
-
-            using var cmd = new OracleCommand(sql, conn) { BindByName = true, Transaction = transaction };
-            
-            cmd.Parameters.Add("pw", OracleDbType.Varchar2).Value = PasswordHelper.HashPassword(NewPassword!);
-            cmd.Parameters.Add("id", OracleDbType.Int32).Value = userId;
-
-            await cmd.ExecuteNonQueryAsync();
-
-            // 密码更新后可以记录日志
-            await LogPasswordChangeAsync(conn, transaction, userId);
-        }
-
-        private async Task LogPasswordChangeAsync(OracleConnection conn, OracleTransaction transaction, int userId)
-        {
-            var sql = @"INSERT INTO UserPasswordLog (user_id, changed_at, ip_address) 
-                        VALUES (:uid, SYSDATE, :ip)";
-            
-            using var cmd = new OracleCommand(sql, conn) { BindByName = true, Transaction = transaction };
-            
-            cmd.Parameters.Add("uid", OracleDbType.Int32).Value = userId;
-            cmd.Parameters.Add("ip", OracleDbType.Varchar2).Value = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
-
-            await cmd.ExecuteNonQueryAsync();
+            cmd.ExecuteNonQuery();
         }
     }
 }

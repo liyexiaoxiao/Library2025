@@ -1,7 +1,7 @@
 @page
-@model WebLibrary.Pages.ProfileModel
+@model WebLibrary.Pages.Profile.ProfileModel
 @{
-  
+
 }
 <!doctype html>
 <html lang="zh-CN">
@@ -10,89 +10,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>个人信息</title>
   <link rel="stylesheet" href="/css/profile.css">
-  <style>
-    .form-actions {
-      display: flex;
-      gap: 12px;
-      margin-top: 20px;
-    }
-    
-    .btn {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 14px;
-      transition: all 0.2s;
-    }
-    
-    .btn-primary {
-      background: #10b981;
-      color: white;
-    }
-    
-    .btn-primary:hover {
-      background: #059669;
-    }
-    
-    .btn-secondary {
-      background: #6b7280;
-      color: white;
-    }
-    
-    .btn-secondary:hover {
-      background: #4b5563;
-    }
-    
-    .btn-danger {
-      background: #ef4444;
-      color: white;
-    }
-    
-    .btn-danger:hover {
-      background: #dc2626;
-    }
-    
-    .edit-mode {
-      background: white !important;
-      color: var(--text) !important;
-      border: 1px solid #d1d5db;
-    }
-    
-    .readonly-mode {
-      background: #f3f4f6 !important;
-      color: var(--muted) !important;
-      border: 1px solid transparent;
-    }
-    
-    .password-section {
-      margin-top: 30px;
-      padding-top: 20px;
-      border-top: 1px solid #e5e7eb;
-    }
-    
-    .hidden {
-      display: none;
-    }
-    
-    .error-message {
-      color: #ef4444;
-      font-size: 12px;
-      margin-top: 4px;
-    }
-    
-    .success-message {
-      color: #10b981;
-      font-size: 14px;
-      padding: 10px;
-      background: #f0fdf4;
-      border: 1px solid #10b981;
-      border-radius: 4px;
-      margin-bottom: 20px;
-    }
-  </style>
 </head>
-
+<style>
+  .hidden {
+    display: none;
+  }
+</style>
 <body>
   <!-- 图书馆用户主页包装在专用容器中 -->
   <div class="library-profile-container">
@@ -106,12 +29,13 @@
           <partial name="_SpaceNav" />
 
           <h3 style="margin-bottom:24px; font-size: 20px;">个人信息</h3>
-          
-          <!-- 成功消息显示 -->
-          <div id="successMessage" class="success-message hidden"></div>
+
+          <!-- 通知容器 -->
+          <div id="notificationContainer" class="notification-container"></div>
 
           <!-- 个人信息表单 -->
-          <form id="profileForm" method="post" asp-page-handler="UpdateProfile" novalidate>
+          <form id="profileForm" method="post" novalidate>
+            @Html.AntiForgeryToken()
             <div class="info-form">
               <div class="form-group">
                 <label for="username">用户名</label>
@@ -138,7 +62,8 @@
                 <label>账户状态</label>
                 <div style="margin-top: 8px;">
                   <span class="status-badge status-active">@Model.UserInfo.Status</span>
-                  @if (Model.UserInfo.IsLimited) {
+                  @if (Model.UserInfo.IsLimited)
+                  {
                     <span class="status-badge status-limited">受限</span>
                   }
                 </div>
@@ -164,7 +89,8 @@
           <!-- 密码修改表单（初始隐藏） -->
           <div class="password-section hidden" id="passwordSection">
             <h4 style="margin-bottom: 16px;">更改密码</h4>
-            <form id="passwordForm" method="post" asp-page-handler="UpdatePassword" novalidate>
+            <form id="passwordForm" method="post" novalidate>
+              @Html.AntiForgeryToken()
               <div class="info-form">
                 <div class="form-group">
                   <label for="newPassword">新密码</label>
@@ -205,7 +131,7 @@
     let isEditingInfo = false;
     let isEditingPassword = false;
 
-    // DOM 元素
+    // DOM 元素 
     const editInfoBtn = document.getElementById('editInfoBtn');
     const editPasswordBtn = document.getElementById('editPasswordBtn');
     const saveInfoBtn = document.getElementById('saveInfoBtn');
@@ -345,16 +271,81 @@
       });
     }
 
-    // 显示成功消息
-    function showSuccessMessage(message) {
-      const successDiv = document.getElementById('successMessage');
-      successDiv.textContent = message;
-      successDiv.classList.remove('hidden');
+    // 新的通知系统
+    function showNotification(type, title, message, duration = 3000) {
+      const container = document.getElementById('notificationContainer');
       
-      // 3秒后自动隐藏
+      // 创建通知元素
+      const notification = document.createElement('div');
+      notification.className = `notification ${type}`;
+      
+      // 根据类型选择图标
+      let icon = '';
+      switch(type) {
+        case 'success':
+          icon = '✓';
+          break;
+        case 'error':
+          icon = '✕';
+          break;
+        case 'warning':
+          icon = '⚠';
+          break;
+        case 'info':
+          icon = 'ℹ';
+          break;
+        default:
+          icon = 'ℹ';
+      }
+      
+      notification.innerHTML = `
+        <div class="notification-icon">${icon}</div>
+        <div class="notification-content">
+          <div class="notification-title">${title}</div>
+          ${message ? `<div class="notification-message">${message}</div>` : ''}
+        </div>
+        <button class="notification-close" onclick="this.parentElement.remove()">×</button>
+      `;
+      
+      // 添加到容器
+      container.appendChild(notification);
+      
+      // 触发显示动画
       setTimeout(() => {
-        successDiv.classList.add('hidden');
-      }, 3000);
+        notification.classList.add('show');
+      }, 100);
+      
+      // 自动移除
+      setTimeout(() => {
+        if (notification.parentElement) {
+          notification.classList.remove('show');
+          setTimeout(() => {
+            if (notification.parentElement) {
+              notification.remove();
+            }
+          }, 400);
+        }
+      }, duration);
+      
+      return notification;
+    }
+
+    // 快捷方法
+    function showSuccess(title, message) {
+      return showNotification('success', title, message);
+    }
+    
+    function showError(title, message) {
+      return showNotification('error', title, message);
+    }
+    
+    function showWarning(title, message) {
+      return showNotification('warning', title, message);
+    }
+
+    // 旧的显示成功消息函数改为使用新通知系统
+    function showSuccessMessage(message) {
+      showSuccess('操作成功', message);
     }
 
     // 客户端验证
@@ -425,6 +416,11 @@
       }
     }
 
+    // 获取防伪令牌
+    function getAntiForgeryToken() {
+      return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    }
+
     // 事件监听器
     editInfoBtn.addEventListener('click', () => {
       storeOriginalValues();
@@ -442,24 +438,24 @@
 
     // 表单提交处理
     profileForm.addEventListener('submit', (e) => {
-      // e.preventDefault(); // 阻止默认提交
+      e.preventDefault(); // 阻止默认提交
       
       if (!validateProfileForm()) {
         return;
       }
 
-      // 客户端验证通过，提交表单
+      // 提交表单
       submitProfileForm();
     });
 
     passwordForm.addEventListener('submit', (e) => {
-      // e.preventDefault(); // 阻止默认提交
+      e.preventDefault(); // 阻止默认提交
       
       if (!validatePasswordForm()) {
         return;
       }
 
-      // 客户端验证通过，提交表单
+      // 提交表单
       submitPasswordForm();
     });
 
@@ -467,28 +463,41 @@
     function submitProfileForm() {
       const formData = new FormData(profileForm);
       
+      // 显示加载状态
+      const loadingNotification = showNotification('info', '正在更新', '请稍候...', 30000);
+      
       fetch(window.location.pathname + '?handler=UpdateProfile', {
         method: 'POST',
         body: formData,
         headers: {
-          'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+          'RequestVerificationToken': getAntiForgeryToken()
         }
       })
       .then(response => {
+        // 移除加载通知
+        if (loadingNotification.parentElement) {
+          loadingNotification.remove();
+        }
+        
         if (response.ok) {
-          showSuccessMessage('个人信息更新成功！');
+          showSuccess('更新成功', '个人信息已成功更新');
           exitEditMode();
-          // 可选：刷新页面以显示最新数据
-          // window.location.reload();
+          // 更新存储的原始值
+          storeOriginalValues();
         } else {
           return response.text().then(text => {
-            throw new Error('更新失败');
+            throw new Error(text || '更新失败');
           });
         }
       })
       .catch(error => {
+        // 移除加载通知
+        if (loadingNotification.parentElement) {
+          loadingNotification.remove();
+        }
+        
         console.error('Error:', error);
-        alert('更新失败，请稍后重试');
+        showError('更新失败', error.message || '请稍后重试');
       });
     }
 
@@ -496,26 +505,39 @@
     function submitPasswordForm() {
       const formData = new FormData(passwordForm);
       
+      // 显示加载状态
+      const loadingNotification = showNotification('info', '正在更新', '请稍候...', 30000);
+      
       fetch(window.location.pathname + '?handler=UpdatePassword', {
         method: 'POST',
         body: formData,
         headers: {
-          'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+          'RequestVerificationToken': getAntiForgeryToken()
         }
       })
       .then(response => {
+        // 移除加载通知
+        if (loadingNotification.parentElement) {
+          loadingNotification.remove();
+        }
+        
         if (response.ok) {
-          showSuccessMessage('密码更新成功！');
+          showSuccess('密码更新成功', '您的密码已安全更新');
           cancelPasswordEdit();
         } else {
           return response.text().then(text => {
-            throw new Error('密码更新失败');
+            throw new Error(text || '密码更新失败');
           });
         }
       })
       .catch(error => {
+        // 移除加载通知
+        if (loadingNotification.parentElement) {
+          loadingNotification.remove();
+        }
+        
         console.error('Error:', error);
-        alert('密码更新失败，请稍后重试');
+        showError('更新失败', error.message || '请稍后重试');
       });
     }
 
@@ -532,21 +554,15 @@
       }
     });
 
-    // 页面加载完成后检查是否有成功消息
+    // 页面加载完成后初始化
     document.addEventListener('DOMContentLoaded', () => {
-      // 确保有 CSRF 令牌
-      if (!document.querySelector('input[name="__RequestVerificationToken"]')) {
-        const token = document.createElement('input');
-        token.type = 'hidden';
-        token.name = '__RequestVerificationToken';
-        token.value = '@Html.AntiForgeryToken()'; // 如果页面支持的话
-        profileForm.appendChild(token);
-      }
-
-      // 如果后端传递了成功消息，显示它
-      const tempData = '@TempData["SuccessMessage"]';
-      if (tempData && tempData !== '') {
-        showSuccessMessage(tempData);
+      // 初始化原始值存储
+      storeOriginalValues();
+      
+      // 检查是否有成功消息（从后端传来）
+      const tempDataMessage = '@TempData["SuccessMessage"]';
+      if (tempDataMessage && tempDataMessage !== '' && tempDataMessage !== '@TempData["SuccessMessage"]') {
+        showSuccessMessage(tempDataMessage);
       }
     });
   </script>

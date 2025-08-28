@@ -57,7 +57,7 @@ namespace WebLibrary.Pages.Account
             }
             catch (Exception)
             {
-                ErrorMessage = ex.Message;
+                //ErrorMessage = ex.Message;
                 return Page();
             }
         }
