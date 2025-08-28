@@ -19,6 +19,9 @@ namespace WebLibrary.Pages.Admin
         public int TotalPages { get; set; } = 1;
         public int PageSize { get; set; } = 10;
 
+        [BindProperty]public string NewPassword { get; set; }
+        [BindProperty]
+        public string Reason { get; set; }
         [BindProperty(SupportsGet = true)]
         public string? SearchTerm { get; set; }
 
@@ -146,8 +149,6 @@ namespace WebLibrary.Pages.Admin
             }
 
             // 生成随机密码
-            string newPassword = GenerateRandomPassword();
-
             using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
             conn.Open();
 
@@ -158,7 +159,7 @@ namespace WebLibrary.Pages.Admin
                 using var updateCmd = new OracleCommand(
                     @"UPDATE Users SET password = :pwd
                     WHERE user_id = :id", conn);
-                updateCmd.Parameters.Add("pwd", PasswordHelper.HashPassword(newPassword));
+                updateCmd.Parameters.Add("pwd", PasswordHelper.HashPassword(NewPassword));
                 updateCmd.Parameters.Add("id", UserId);
                 updateCmd.ExecuteNonQuery();
 
@@ -170,7 +171,7 @@ namespace WebLibrary.Pages.Admin
                 nameCmd.Parameters.Add("id", UserId);
                 string userName = nameCmd.ExecuteScalar()?.ToString() ?? "用户";
 
-                TempData["SuccessMessage"] = $"用户 {userName} 的密码已重置！新密码为: <strong>{newPassword}</strong>。请告知用户及时修改密码。";
+                TempData["SuccessMessage"] = $"用户 {userName} 的密码已重置！新密码为: <strong>{NewPassword}</strong>。请告知用户及时修改密码。";
             }
             catch (Exception ex)
             {
@@ -180,7 +181,7 @@ namespace WebLibrary.Pages.Admin
 
             return RedirectToPage();
         }
-
+        /*
         private string GenerateRandomPassword()
         {
             const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*";
@@ -188,7 +189,7 @@ namespace WebLibrary.Pages.Admin
             return new string(Enumerable.Repeat(chars, 10)
                 .Select(s => s[rng.Next(s.Length)]).ToArray());
         }
-
+        */
         public IActionResult OnPostBanUser(int userId)
         {
             var adminId = User.FindFirst("UserId")?.Value;
@@ -205,8 +206,9 @@ namespace WebLibrary.Pages.Admin
             {
                 // 更新用户状态
                 using var cmd = new OracleCommand(
-                    "UPDATE Users SET Status = :status WHERE User_Id = :id", conn);
+                    "UPDATE Users SET Status = :status, ban_reason = :reason WHERE User_Id = :id", conn);
                 cmd.Parameters.Add("status", "禁用");
+                cmd.Parameters.Add("reason", Reason ?? (object)DBNull.Value);
                 cmd.Parameters.Add("id", userId);
                 cmd.ExecuteNonQuery();
                 TempData["SuccessMessage"] = $"用户已成功禁用";

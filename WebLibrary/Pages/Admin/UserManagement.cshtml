@@ -17,9 +17,10 @@
         </div>
 }
 
-
-<h2 class="mb-4">用户管理</h2>
-
+<div class="d-flex justify-content-between mb-3">
+    <h4 class="text-primary">用户管理</h4>
+    <a asp-page="/Admin/Dashboard" class="btn btn-outline-secondary">返回控制台</a>
+</div>
 <!-- 搜索和筛选区域 -->
 <div class="card mb-4">
     <div class="card-body">
@@ -176,7 +177,9 @@
             <form method="post" asp-page-handler="ResetPassword">
                 <div class="modal-body">
                     <input type="hidden" id="resetUserId" name="UserId" />
-                    <p>您将重置用户 <strong id="resetUsername"></strong> 的密码。</p>
+                    <input type="hidden" id="resetNewPassword" name="NewPassword" />
+                    <p>您正在重置用户 <strong id="resetUsername"></strong> 的密码。</p>
+                    <p>是否将密码重置为：<strong><span id="newPasswordDisplay"></span></strong>？</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
@@ -260,12 +263,25 @@
                 const button = $(event.relatedTarget);
                 const userId = button.data('userid');
                 const userName = button.data('username');
+
+                const newPassword = generateRandomPassword();
                 console.log("Reset Password");
                 const modal = $(this);
+                modal.find('#newPasswordDisplay').text(newPassword);
                 modal.find('#resetUserId').val(userId);
                 modal.find('#resetUsername').text(userName);
+                modal.find('#resetNewPassword').val(newPassword);
             });
+            function generateRandomPassword(){
+                const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!#$%^&*";
+                let password = '';
+                for(let i = 0; i < 10; i++)
+                {
+                    password += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                return password;
 
+            }
             // 用户详情模态框初始化
             $('#userDetailsModal').on('show.bs.modal', function(event) {
                 const button = $(event.relatedTarget);

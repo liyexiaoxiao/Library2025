@@ -9,7 +9,7 @@ namespace WebLibrary.Pages.Account
         private readonly IConfiguration _config;
         public ForgotPasswordModel(IConfiguration config) => _config = config;
 
-        [BindProperty] public string Email { get; set; } = string.Empty;
+        [BindProperty] public string UserName { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
 
         public async Task<IActionResult> OnPostAsync()
@@ -19,10 +19,10 @@ namespace WebLibrary.Pages.Account
                 using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
                 await conn.OpenAsync();
 
-                // 验证邮箱是否存在
+                // 验证用户名是否存在
                 using var cmd = new OracleCommand(
-                    "SELECT user_id FROM Users WHERE Email = :email", conn);
-                cmd.Parameters.Add("email", Email);
+                    "SELECT user_id FROM Users WHERE User_Name = :username", conn);
+                cmd.Parameters.Add("username", UserName);
                 var userId = (int?)await cmd.ExecuteScalarAsync();
                 if (userId == null)
                 {
@@ -57,7 +57,7 @@ namespace WebLibrary.Pages.Account
             }
             catch (Exception ex)
             {
-                ErrorMessage = "处理请求时发生错误，请稍后重试";
+                ErrorMessage = ex.Message;
                 return Page();
             }
         }
