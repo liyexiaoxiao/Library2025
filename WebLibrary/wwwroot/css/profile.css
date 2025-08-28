@@ -247,19 +247,22 @@ a {
 
 /* 动态下划线 */
 .library-profile-container .tab-indicator {
-  position: absolute;
-  bottom: -1px;
-  height: 3px;
-  background: var(--accent);
-  border-radius: 2px;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  /* transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), width 0.4s cubic-bezier(0.4,0,0.2,1); */
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
-  /* 初始位置避免闪烁
-  will-change: transform, width;
-  transform: translateX(0);
-  width: 0; */
-}
+    position: absolute;
+    bottom: -2px;
+    height: 3px;
+    background: linear-gradient(90deg, #007bff, #0056b3);
+    border-radius: 2px;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1;
+  }
+
+.library-profile-container .tab-indicator.shrinking {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+.library-profile-container .tab-indicator.expanding {
+    transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
 
 /* book grid */
 .library-profile-container .grid {
