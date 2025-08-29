@@ -202,18 +202,7 @@ namespace WebLibrary.Pages.Lecture
             }
             finally
             {
-                if (connection != null)
-                {
-                    try
-                    {
-                        connection.Close();
-                        connection.Dispose();
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "关闭数据库连接时出错");
-                    }
-                }
+                // 使用共享连接，不在此处关闭或释放
             }
         }
 
@@ -292,18 +281,7 @@ namespace WebLibrary.Pages.Lecture
             }
             finally
             {
-                if (connection != null)
-                {
-                    try
-                    {
-                        connection.Close();
-                        connection.Dispose();
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "关闭数据库连接时出错");
-                    }
-                }
+                // 使用共享连接，不在此处关闭或释放
             }
         }
 
@@ -373,18 +351,7 @@ namespace WebLibrary.Pages.Lecture
             }
             finally
             {
-                if (connection != null)
-                {
-                    try
-                    {
-                        connection.Close();
-                        connection.Dispose();
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "关闭数据库连接时出错");
-                    }
-                }
+                // 使用共享连接，不在此处关闭或释放
             }
         }
 
@@ -445,18 +412,7 @@ namespace WebLibrary.Pages.Lecture
             }
             finally
             {
-                if (connection != null)
-                {
-                    try
-                    {
-                        connection.Close();
-                        connection.Dispose();
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "关闭数据库连接时出错");
-                    }
-                }
+                // 使用共享连接，不在此处关闭或释放
             }
         }
 

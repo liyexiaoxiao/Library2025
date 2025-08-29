@@ -22,7 +22,7 @@ namespace WebLibrary.Pages.Admin
             conn.Open();
 
             using var cmd = new OracleCommand(
-                @"SELECT u.UserName, u.Email, u.UserType, u.Status
+                @"SELECT u.User_Name, u.Email, u.User_Type, u.Status
                   FROM Users u
                   WHERE u.user_id = :id", conn);
 
@@ -33,9 +33,9 @@ namespace WebLibrary.Pages.Admin
             {
                 UserInfo = new UserDetailsInfo
                 {
-                    UserName = reader["UserName"].ToString(),
+                    UserName = reader["User_Name"].ToString(),
                     Email = reader["Email"].ToString(),
-                    UserType = reader["UserType"].ToString(),
+                    UserType = reader["User_Type"].ToString(),
                     IsActive = reader["Status"].ToString() == "∆Ù”√",
                 };
             }
