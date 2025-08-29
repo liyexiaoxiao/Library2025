@@ -71,17 +71,6 @@ namespace WebLibrary.Services
         }
         */
 
-
-        private async Task<int> GetCurrentCredit(OracleConnection conn, OracleTransaction transaction, int userId)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.Transaction = transaction;
-            cmd.CommandText = "SELECT CREDIT_SCORE FROM USERS WHERE USER_ID = :uid";
-            cmd.Parameters.Add("uid", userId);
-
-            var result = await cmd.ExecuteScalarAsync();
-            return result != null && result != DBNull.Value ? Convert.ToInt32(result) : 60;
-        }
         public class CreditCalculator
         {
             public static (int Delta, int NewScore) ComputeCreditChange(
@@ -137,11 +126,6 @@ namespace WebLibrary.Services
 
                 cmdFineOverdues.Transaction = transaction;
                 using var readerOverdues = await cmdFineOverdues.ExecuteReaderAsync();
-
-
-
-
-
                 while (await readerOverdues.ReadAsync())
                 {
                     int recordId = readerOverdues.GetInt32(0);
@@ -167,7 +151,17 @@ namespace WebLibrary.Services
                     int daysOverdue = (today - dueDate.Date).Days;
 
                     // 2. 读取当前信用分
-                    int currScore = await GetCurrentCredit(conn, transaction, userId);
+
+                    using var cmd = conn.CreateCommand();
+                    cmd.Transaction = transaction;
+                    cmd.CommandText = "SELECT CREDIT_SCORE FROM USERS WHERE USER_ID = :userID";
+                    cmd.Parameters.Add("userID", userId);
+
+                    Console.WriteLine($"SQL: {cmd.CommandText}");
+                    Console.WriteLine($"Parameters: uid = {userId}");
+
+                    var result = await cmd.ExecuteScalarAsync();
+                    int currScore =  (result != null && result != DBNull.Value ? Convert.ToInt32(result) : 60);
 
                     // 3. 计算扣分（核心逻辑）
                     int delta = 0;
@@ -184,12 +178,13 @@ namespace WebLibrary.Services
 
                     // 4. 更新用户信用分
                     using var cmdUpd = new OracleCommand(
-                        "UPDATE USERS SET CREDIT_SCORE = :cs WHERE USER_ID = :uid", conn)
-                    {
-                        Transaction = transaction
-                    };
-                    cmdUpd.Parameters.Add("cs", newScore);
-                    cmdUpd.Parameters.Add("uid", userId);
+                        "UPDATE USERS SET CREDIT_SCORE = :p_cs WHERE USER_ID = :p_uid", conn);
+                    cmdUpd.Transaction = transaction;
+                    cmdUpd.Parameters.Add("p_cs", newScore);
+                    cmdUpd.Parameters.Add("p_uid", userId);
+                    Console.WriteLine($"SQL: {cmdUpd.CommandText}");
+                    Console.WriteLine($"Parameters: cs {newScore}, uid {userId}");
+
                     await cmdUpd.ExecuteNonQueryAsync();
 
                     _logger.LogInformation($"用户{userId}信用分由{currScore}变为{newScore}，本次扣分：{delta}分（逾期{daysOverdue}天）");
@@ -263,7 +258,6 @@ namespace WebLibrary.Services
 
                     */
                 }
-
                 // 更新逾期归还状态（如果实际归还日期在逾期后）
                 using var updateReturnedCmd = new OracleCommand(
                     @"UPDATE BorrowRecord 
