@@ -44,6 +44,27 @@ namespace WebLibrary.Pages.Lecture
                     return RedirectToPage();
                 }
 
+                // 先删除关联预约记录，避免外键/子记录阻止删除
+                try
+                {
+                    if (await TableExistsAsync(connection, "RESERVATION_LEC"))
+                    {
+                        var deleteReservationCmd = connection.CreateCommand();
+                        deleteReservationCmd.CommandText = "DELETE FROM RESERVATION_LEC WHERE LEC_ID = :id";
+                        deleteReservationCmd.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+                        var reservationRows = await deleteReservationCmd.ExecuteNonQueryAsync();
+                        _logger.LogInformation("已删除关联预约记录: {Count} 条，讲座ID: {Id}", reservationRows, id);
+                    }
+                    else
+                    {
+                        _logger.LogInformation("RESERVATION_LEC 表不存在，跳过清理预约记录");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "清理预约记录时出错，讲座ID: {Id}", id);
+                }
+
                 var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM LECTURE WHERE ID = :id";
                 command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
