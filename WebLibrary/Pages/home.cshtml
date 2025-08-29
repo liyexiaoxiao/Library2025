@@ -39,11 +39,10 @@
                                         <h4>到院服务</h4>
                                     </div>
                                     <ul class="service-list">
-                                        <li>读者须知</li>
-                                        <li>智慧导览服务</li>
-                                        <li>预约活动</li>
-                                        <li>借阅须知</li>
-                                        <li>交通指南</li>
+                                        <li><a href="/Guide/ReaderNotice" class="service-link">读者须知</a></li>
+                                        <li><a href="/Guide/SmartGuide" class="service-link">智慧导览服务</a></li>
+                                        <li><a href="/Guide/BorrowNotice" class="service-link">借阅须知</a></li>
+                                        <li><a href="/Guide/Transportation" class="service-link">交通指南</a></li>
                                     </ul>
                                 </div>
 
@@ -56,10 +55,8 @@
                                         <h4>院藏资源</h4>
                                     </div>
                                     <ul class="service-list">
-                                        <li>院藏书目查询 (OPAC)</li>
-                                        <li>展览查询</li>
-                                        <li>图书 | 期刊 | 报纸 | 历史文献资源</li>
-                                        <li>数字资源 (数据库) | 在上图做研究</li>
+                                        <li>院藏书目查询</li>
+                                        <li>讲座信息</li>
                                     </ul>
                                 </div>
 
@@ -102,16 +99,103 @@
                 <div class="col-md-4 mb-4">
                     <div class="white-rectangle">
                         <div class="rectangle-content">
-                            <h3>区域二</h3>
-                            <p>这里放置第二个区域的内容</p>
+                            <h3 class="text-center mb-3">活动日历</h3>
+                            
+                            <!-- 日历头部 -->
+                            <div class="calendar-header mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="previousMonth()">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </button>
+                                    <h5 class="mb-0" id="currentMonthYear">@DateTime.Now.ToString("yyyy年M月")</h5>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="nextMonth()">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 星期标题 -->
+                            <div class="calendar-weekdays mb-2">
+                                <div class="row text-center">
+                                    <div class="col">日</div>
+                                    <div class="col">一</div>
+                                    <div class="col">二</div>
+                                    <div class="col">三</div>
+                                    <div class="col">四</div>
+                                    <div class="col">五</div>
+                                    <div class="col">六</div>
+                                </div>
+                            </div>
+
+                            <!-- 日历主体 -->
+                            <div class="calendar-body" id="calendarBody">
+                                @{
+                                    var currentDate = DateTime.Now;
+                                    var firstDayOfMonth = new DateTime(currentDate.Year, currentDate.Month, 1);
+                                    var daysInMonth = DateTime.DaysInMonth(currentDate.Year, currentDate.Month);
+                                    var firstDayOfWeek = (int)firstDayOfMonth.DayOfWeek;
+                                    
+                                    // 填充前面的空白日期
+                                    for (int i = 0; i < firstDayOfWeek; i++)
+                                    {
+                                        <div class="calendar-day empty"></div>
+                                    }
+                                    
+                                    // 填充当月日期
+                                    for (int day = 1; day <= daysInMonth; day++)
+                                    {
+                                        var hasLecture = Model.LectureDates.ContainsKey(day) && Model.LectureDates[day];
+                                        var isToday = day == currentDate.Day;
+                                        var dayClass = "calendar-day";
+                                        if (hasLecture) dayClass += " has-lecture";
+                                        if (isToday) dayClass += " today";
+                                        
+                                        <div class="@dayClass" data-day="@day">
+                                            <span class="day-number">@day</span>
+                                            @if (hasLecture)
+                                            {
+                                                <div class="lecture-indicator"></div>
+                                            }
+                                        </div>
+                                    }
+                                }
+                            </div>
+
+                            <!-- 未来活动列表 -->
+                            <div class="upcoming-lectures mt-3">
+                                <h6 class="text-primary mb-2">即将到来的活动</h6>
+                                @if (Model.UpcomingLectures.Any())
+                                {
+                                    <div class="lecture-list">
+                                        @foreach (var lecture in Model.UpcomingLectures)
+                                        {
+                                            <div class="lecture-item">
+                                                <div class="lecture-date">
+                                                    <span class="date-day">@lecture.LectureDate.Day</span>
+                                                    <span class="date-month">@lecture.LectureDate.ToString("MM月")</span>
+                                                </div>
+                                                <div class="lecture-info">
+                                                    <div class="lecture-title">@lecture.Name</div>
+                                                    <div class="lecture-speaker">主讲人：@lecture.Speaker</div>
+                                                    <div class="lecture-time">@lecture.LectureDate.ToString("HH:mm")</div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="text-muted text-center">暂无即将到来的活动</p>
+                                }
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-4 mb-4">
                     <div class="white-rectangle">
                         <div class="rectangle-content">
-                            <h3>区域三</h3>
-                            <p>这里放置第三个区域的内容</p>
+                            <h3>最近通知</h3>
+                            <p class="text-muted">此处放置通知内容，后续增加</p>
                         </div>
                     </div>
                 </div>
@@ -279,7 +363,7 @@
                             </div>
                             <div class="branch-details">
                                 <p><strong>地址:</strong> 淮海中路1555号</p>
-                                <p><strong>地铁:</strong> 10号线(上海图书馆站2号口)驾车请从高安路南门进</p>
+                                <p><strong>地铁:</strong> 1/2号线四平路站</p>
                             </div>
                         </div>
                     </div>
@@ -343,7 +427,251 @@
     </section>
 </div>
 
+<style>
+    /* 日历样式 */
+    .calendar-header {
+        background-color: #f8f9fa;
+        padding: 0.5rem;
+        border-radius: 0.375rem;
+    }
+
+    .calendar-weekdays {
+        font-weight: 600;
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    .calendar-body {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        margin-bottom: 1rem;
+    }
+
+    .calendar-day {
+        aspect-ratio: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e9ecef;
+        border-radius: 0.25rem;
+        font-size: 0.875rem;
+        position: relative;
+        background-color: #fff;
+        transition: all 0.2s ease;
+    }
+
+    .calendar-day:hover {
+        background-color: #f8f9fa;
+        transform: scale(1.05);
+    }
+
+    .calendar-day.empty {
+        background-color: transparent;
+        border: none;
+    }
+
+    .calendar-day.today {
+        background-color: #007bff;
+        color: white;
+        font-weight: bold;
+    }
+
+    .calendar-day.has-lecture {
+        background-color: #e3f2fd;
+        border-color: #2196f3;
+    }
+
+    .calendar-day.has-lecture .day-number {
+        color: #1976d2;
+        font-weight: 600;
+    }
+
+    .lecture-indicator {
+        position: absolute;
+        bottom: 2px;
+        width: 6px;
+        height: 6px;
+        background-color: #2196f3;
+        border-radius: 50%;
+    }
+
+    .upcoming-lectures {
+        border-top: 1px solid #e9ecef;
+        padding-top: 1rem;
+    }
+
+    .lecture-list {
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .lecture-item {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem;
+        margin-bottom: 0.5rem;
+        background-color: #f8f9fa;
+        border-radius: 0.375rem;
+        border-left: 3px solid #007bff;
+    }
+
+    .lecture-date {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-right: 0.75rem;
+        min-width: 50px;
+    }
+
+    .date-day {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #007bff;
+        line-height: 1;
+    }
+
+    .date-month {
+        font-size: 0.75rem;
+        color: #6c757d;
+        line-height: 1;
+    }
+
+    .lecture-info {
+        flex: 1;
+    }
+
+    .lecture-title {
+        font-weight: 600;
+        color: #212529;
+        margin-bottom: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    .lecture-speaker {
+        color: #6c757d;
+        font-size: 0.75rem;
+        margin-bottom: 0.125rem;
+    }
+
+    .lecture-time {
+        color: #007bff;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+</style>
+
 <script>
+    // 全局日历变量和函数
+    let currentYear = @DateTime.Now.Year;
+    let currentMonthIndex = @DateTime.Now.Month - 1;
+
+    // 上个月 - 全局函数
+    function previousMonth() {
+        console.log('点击上个月按钮');
+        currentMonthIndex--;
+        if (currentMonthIndex < 0) {
+            currentMonthIndex = 11;
+            currentYear--;
+        }
+        console.log('切换到:', currentYear, '年', currentMonthIndex + 1, '月');
+        updateCalendar();
+    }
+
+    // 下个月 - 全局函数
+    function nextMonth() {
+        console.log('点击下个月按钮');
+        currentMonthIndex++;
+        if (currentMonthIndex > 11) {
+            currentMonthIndex = 0;
+            currentYear++;
+        }
+        console.log('切换到:', currentYear, '年', currentMonthIndex + 1, '月');
+        updateCalendar();
+    }
+
+    // 更新日历显示 - 全局函数
+    function updateCalendar() {
+        console.log('开始更新日历:', currentYear, '年', currentMonthIndex + 1, '月');
+        const monthYearElement = document.getElementById('currentMonthYear');
+        const calendarBody = document.getElementById('calendarBody');
+        
+        if (!monthYearElement || !calendarBody) {
+            console.error('找不到日历元素');
+            return;
+        }
+
+        monthYearElement.textContent = `${currentYear}年${currentMonthIndex + 1}月`;
+        
+        // 清空日历
+        calendarBody.innerHTML = '';
+        
+        const firstDay = new Date(currentYear, currentMonthIndex, 1);
+        const lastDay = new Date(currentYear, currentMonthIndex + 1, 0);
+        const daysInMonth = lastDay.getDate();
+        const firstDayOfWeek = firstDay.getDay();
+        
+        // 添加空白日期
+        for (let i = 0; i < firstDayOfWeek; i++) {
+            const emptyDay = document.createElement('div');
+            emptyDay.className = 'calendar-day empty';
+            calendarBody.appendChild(emptyDay);
+        }
+        
+        // 添加当月日期
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dayElement = document.createElement('div');
+            const dayNumber = document.createElement('span');
+            dayNumber.className = 'day-number';
+            dayNumber.textContent = day;
+            
+            dayElement.appendChild(dayNumber);
+            dayElement.className = 'calendar-day';
+            dayElement.setAttribute('data-day', day);
+            
+            // 检查是否是今天
+            const today = new Date();
+            if (currentYear === today.getFullYear() && 
+                currentMonthIndex === today.getMonth() && 
+                day === today.getDate()) {
+                dayElement.classList.add('today');
+            }
+            
+            // 检查是否有讲座
+            if (hasLectureOnDate(currentYear, currentMonthIndex, day)) {
+                dayElement.classList.add('has-lecture');
+                const indicator = document.createElement('div');
+                indicator.className = 'lecture-indicator';
+                dayElement.appendChild(indicator);
+            }
+            
+            calendarBody.appendChild(dayElement);
+        }
+    }
+
+    // 检查指定日期是否有讲座 - 全局函数
+    function hasLectureOnDate(year, month, day) {
+        const date = new Date(year, month, day);
+        const dateString = date.toDateString();
+        
+        // 从服务器端数据中检查是否有讲座
+        const lectures = @Html.Raw(Json.Serialize(Model.Lectures));
+        return lectures.some(lecture => {
+            const lectureDate = new Date(lecture.lectureDate);
+            return lectureDate.toDateString() === dateString;
+        });
+    }
+
+    // 调试函数：在控制台输出当前状态
+    function debugCalendar() {
+        console.log('当前日历状态:', {
+            year: currentYear,
+            month: currentMonthIndex + 1,
+            lectures: @Html.Raw(Json.Serialize(Model.Lectures))
+        });
+    }
+
     // 楼层切换功能
     document.addEventListener('DOMContentLoaded', function () {
         const floorImage = document.getElementById('floor-image');
@@ -452,5 +780,18 @@
                 }
             });
         });
+
+
+
+
+
+
+
+        // 初始化日历
+        console.log('初始化日历:', currentYear, '年', currentMonthIndex + 1, '月');
+        updateCalendar();
+        
+        // 添加调试按钮（可选）
+        console.log('日历功能已加载，可以点击左右箭头进行翻页');
     });
 </script>

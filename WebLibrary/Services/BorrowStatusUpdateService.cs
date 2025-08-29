@@ -94,7 +94,7 @@ namespace WebLibrary.Services
             }
         }
 
-        private async Task UpdateBorrowStatus()
+        private async Task UpdateBorrowStatus() 
         {
             using var conn = new OracleConnection(_connectionString);
             await conn.OpenAsync();
@@ -121,7 +121,7 @@ namespace WebLibrary.Services
                     WHERE status = 'overdue'
                       AND NOT EXISTS (
                           SELECT 1 FROM violation_record
-                          WHERE record_id = BorrowRecord.record_id AND type = '逾期'
+                          WHERE record_id = BorrowRecord.record_id AND type = 'overdue'
                       )", conn);
 
                 cmdFineOverdues.Transaction = transaction;

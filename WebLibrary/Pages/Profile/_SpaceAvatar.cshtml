@@ -1,0 +1,47 @@
+
+<body>
+  <div class="avatar-modal" id="avatarModal">
+    <div class="avatar-modal-content">
+      <button class="close-btn" onclick="closeAvatarModal()">×</button>
+      <img src="https://i.imgur.com/1Q9Z1ZK.jpg" alt="用户头像" id="modalAvatar">
+      <h3>用户头像</h3>
+      <div class="btn-group">
+        <button class="btn" onclick="changeAvatar()">更换头像</button>
+        <button class="btn success" onclick="saveAvatar()">保存头像</button>
+        <!-- <button class="btn secondary" onclick="closeAvatarModal()">关闭</button> -->
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Avatar modal functionality
+  const avatarBtn = document.getElementById('avatarBtn');
+  const avatarModal = document.getElementById('avatarModal');
+  avatarBtn.addEventListener('click', () => {
+    avatarModal.style.display = 'flex';
+  });
+  function closeAvatarModal() {
+    avatarModal.style.display = 'none';
+  }
+  function changeAvatar() {
+    alert('即将打开头像上传功能');
+  }
+  function saveAvatar() {
+    alert('头像保存成功！');
+    closeAvatarModal();
+  }
+  // Close modal when clicking outside
+  avatarModal.addEventListener('click', (e) => {
+    if (e.target === avatarModal) {
+      closeAvatarModal();
+    }
+  });
+  // ESC key to close modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && avatarModal.style.display === 'flex') {
+      closeAvatarModal();
+    }
+  });
+</script>
+
+</body>

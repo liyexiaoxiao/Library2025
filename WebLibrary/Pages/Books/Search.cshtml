@@ -48,6 +48,16 @@
                         }
                     </select></div>
                 </div>
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <div class="form-check">
+                            <input asp-for="OnlyShowAvailable" class="form-check-input" type="checkbox" />
+                            <label asp-for="OnlyShowAvailable" class="form-check-label">
+                                只看可借（只显示还有可用副本的图书）
+                            </label>
+                        </div>
+                    </div>
+                </div>
                 <div class="text-end mt-3">
                     <button type="submit" class="btn btn-success"><i class="bi bi-search"></i> 高级搜索</button>
                     <button type="reset" class="btn btn-secondary ms-2"><i class="bi bi-x-circle"></i> 重置</button>

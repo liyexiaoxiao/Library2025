@@ -1,0 +1,45 @@
+@page
+@model WebLibrary.Pages.Profile.ProfileModel
+@{
+
+}
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>我的书评</title>
+  <link rel="stylesheet" href="/css/profile.css">
+</head>
+
+<body>
+  <!-- 图书馆用户主页包装在专用容器中 -->
+  <div class="library-profile-container">
+    <div class="wrap">
+      <!-- Cover area -->
+      <partial name="_SpaceCover" />
+
+      <!-- Main area - 全宽度布局 -->
+      <div class="main">
+        <div class="card">
+
+          <partial name="_SpaceNav" />
+
+          <p style="color:var(--muted); text-align: center; padding: 40px 0; font-size: 16px;">您发表的书评会显示在这里。</p>
+          <div style="text-align: center; margin-top: 20px;">
+            <div style="display: inline-block; padding: 12px 24px; background: #f1f5f9; border-radius: 10px; color: var(--muted);">
+              ✏️ 还没有书评，阅读后分享您的感想吧！
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 头像查看弹窗 -->
+  <partial name="_SpaceAvatar" />
+
+</body>
+</html>

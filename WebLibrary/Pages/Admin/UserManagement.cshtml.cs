@@ -6,7 +6,6 @@ using System.Data;
 using WebLibrary.Pages.Shared.Utils;
 using Microsoft.Extensions.Configuration;
 
-
 namespace WebLibrary.Pages.Admin
 {
     [Authorize(Roles = "图书馆管理员")]
@@ -40,14 +39,16 @@ namespace WebLibrary.Pages.Admin
             public bool IsActive { get; set; } = true;
             public int CreditScore { get; set; } = 100;
         }
+
         [BindProperty]
         public int UserId { get; set; }
 
-
         [BindProperty]
         public bool ForceChange { get; set; } = true;
+
         [BindProperty(SupportsGet = true)]
         public int CurrentPage { get; set; } = 1;
+
         public void OnGet()
         {
             LoadUsers();
@@ -65,27 +66,27 @@ namespace WebLibrary.Pages.Admin
                 WHERE 1=1";
 
             if (!string.IsNullOrEmpty(SearchTerm))
-            {
                 baseQuery += " AND (LOWER(User_Name) LIKE :search1 OR LOWER(Email) LIKE :search2)";
-            }
+
             if (!string.IsNullOrEmpty(UserTypeFilter))
-            {
                 baseQuery += " AND User_Type = :userType";
-            }
 
             if (!string.IsNullOrEmpty(StatusFilter))
-            {
                 baseQuery += " AND Status = :isActive";
-            }
 
+            // 1) 先查询总记录数
             using var countCmd = new OracleCommand($"SELECT COUNT(*) FROM ({baseQuery})", conn);
             AddParameters(countCmd);
             int totalCount = Convert.ToInt32(countCmd.ExecuteScalar());
 
-            TotalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
+            // 2) 计算总页数并强制至少为 1
+            TotalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            // 3) Clamp 当前页码到 [1, TotalPages]
             CurrentPage = Math.Clamp(CurrentPage, 1, TotalPages);
+            // 4) 计算分页偏移
             int offset = (CurrentPage - 1) * PageSize;
 
+            // 分页查询
             string pagedQuery = $@"
                 SELECT * 
                 FROM (
@@ -104,13 +105,11 @@ namespace WebLibrary.Pages.Admin
             while (reader.Read())
             {
                 int userId = reader.GetInt32(0);
-                if(userId == -1)
-                {
-                    continue;
-                }
+                if (userId == -1) continue;
+
                 Users.Add(new UserInfo
                 {
-                    UserId = reader.GetInt32(0),
+                    UserId = userId,
                     UserName = reader.GetString(1),
                     Email = reader.IsDBNull(2) ? null : reader.GetString(2),
                     UserType = reader.GetString(3),
@@ -123,27 +122,21 @@ namespace WebLibrary.Pages.Admin
         private void AddParameters(OracleCommand cmd)
         {
             if (!string.IsNullOrEmpty(SearchTerm))
-                    {
+            {
                 cmd.Parameters.Add("search1", $"%{SearchTerm.ToLower()}%");
                 cmd.Parameters.Add("search2", $"%{SearchTerm.ToLower()}%");
             }
-
             if (!string.IsNullOrEmpty(UserTypeFilter))
-            {
                 cmd.Parameters.Add("userType", UserTypeFilter);
-        }
-
             if (!string.IsNullOrEmpty(StatusFilter))
-            {
                 cmd.Parameters.Add("isActive", StatusFilter == "active" ? "启用" : "禁用");
-            }
         }
         public IActionResult OnPostResetPassword()
         {
             // 获取当前管理员ID
             var adminId = User.FindFirst("UserId")?.Value;
             if (adminId == null)
-        {
+            {
                 TempData["ErrorMessage"] = "管理员身份验证失败";
                 return RedirectToPage();
             }

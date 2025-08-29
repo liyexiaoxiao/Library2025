@@ -55,9 +55,9 @@ namespace WebLibrary.Pages.Account
                     q2 = questions[1]
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                ErrorMessage = ex.Message;
+                //ErrorMessage = ex.Message;
                 return Page();
             }
         }
