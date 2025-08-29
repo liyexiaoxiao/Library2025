@@ -60,7 +60,7 @@ app.UseAuthentication();   // 认证
 app.UseAuthorization();    // 授权
 
 app.MapRazorPages();
-app.MapControllers();      // Attention Here!
+app.MapControllers();
 
 // 4. 根路径 → 欢迎页
 app.MapGet("/", () => Results.Redirect("/Welcome"));

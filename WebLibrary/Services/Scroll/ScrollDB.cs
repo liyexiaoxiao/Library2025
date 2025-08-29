@@ -8,6 +8,8 @@ using System.Linq;
 namespace Scroll.Database
 {
     using BookType = Int64;
+    using UserType = Decimal;
+
     public class ScrollDB : IScrollDB
     {
         private readonly DatabaseContext _context;
@@ -64,6 +66,91 @@ namespace Scroll.Database
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
             if (await reader.ReadAsync() && !reader.IsDBNull(0))
                 return (byte[])reader["COVER"];
+            return null;
+        }
+        
+        public void ShrinkAvatar()
+        {
+            var connection = _context.GetConnection();
+
+            // Step 1: Enable ROW MOVEMENT (DDL)
+            string enableMovementSql = "ALTER TABLE USER_AVATAR ENABLE ROW MOVEMENT";
+            using (OracleCommand enableCommand = new OracleCommand(enableMovementSql, connection))
+            {
+                enableCommand.ExecuteNonQuery();
+                Console.WriteLine("ROW MOVEMENT enabled on USER_AVATAR.");
+            }
+
+            // Step 2: Shrink SPACE (DDL)
+            string shrinkSql = "ALTER TABLE USER_AVATAR SHRINK SPACE CASCADE";
+            using (OracleCommand shrinkCommand = new OracleCommand(shrinkSql, connection))
+            {
+                shrinkCommand.ExecuteNonQuery();
+                Console.WriteLine("Table USER_AVATAR space has been shrunk.");
+            }
+
+            // Step 3: Disable ROW MOVEMENT
+            string disableMovementSql = "ALTER TABLE USER_AVATAR DISABLE ROW MOVEMENT";
+            using (OracleCommand disableCommand = new OracleCommand(disableMovementSql, connection))
+            {
+                disableCommand.ExecuteNonQuery();
+                Console.WriteLine("ROW MOVEMENT disabled on USER_AVATAR.");
+            }
+        }
+
+        public async Task<bool> ChangeAvatarAsync(UserType userId, byte[] imageBytes)
+        {
+            //string sql = @"
+            //    MERGE INTO USER_AVATAR ua
+            //    USING (SELECT :id AS USER_ID, :img AS AVATAR FROM dual) src
+            //    ON (ua.USER_ID = src.USER_ID)
+            //    WHEN MATCHED THEN
+            //      UPDATE SET ua.AVATAR = src.AVATAR
+            //    WHEN NOT MATCHED THEN
+            //      INSERT (USER_ID, AVATAR)
+            //      VALUES (src.USER_ID, src.AVATAR);
+            //";
+            if (imageBytes == null || imageBytes.Length == 0)
+                return false;
+
+            var connection = await _context.GetConnectionAsync();
+
+            // Step 1: Execute DELETE command (DML)
+            string deleteSql = "DELETE FROM USER_AVATAR WHERE USER_ID = :id";
+            using (var deleteCommand = new OracleCommand(deleteSql, connection))
+            {
+                deleteCommand.Parameters.Add(new OracleParameter("id", userId));
+                await deleteCommand.ExecuteNonQueryAsync();
+            }
+    
+            // Step 2: Execute INSERT command (DML)
+            string insertSql = @"INSERT INTO USER_AVATAR (USER_ID, AVATAR) VALUES (:id, :img)";
+            using (var insertCommand = new OracleCommand(insertSql, connection))
+            {
+                insertCommand.CommandText = insertSql;
+                insertCommand.Parameters.Add(":id", OracleDbType.Decimal).Value = userId;
+                insertCommand.Parameters.Add(":img", OracleDbType.Blob).Value = imageBytes;
+                int rowsAffected = await insertCommand.ExecuteNonQueryAsync();
+                
+                Console.WriteLine("Rows changed from USER_AVATAR.");
+                return rowsAffected > 0;
+            }
+        }
+
+        public async Task<byte[]?> GetAvatarAsync(UserType userID)
+        {
+            string sql = @"
+                SELECT AVATAR 
+                FROM USER_AVATAR 
+                WHERE USER_ID = :id
+            ";
+            var connection = await _context.GetConnectionAsync();
+
+            using var cmd = new OracleCommand(sql, connection);
+            cmd.Parameters.Add(new OracleParameter("id", userID));
+            using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
+            if (await reader.ReadAsync() && !reader.IsDBNull(0))
+                return (byte[])reader["AVATAR"];
             return null;
         }
 
@@ -170,7 +257,7 @@ namespace Scroll.Database
         {
             var connection = _context.GetConnection();
             string createTableSql = @"
-                CREATE TABLE COVER (
+                CREATE TABLE BOOK_COVER (
                     BOOK_ID NUMBER PRIMARY KEY,
                     COVER BLOB,
                     CONSTRAINT FK_BOOK_COVER 
@@ -234,6 +321,50 @@ namespace Scroll.Database
                         Console.WriteLine($"未找到 {bookId} 的封面");
                     }
                 }
+            }
+        }
+
+        private void CreateAvatarTable(OracleConnection conn)
+        {
+            string createTableSql = @"
+                CREATE TABLE USER_AVATAR (
+                    USER_ID NUMBER PRIMARY KEY,
+                    AVATAR BLOB,
+                    CONSTRAINT FK_USER_AVATAR 
+                        FOREIGN KEY (USER_ID) 
+                        REFERENCES USERS(USER_ID)
+                )";
+            using (OracleCommand command = new OracleCommand(createTableSql, conn))
+            {
+                command.ExecuteNonQuery();
+                Console.WriteLine("Table created successfully.");
+            }
+        }
+
+
+
+        public static void AddAvatar(OracleConnection conn, UserType userId, string imagePath)
+        {
+            byte[] imageBytes = File.ReadAllBytes(imagePath);
+            string sql = @"INSERT INTO USER_AVATAR (USER_ID, AVATAR) VALUES (:id, :img)";
+            //string sql = @"
+            //    UPDATE USER_AVATAR
+            //    SET AVATAR = :img
+            //    WHERE USER_ID = :id
+            //";
+
+            using (var cmd = new OracleCommand(sql, conn))
+            {
+                cmd.Parameters.Add(":id", OracleDbType.Decimal).Value = userId;
+
+                OracleParameter imgParam = new OracleParameter();
+                imgParam.ParameterName = ":img";
+                imgParam.OracleDbType = OracleDbType.Blob;
+                imgParam.Value = imageBytes;
+                cmd.Parameters.Add(imgParam);
+
+                cmd.ExecuteNonQuery();
+                Console.WriteLine($"已为 {userId} 更换头像！");
             }
         }
     }
