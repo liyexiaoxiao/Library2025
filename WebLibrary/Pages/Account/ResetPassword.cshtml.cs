@@ -33,8 +33,8 @@ namespace WebLibrary.Pages.Account
             await conn.OpenAsync();
 
             using var cmd = new OracleCommand(
-                "UPDATE Users SET password = :pwd" +
-                "WHERE UserId = :id", conn);
+                "UPDATE Users SET password = :pwd " +
+                "WHERE User_Id = :id", conn);
 
             cmd.Parameters.Add("pwd", PasswordHelper.HashPassword(NewPassword));
             cmd.Parameters.Add("id", UserId);

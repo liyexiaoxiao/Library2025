@@ -10,6 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. 基础服务
 builder.Services.AddRazorPages();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
 builder.Services.AddScoped<NotificationService>();// 通知
 builder.Services.AddScoped<NotificationStatusService>();//通知是否未读状态
 
@@ -58,6 +65,8 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();   // 认证
 app.UseAuthorization();    // 授权
+
+app.UseSession();
 
 app.MapRazorPages();
 app.MapControllers();

@@ -39,7 +39,7 @@ namespace WebLibrary.Pages.Profile
 
         [BindProperty] public string? NewPassword { get; set; }
         [BindProperty] public string? ConfirmPassword { get; set; }
-
+       
         public ProfileModel(ICurated curated, IPreference preference, ITop top, IConfiguration conf)
         {
             // Scroll
