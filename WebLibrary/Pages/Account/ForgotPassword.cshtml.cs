@@ -23,7 +23,8 @@ namespace WebLibrary.Pages.Account
                 using var cmd = new OracleCommand(
                     "SELECT user_id FROM Users WHERE User_Name = :username", conn);
                 cmd.Parameters.Add("username", UserName);
-                var userId = (int?)await cmd.ExecuteScalarAsync();
+                var userId2 = (long?)await cmd.ExecuteScalarAsync();
+                int? userId = userId2.HasValue ? (int?)userId2.Value : null;
                 if (userId == null)
                 {
                     ErrorMessage = "用户不存在";
@@ -32,32 +33,57 @@ namespace WebLibrary.Pages.Account
 
                 // 查询安全问题
                 using var questioncmd = new OracleCommand(
-                    "SELECT question_text FROM SecurityQuestions WHERE user_id = :id ORDER BY question_number", conn);
+                    "SELECT question_num, question_text1, question_text2,question_text3 FROM User_Answers WHERE user_id = :id", conn);
                 questioncmd.Parameters.Add("id", userId.Value);
 
-                var questions = new List<string>();
+                var questions = new List<(string Text, int Index)>();
                 using var reader = await questioncmd.ExecuteReaderAsync();
-                while (await reader.ReadAsync())
-                {
-                    questions.Add(reader.GetString(0));
-                }
 
-                if (questions.Count < 2)
+                if (await reader.ReadAsync()) 
                 {
-                    ErrorMessage = "设置的安全问题不足，无法通过安全问题重置密码，请联系管理员协助";
+                    int questionNum = reader.GetInt32(0);
+                    if (questionNum < 2)
+                    {
+                        ErrorMessage = "设置的安全问题不足，无法通过安全问题重置密码，请联系管理员协助";
+                        return Page();
+                    }
+                    else
+                    {
+                        int validQuetionsCount = 0;
+                        for (int i = 1; i <= questionNum; i++)
+                        {
+                            string? questionText = reader.IsDBNull(i) ? null : reader.GetString(i);
+                            if (!string.IsNullOrEmpty(questionText)) 
+                            {
+                                questions.Add((questionText, i));
+                                validQuetionsCount++;
+                            }
+                        }
+
+                        if(validQuetionsCount < 2)
+                        {
+                            ErrorMessage = "设置的安全问题不足，无法通过安全问题重置密码，请联系管理员协助";
+                            return Page();
+                        }
+                        HttpContext.Session.SetInt32("ResetUserId", userId.Value);
+                        HttpContext.Session.SetInt32("Q1_Index", questions[0].Index);
+                        HttpContext.Session.SetInt32("Q2_Index", questions[1].Index);
+                        return RedirectToPage("SecurityQuestions", new
+                        {
+                            q1 = questions[0].Text,
+                            q2 = questions[1].Text
+                        });
+                    }
+                }
+                else
+                {
+                    ErrorMessage = "查询安全问题失败";
                     return Page();
                 }
-
-                HttpContext.Session.SetInt32("ResetUserId", userId.Value);
-                return RedirectToPage("SecurityQuestions", new
-                {
-                    q1 = questions[0],
-                    q2 = questions[1]
-                });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                //ErrorMessage = ex.Message;
+                ErrorMessage = ex.Message;
                 return Page();
             }
         }
