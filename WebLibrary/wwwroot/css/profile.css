@@ -86,7 +86,7 @@ a {
   content: "查看头像";
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.3);
   color: white;
   display: flex;
   align-items: center;
@@ -481,6 +481,61 @@ a {
   position: relative;
 }
 
+.avatar-modal img {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  margin-bottom: 20px;
+  object-fit: cover;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+
+.avatar-modal h3 {
+  margin-bottom: 20px;
+  color: var(--text);
+}
+
+#modalAvatar {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 20px auto;
+  display: block;
+  border: 3px solid #ddd;
+}
+.avatar-modal .avatar-controls {
+  text-align: center;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+.avatar-modal .btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s;
+}
+.avatar-modal .btn:hover {
+  opacity: 0.8;
+  transform: translateY(-1px);
+}
+.avatar-modal .btn.success {
+  background: #28a745;
+  color: white;
+}
+.avatar-modal .btn.primary {
+  background: #007bff;
+  color: white;
+}
+.avatar-modal .btn.secondary {
+  background: #6c757d;
+  color: white;
+}
+
 .avatar-modal .close-btn {
   position: absolute;
   top: 16px;
@@ -504,24 +559,123 @@ a {
   color: var(--text);
 }
 
-.avatar-modal img {
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  margin-bottom: 20px;
-  object-fit: cover;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+/* 裁剪功能样式 */
+.avatar-modal .crop-container {
+  display: none;
+  margin: 20px 0;
 }
-
-.avatar-modal h3 {
-  margin-bottom: 20px;
-  color: var(--text);
-}
-
-.avatar-modal .btn-group {
-  display: flex;
-  gap: 12px;
+        
+.avatar-modal .crop-area {
+  position: relative;
+  display: inline-block;
   justify-content: center;
+  align-items: center;
+  /* vertical-align: bottom; 或 vertical-align: bottom */
+  font-size: 0;
+  margin: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  border: 2px solid #ddd;
+  transition: all 0.3s ease;
+  /* z-index: 990; */
+}
+
+.avatar-modal .crop-area:hover {
+  border-color: #007bff;
+  box-shadow: 0 8px 25px rgba(0, 123, 255, 0.15);
+}
+
+.avatar-modal .crop-image {
+  max-width: 300px;
+  max-height: 300px;
+  width: 100%;
+  height: 100%;
+  /* padding: 0; */
+  margin: 0;  /* ATT Here */
+  object-fit: cover;
+  display: block;
+  border-radius: 6px;
+}
+
+.avatar-modal .crop-overlay {
+  position: absolute;
+  border: 2px solid #007bff;
+  background: rgba(0, 123, 255, 0.1);
+  cursor: move;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4);
+  border-radius: 4px;
+  transition: all 0.1s ease-out;
+}
+
+.avatar-modal .crop-overlay:hover {
+  border-color: #0056b3;
+  background: rgba(0, 86, 179, 0.15);
+}
+
+.avatar-modal .resize-handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: #007bff;
+  border: 2px solid white;
+  border-radius: 50%;
+  cursor: se-resize;
+  right: -8px;
+  bottom: -8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  transition: all 0.1s ease-out;
+}
+
+.avatar-modal .resize-handle:hover {
+  background: #0056b3;
+  transform: scale(1.1);
+}
+
+.avatar-modal .crop-controls {
+  text-align: center;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+.avatar-modal .crop-controls .btn {
+  margin: 0 5px;
+}
+#fileInput {
+  display: none;
+}
+.avatar-modal .upload-area {
+  border: 2px dashed #ddd;
+  border-radius: 5px;
+  padding: 20px;
+  text-align: center;
+  margin: 15px 0;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.avatar-modal .upload-area:hover {
+  border-color: #007bff;
+  background: #f8f9fa;
+}
+.avatar-modal .upload-area.drag-over {
+  border-color: #007bff;
+  background: #e3f2fd;
+}
+.avatar-modal .progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #e9ecef;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 10px 0;
+  display: none;
+}
+.avatar-modal .progress-fill {
+  height: 100%;
+  background: #007bff;
+  width: 0%;
+  transition: width 0.3s;
 }
 
 /* 个人信息表单样式 - 单列布局 */

@@ -30,6 +30,9 @@ namespace WebLibrary.Pages.Profile
         public Int64 UserBorrowCount { get; set; }
         public Int64 UserCommentCount { get; set; }
 
+        // Common
+        public UserType uid;
+
         // Info
         private readonly IConfiguration _conf;
         [BindProperty] public User UserInfo { get; set; }
@@ -57,6 +60,7 @@ namespace WebLibrary.Pages.Profile
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
                 //return Unauthorized();
                 return;
+            uid = userId;
 
             // RecommendedBooks = _curated.CuratedList(UserInfo.UserId);
             RecommendedBooks = _top.TopList();

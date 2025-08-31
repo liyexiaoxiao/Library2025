@@ -42,7 +42,7 @@ namespace WebLibrary.Pages.Admin
             conn.Open();
 
             // 1. 查询 BORROW_RULES
-            using (var cmd = new OracleCommand("SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS, ORIGIN_DAYS FROM BORROW_RULES", conn))
+            using (var cmd = new OracleCommand("SELECT ROLE_NAME, MIN_DAYS, MAX_DAYS, MAX_BOOKS, ORIGIN_DAY FROM BORROW_RULES", conn))
             using (var reader = cmd.ExecuteReader())
             {
                 while (reader.Read())
