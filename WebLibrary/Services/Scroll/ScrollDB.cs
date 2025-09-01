@@ -26,6 +26,9 @@ namespace Scroll.Database
                 SELECT 
                     BR.USER_ID, 
                     BR.BORROW_DATE,
+                    BR.DUE_DATE,
+                    BR.RETURN_DATE,
+                    BR.STATUS,
                     B.BOOK_ID,
                     B.TITLE,
                     B.AUTHOR,
@@ -40,6 +43,25 @@ namespace Scroll.Database
                     BOOK B ON C.BOOK_ID = B.BOOK_ID
                 JOIN 
                     CATEGORY CT ON B.CATEGORY_ID = CT.CATEGORY_ID
+            ";
+
+            var connection = _context.GetConnection();
+            using (var cmd = new OracleCommand(sql, connection))
+            using (var adapter = new OracleDataAdapter(cmd))
+            {
+                var table = new DataTable();
+                adapter.Fill(table);
+                return table;
+            }
+        }
+        public DataTable GetCategoryTable()
+        {
+            string sql = @"
+                SELECT 
+                    CATEGORY_ID,
+                    CATEGORY_NAME
+                FROM 
+                    CATEGORY
             ";
 
             var connection = _context.GetConnection();

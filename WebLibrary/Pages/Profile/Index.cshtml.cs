@@ -4,69 +4,77 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Scroll.Models;
 using Scroll.Services;
 // Account
+using Microsoft.AspNetCore.Authorization;
 using Oracle.ManagedDataAccess.Client;
 using WebLibrary.Pages.Shared.Models;
 using DocumentFormat.OpenXml.Spreadsheet;
 using WebLibrary.Pages.Shared.Utils;
+using DocumentFormat.OpenXml.Drawing.Charts;
+using DocumentFormat.OpenXml.EMMA;
 
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using Oracle.ManagedDataAccess.Client;
-using WebLibrary.Pages.Shared.Utils;
 
 namespace WebLibrary.Pages.Profile
 {
     using UserType = Decimal;
+    using CateNameType = String;
 
     [Authorize]
     public class ProfileModel : PageModel
     {
-        // Recommend
         private readonly ICurated _curated;
         private readonly IPreference _preference;
         private readonly ITop _top;
-        public List<BookList>? RecommendedBooks { get; set; }
-        public Int64 UserBorrowCount { get; set; }
-        public Int64 UserCommentCount { get; set; }
+        private readonly IConfiguration _conf;
 
         // Common
         public UserType uid;
+        // Cover
+        public Int64 UserBorrowCount { get; set; }
+        public Int64 UserCommentCount { get; set; }
+        // Recommend
+        public List<BookList>? RecommendedBooks { get; set; }
+        // History
+        public List<BorrowList>? HistoryBooks { get; set; }
+        public Dictionary<CateNameType, Int64> InterestCates { get; set; }
+        // Reviews
 
         // Info
-        private readonly IConfiguration _conf;
         [BindProperty] public User UserInfo { get; set; }
-
         [BindProperty] public string? NewPassword { get; set; }
         [BindProperty] public string? ConfirmPassword { get; set; }
-       
+
         public ProfileModel(ICurated curated, IPreference preference, ITop top, IConfiguration conf)
         {
-            // Scroll
+            // Recommend
             _curated = curated;
             _preference = preference;
             _top = top;
-            UserBorrowCount = 233;
-            UserCommentCount = 1000;
 
             // Info
             _conf = conf;
+            UserInfo = new User();
         }
 
         public void OnGet()
         {
-            UserInfo = GetUserProfile();
-
+            // Common
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
                 //return Unauthorized();
                 return;
             uid = userId;
 
-            // RecommendedBooks = _curated.CuratedList(UserInfo.UserId);
-            RecommendedBooks = _top.TopList();
+            // Info
+            UserInfo = GetUserProfile();
 
-            UserBorrowCount = _preference.History(userId).Count;
+            // Recommend
+            // RecommendedBooks = _curated.CuratedList(uid);
+            RecommendedBooks = _top.TopList();
+            HistoryBooks = _preference.History(uid);
+            InterestCates = _preference.Interest(uid);
+            // Cover
+            UserBorrowCount = HistoryBooks.Count;
             UserCommentCount = 233;
+            
         }
 
         // 更新个人信息的AJAX处理器

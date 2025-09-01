@@ -8,6 +8,7 @@ namespace Scroll.Models
     using CateNameType = String;
     using HotnessType = Single;
     using RatingType = Single;
+    using StatusType = String;
     using TitleType = String;
     using UrlType = String;
     using UserType = Decimal;
@@ -23,6 +24,9 @@ namespace Scroll.Models
         // COVER
         public UserType UserID { get; set; }
         public DateTime BorrowDate { get; set; }
+        public DateTime DueDate { get; set; }
+        public DateTime ReturnDate { get; set; }
+        public StatusType? Status { get; set; }
         public BookType BookID { get; set; }
         public TitleType? Title { get; set; }
         public AuthorType? Author { get; set; }
@@ -30,6 +34,14 @@ namespace Scroll.Models
         public CateNameType? CategoryName { get; set; }
         public RatingType BookRating { get; set; }
         public UrlType? CoverUrl { get; set; }
+
+        public TimeSpan BorrowTimeSpan => Status?.ToLower() switch
+        {
+            "reserved" => BorrowDate - DateTime.Now,
+            "lending" => DueDate - DateTime.Now,
+            "returned" => TimeSpan.Zero,
+            "overdue" => DateTime.Now - DueDate,
+        };
     }
 
     public class BookList

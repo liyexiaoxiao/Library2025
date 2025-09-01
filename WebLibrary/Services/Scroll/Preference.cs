@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using DocumentFormat.OpenXml.Spreadsheet;
 using Scroll.Database;
 using Scroll.Models;
 using Scroll.Utilities;
@@ -9,12 +10,13 @@ namespace Scroll.Services
 {
     using UserType = Decimal;
     using CategoryType = Int64;
+    using CateNameType = String;
 
     public interface IPreference
     {
         List<BorrowList> History(UserType userID);
 
-        Int64[] Interest(UserType userID);
+        Dictionary<CateNameType, Int64> Interest(UserType userID);
     }
 
     public class Preference : IPreference
@@ -60,7 +62,7 @@ namespace Scroll.Services
             foreach (DataRow row in borrowTable.Rows)
             {
                 UserType userId = row.Field<UserType>("USER_ID");
-                CategoryType categoryId = Convert.ToInt32(row.Field<CategoryType>("CATEGORY_ID")); // ensure index is int
+                CategoryType categoryId = Convert.ToInt64(row.Field<CategoryType>("CATEGORY_ID")); // ensure index is int
 
                 if (!userVectors.ContainsKey(userId))
                 {
@@ -93,32 +95,58 @@ namespace Scroll.Services
             var borrowHistoryTable = GetUserBorrowHistory(borrowTable, userID);
             var borrowHistoryList = DataTableConverter.ConvertToBorrowList(borrowHistoryTable);
             foreach (var book in borrowHistoryList)
-                book.CoverUrl = $"/api/bookcover";
+                book.CoverUrl = $"/api/bookcover/{book.BookID}";
 
             return borrowHistoryList;
         }
 
-        public Int64[] Interest(UserType userID)
+        public Dictionary<CateNameType, Int64> Interest(UserType userID)
         {
             // TODO 后期可以利用 Trigger 更新，进行查询
             // TODO 阅读兴趣随时间变化权重考虑。
             var borrowTable = _repository.GetMergedBookRecords();
+            var categoryTable = _repository.GetCategoryTable();
             var userCategoryVector = GetUserCategoryVector(borrowTable);
             var rows = userCategoryVector.AsEnumerable()
                         .Where(row => row.Field<UserType>("USER_ID") == userID)
                         .ToList();
 
+            // 用户未曾借书或无相应用户
             if (rows.Count == 0)
-                throw new ArgumentException($"No user found with ID {userID}");
+            {
+                //throw new ArgumentException($"No user found with ID {userID}");
+                Console.WriteLine($"No user found with ID {userID}");
+                return new Dictionary<CateNameType, Int64>();
+            }
+            // 数据库错误
             if (rows.Count > 1)
-                throw new InvalidOperationException($"Multiple users found with ID {userID}");
+            {
+                //throw new InvalidOperationException($"Multiple users found with ID {userID}");
+                Console.WriteLine($"Multiple users found with ID {userID}");
+                return new Dictionary<CateNameType, Int64>();
+            }
 
-            var categoryVector = rows[0].Field<Int64[]>("CATEGORY_VECTOR");
+            var categoryVector = rows[0].Field<CategoryType[]>("CATEGORY_VECTOR");
 
+            // 用户未曾借书
             if (categoryVector == null)
-                throw new InvalidOperationException($"CATEGORY_VECTOR is null for user ID {userID}");
+            {
+                //throw new InvalidOperationException($"CATEGORY_VECTOR is null for user ID {userID}");
+                Console.WriteLine($"CATEGORY_VECTOR is null for user ID {userID}");
+                return new Dictionary<CateNameType, Int64>();
+            }
 
-            return categoryVector;
+            Dictionary<CateNameType, Int64> interestDict =
+                categoryTable.AsEnumerable().ToDictionary(
+                    row => row.Field<CateNameType>("CATEGORY_NAME"),
+                    row => 
+                    {
+                        var index = row.Field<CategoryType>("CATEGORY_ID");
+                        return index < categoryVector.Length ? categoryVector[index] : 0;
+                    }
+                );
+
+            return interestDict;
         }
     }
 }

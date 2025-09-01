@@ -7,6 +7,7 @@ namespace Scroll.Database
     public interface IScrollDB
     {
         DataTable GetMergedBookRecords();
+        DataTable GetCategoryTable();
         Task<byte[]?> GetCoverAsync(BookType bookID);
         Task<byte[]?> GetAvatarAsync(UserType userID);
         Task<bool> ChangeAvatarAsync(UserType userID, byte[] imageBytes);

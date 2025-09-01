@@ -10,6 +10,7 @@ namespace Scroll.Utilities
     using CateNameType = String;
     using HotnessType = Single;
     using RatingType = Single;
+    using StatusType = String;
     using TitleType = String;
     using UrlType = String;
     using UserType = Decimal;
@@ -26,12 +27,15 @@ namespace Scroll.Utilities
                 {
                     UserID = row["USER_ID"] is DBNull ? default(UserType) : (UserType)row["USER_ID"],
                     BorrowDate = row["BORROW_DATE"] is DBNull ? DateTime.MinValue : (DateTime)row["BORROW_DATE"],
+                    DueDate = row["DUE_DATE"] is DBNull ? DateTime.MinValue : (DateTime)row["DUE_DATE"],
+                    ReturnDate = row["RETURN_DATE"] is DBNull ? DateTime.MinValue : (DateTime)row["RETURN_DATE"],
+                    Status = row["STATUS"] is DBNull ? default(String) : (StatusType)row["STATUS"],
                     BookID = row["BOOK_ID"] is DBNull ? default(BookType) : (BookType)row["BOOK_ID"],
                     Title = row["TITLE"] is DBNull ? default(TitleType) : (TitleType)row["TITLE"],
                     Author = row["AUTHOR"] is DBNull ? default(AuthorType) : (AuthorType)row["AUTHOR"],
                     CategoryID = row["CATEGORY_ID"] is DBNull ? default(CategoryType) : (CategoryType)row["CATEGORY_ID"],
                     CategoryName = row["CATEGORY_NAME"] is DBNull ? default(CateNameType) : (CateNameType)row["CATEGORY_NAME"],
-                    BookRating = row["RATING"] is DBNull ? default(RatingType) : (RatingType)row["RATING"]
+                    BookRating = row["BOOK_RATING"] is DBNull ? default(RatingType) : (RatingType)row["BOOK_RATING"]
                 };
 
                 borrowRecords.Add(record);
