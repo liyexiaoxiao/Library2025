@@ -65,7 +65,7 @@ namespace WebLibrary.Pages.Account
             }
         }
 
-        public IActionResult OnPost()
+        public IActionResult OnPostUserProfile()
         {
             var userIdStr = User.FindFirst("UserId")?.Value;
             if (!int.TryParse(userIdStr, out var userId))
@@ -198,7 +198,7 @@ namespace WebLibrary.Pages.Account
                 TempData["ErrorMessage"] = $"≥ˆœ÷¡À¥ÌŒÛ£∫{ex.Message}";
             }
 
-            return RedirectToPage("/Account/EditSecurityQuestions");
+            return RedirectToPage("/Account/EditProfile");
         }
 
     }
