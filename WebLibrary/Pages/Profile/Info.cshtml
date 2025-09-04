@@ -1,7 +1,12 @@
 @page
 @model WebLibrary.Pages.Profile.ProfileModel
 @{
-
+  // string Q1 = Model.qas.Q1;
+  // string Q2 = Model.qas.Q2;
+  // string Q3 = Model.qas.Q3;
+  // string A1 = Model.qas.A1;
+  // string A2 = Model.qas.A2;
+  // string A3 = Model.qas.A3;
 }
 <!doctype html>
 <html lang="zh-CN">
@@ -75,7 +80,7 @@
                 <div id="defaultButtons">
                   <button type="button" class="btn btn-primary" id="editInfoBtn">编辑信息</button>
                   <button type="button" class="btn btn-primary" id="editPasswordBtn">更改密码</button>
-                  <button type="button" class="btn btn-primary" id="editSecurityQuestionBtn">更改密保问题</button>
+                  <button type="button" class="btn btn-primary" id="editSecurityQuestionBtn">设置密保问题</button>
                 </div>
                 
                 <!-- 编辑状态按钮（初始完全隐藏） -->
@@ -116,6 +121,61 @@
             </form>
           </div>
 
+          <!-- 密保问题修改表单（初始隐藏） -->
+          <div class="security-section hidden" id="securitySection">
+            <h4 style="margin-bottom: 16px;">设置密保问题</h4>
+            <form id="securityForm" method="post" novalidate>
+              @Html.AntiForgeryToken()
+              <div class="info-form">
+
+                <div class="form-group">
+                  <label for="questionOne">问题1</label>
+                  <input type="text" id="questionOne" asp-for="qas.Q1"
+                         value="@Model.qas.Q1">
+                  <!-- <div id="questionOne-error" class="error-message hidden"></div> -->
+                </div>
+                <div class="form-group">
+                  <label for="answerOne">回答1</label>
+                  <input type="text" id="answerOne" asp-for="qas.A1"
+                         >
+                  <!-- <div id="answerOne-error" class="error-message hidden"></div> -->
+                </div>
+
+                <div class="form-group">
+                  <label for="questionTwo">问题2</label>
+                  <input type="text" id="questionTwo" asp-for="qas.Q2" 
+                         value="@Model.qas.Q2">
+                  <!-- <div id="questionTwo-error" class="error-message hidden"></div> -->
+                </div>
+                <div class="form-group">
+                  <label for="answerTwo">回答2</label>
+                  <input type="text" id="answerTwo" asp-for="qas.A2"
+                         >
+                  <!-- <div id="answerTwo-error" class="error-message hidden"></div> -->
+                </div>
+
+                <div class="form-group">
+                  <label for="questionThree">问题3</label>
+                  <input type="text" id="questionThree" asp-for="qas.Q3"
+                         value="@Model.qas.Q3">
+                  <!-- <div id="questionThree-error" class="error-message hidden"></div> -->
+                </div>
+                <div class="form-group">
+                  <label for="answerThree">回答3</label>
+                  <input type="text" id="answerThree" asp-for="qas.A3"
+                         >
+                  <!-- <div id="answerThree-error" class="error-message hidden"></div> -->
+                </div>
+
+                <!-- 密保问题修改操作按钮 -->
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-danger">保存密保问题</button>
+                  <button type="button" class="btn btn-secondary" id="cancelSecurityQuestionBtn">取消修改</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
         </div>
       </div>
     </div>
@@ -132,16 +192,21 @@
     // 状态管理
     let isEditingInfo = false;
     let isEditingPassword = false;
+    let isEditingSecurity = false;
 
     // DOM 元素 
     const editInfoBtn = document.getElementById('editInfoBtn');
     const editPasswordBtn = document.getElementById('editPasswordBtn');
+    const editSecurityQuestionBtn = document.getElementById('editSecurityQuestionBtn');
     const saveInfoBtn = document.getElementById('saveInfoBtn');
     const cancelInfoBtn = document.getElementById('cancelInfoBtn');
     const cancelPasswordBtn = document.getElementById('cancelPasswordBtn');
+    const cancelSecurityQuestionBtn = document.getElementById('cancelSecurityQuestionBtn');
     const passwordSection = document.getElementById('passwordSection');
+    const securitySection = document.getElementById('securitySection');
     const profileForm = document.getElementById('profileForm');
     const passwordForm = document.getElementById('passwordForm');
+    const securityForm = document.getElementById('securityForm');
     const defaultButtons = document.getElementById('defaultButtons');
     const editButtons = document.getElementById('editButtons');
 
@@ -159,6 +224,22 @@
           originalValues[fieldId] = field.value;
         }
       });
+    }
+
+    function updateAnswerState(questionId, answerId) {
+      const q = document.getElementById(questionId);
+      const a = document.getElementById(answerId);
+
+      if (!q || !a) return;
+
+      if (q.value.trim() === "") {
+        a.value = "";
+        a.disabled = true;
+        a.placeholder = "请先输入问题...";
+      } else {
+        a.disabled = false;
+        a.placeholder = "";
+      }
     }
 
     // 进入信息编辑模式
@@ -181,6 +262,9 @@
       // 隐藏密码区域
       if (isEditingPassword) {
         cancelPasswordEdit();
+      }
+      if (isEditingSecurity) {
+        cancelSecurityEdit();
       }
     }
 
@@ -241,6 +325,50 @@
       clearPasswordErrors();
     }
 
+    // 进入密保问题修改模式
+    function enterSecurityEdit() {
+      isEditingSecurity = true;
+      
+      // 显示密保问题区域
+      securitySection.classList.remove('hidden');
+      
+      // 隐藏默认按钮组
+      defaultButtons.classList.add('hidden');
+
+      // 如果正在编辑信息，先退出
+      if (isEditingInfo) {
+        exitEditMode();
+      }
+
+      // 清空密保问题答案字段
+      // document.getElementById('questionOne').value = '';
+      document.getElementById('answerOne').value = '';
+      // document.getElementById('questionTwo').value = '';
+      document.getElementById('answerTwo').value = '';
+      // document.getElementById('questionThree').value = '';
+      document.getElementById('answerThree').value = '';
+    }
+
+    // 退出密保问题修改模式
+    function cancelSecurityEdit() {
+      isEditingSecurity = false;
+      
+      // 隐藏密码区域
+      securitySection.classList.add('hidden');
+      
+      // 显示默认按钮组
+      defaultButtons.classList.remove('hidden');
+
+      // 清除密码字段和错误信息
+      document.getElementById('questionOne').value = '';
+      document.getElementById('answerOne').value = '';
+      document.getElementById('questionTwo').value = '';
+      document.getElementById('answerTwo').value = '';
+      document.getElementById('questionThree').value = '';
+      document.getElementById('answerThree').value = '';
+      // clearSecurityErrors();
+    }
+
     // 恢复原始值
     function restoreOriginalValues() {
       editableFields.forEach(fieldId => {
@@ -272,6 +400,17 @@
         }
       });
     }
+
+    // // 清除密保问题错误信息
+    // function clearSecurityErrors() {
+    //   ['questionOne', 'questionTwo', 'questionThree', 'answerOne', 'answerTwo', 'answerThree'].forEach(fieldId => {
+    //     const errorDiv = document.getElementById(fieldId + '-error');
+    //     if (errorDiv) {
+    //       errorDiv.classList.add('hidden');
+    //       errorDiv.textContent = '';
+    //     }
+    //   });
+    // }
 
     // 客户端验证
     function validateProfileForm() {
@@ -332,8 +471,36 @@
       return isValid;
     }
 
+    // 验证密保问题表单
+    function validateSecurityForm() {
+      let isValid = true;
+      // clearPasswordErrors();
+
+      const q1 = document.getElementById('QuestionOne').value;
+      const q2 = document.getElementById('QuestionTwo').value;
+      const q3 = document.getElementById('QuestionThree').value;
+      const a1 = document.getElementById('AnswerOne').value;
+      const a2 = document.getElementById('AnswerTwo').value;
+      const a3 = document.getElementById('AnswerThree').value;
+
+      if (q1 && !a1) {
+        showError('Answer1', '问题1没有答案！');
+        isValid = false;
+      }
+      if (q2 && !a2) {
+        showError('Answer2', '问题2没有答案！');
+        isValid = false;
+      }
+      if (q3 && !a3) {
+        showError('Answer3', '问题3没有答案！');
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
     // 显示错误信息
-    function showError(fieldId, message) {
+    function showErrorMessage(fieldId, message) {
       const errorDiv = document.getElementById(fieldId + '-error');
       if (errorDiv) {
         errorDiv.textContent = message;
@@ -354,12 +521,28 @@
 
     editPasswordBtn.addEventListener('click', enterPasswordEdit);
 
+    editSecurityQuestionBtn.addEventListener('click', enterSecurityEdit);
+
     cancelInfoBtn.addEventListener('click', () => {
       restoreOriginalValues();
       exitEditMode();
     });
 
     cancelPasswordBtn.addEventListener('click', cancelPasswordEdit);
+
+    cancelSecurityQuestionBtn.addEventListener('click', cancelSecurityEdit);
+
+    document.getElementById("questionOne").addEventListener("input", () => {
+      updateAnswerState("questionOne", "answerOne");
+    });
+
+    document.getElementById("questionTwo").addEventListener("input", () => {
+      updateAnswerState("questionTwo", "answerTwo");
+    });
+
+    document.getElementById("questionThree").addEventListener("input", () => {
+      updateAnswerState("questionThree", "answerThree");
+    });
 
     // 表单提交处理
     profileForm.addEventListener('submit', (e) => {
@@ -382,6 +565,17 @@
 
       // 提交表单
       submitPasswordForm();
+    });
+
+    securityForm.addEventListener('submit', (e) => {
+      e.preventDefault(); // 阻止默认提交
+
+      // if (!validateSecurityForm()) {
+      //   return;
+      // }
+
+      // 提交表单
+      submitSecurityForm();
     });
 
     // 提交个人信息表单
@@ -466,13 +660,53 @@
       });
     }
 
+    // 提交密保问题表单
+    function submitSecurityForm() {
+      const formData = new FormData(securityForm);
+      
+      // 显示加载状态
+      const loadingNotification = showNotification('info', '正在更新', '请稍候...', 30000);
+      
+      fetch(window.location.pathname + '?handler=UpdateSecurity', {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'RequestVerificationToken': getAntiForgeryToken()
+        }
+      })
+      .then(response => {
+        // 移除加载通知
+        if (loadingNotification.parentElement) {
+          loadingNotification.remove();
+        }
+        
+        if (response.ok) {
+          showSuccess('密保问题更新成功', '');
+          cancelSecurityEdit();
+        } else {
+          return response.text().then(text => {
+            throw new Error(text || '密保问题更新失败');
+          });
+        }
+      })
+      .catch(error => {
+        // 移除加载通知
+        if (loadingNotification.parentElement) {
+          loadingNotification.remove();
+        }
+        
+        console.error('Error:', error);
+        showError('更新失败', error.message || '请稍后重试');
+      });
+    }
+
     // 实时密码确认验证
     document.getElementById('confirmPassword').addEventListener('input', (e) => {
       const newPassword = document.getElementById('newPassword').value;
       const confirmPassword = e.target.value;
       
       if (confirmPassword && newPassword !== confirmPassword) {
-        showError('confirmPassword', '两次密码输入不一致');
+        showErrorMessage('confirmPassword', '两次密码输入不一致');
       } else {
         const errorDiv = document.getElementById('confirmPassword-error');
         errorDiv.classList.add('hidden');
@@ -483,6 +717,9 @@
     document.addEventListener('DOMContentLoaded', () => {
       // 初始化原始值存储
       storeOriginalValues();
+      updateAnswerState("questionOne", "answerOne");
+      updateAnswerState("questionTwo", "answerTwo");
+      updateAnswerState("questionThree", "answerThree");
       
       // 检查是否有成功消息（从后端传来）
       const tempDataMessage = '@TempData["SuccessMessage"]';

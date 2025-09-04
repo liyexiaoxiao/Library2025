@@ -850,27 +850,27 @@ a {
   transition: width 0.3s;
 }
 
-/* ---------- Infomation ---------- */
-.info-form {
+/* ---------- Information ---------- */
+.library-profile-container .info-form {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.form-group {
+.library-profile-container .form-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.form-group label {
+.library-profile-container .form-group label {
   font-weight: 600;
   color: var(--text);
   font-size: 14px;
 }
 
-.form-group input,
-.form-group select {
+.library-profile-container .form-group input,
+.library-profile-container .form-group select {
   padding: 12px 16px;
   border: 1px solid #d1d5db;
   border-radius: 10px;
@@ -880,20 +880,27 @@ a {
   transition: all 0.3s ease;
 }
 
-.form-group input:focus,
-.form-group select:focus {
+.library-profile-container .form-group input:focus,
+.library-profile-container .form-group select:focus {
   outline: none;
   border-color: var(--accent);
   background: white;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-.form-group input[readonly] {
+.library-profile-container .form-group input[readonly] {
   background: #f3f4f6;
   color: var(--muted);
 }
 
-.status-badge {
+.library-profile-container .form-group input:disabled {
+  background-color: #f3f4f6;
+  /* border: 1px dashed #ccc;
+  color: #999; */
+  cursor: not-allowed;
+}
+
+.library-profile-container .status-badge {
   padding: 6px 12px;
   border-radius: 12px;
   font-size: 12px;
@@ -902,41 +909,47 @@ a {
   margin-right: 8px;
 }
 
-.status-active {
+.library-profile-container .status-active {
   background: #dcfce7;
   color: #166534;
 }
 
-.status-limited {
+.library-profile-container .status-limited {
   background: #fef3c7;
   color: #92400e;
 }
 
-.form-actions {
+.library-profile-container .form-actions {
   display: flex;
   gap: 12px;
   margin-top: 20px;
 }
 
-.edit-mode {
+.library-profile-container .edit-mode {
   background: white !important;
   color: var(--text) !important;
   border: 1px solid #d1d5db;
 }
 
-.readonly-mode {
+.library-profile-container .readonly-mode {
   background: #f3f4f6 !important;
   color: var(--muted) !important;
   border: 1px solid transparent;
 }
 
-.password-section {
-  margin-top: 30px;
+.library-profile-container .password-section {
+  /* margin-top: 30px; */
   padding-top: 20px;
   border-top: 1px solid #e5e7eb;
 }
 
-.error-message {
+.library-profile-container .security-section {
+  /* margin-top: 30px; */
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.library-profile-container .error-message {
   color: #ef4444;
   font-size: 12px;
   margin-top: 4px;

@@ -42,6 +42,9 @@ namespace WebLibrary.Pages.Profile
         [BindProperty] public User UserInfo { get; set; }
         [BindProperty] public string? NewPassword { get; set; }
         [BindProperty] public string? ConfirmPassword { get; set; }
+        // [BindProperty] public List<string> Qs { get; set; }
+        // [BindProperty] public List<string> As { get; set; }
+        [BindProperty] public QAs qas { get; set; }
 
         public ProfileModel(ICurated curated, IPreference preference, ITop top, IConfiguration conf)
         {
@@ -65,6 +68,8 @@ namespace WebLibrary.Pages.Profile
 
             // Info
             UserInfo = GetUserProfile();
+            qas = GetSecurityQAs();
+            
 
             // Recommend
             // RecommendedBooks = _curated.CuratedList(uid);
@@ -127,6 +132,25 @@ namespace WebLibrary.Pages.Profile
             // 更新密码
             UpdatePassword(userId);
             TempData["SuccessMessage"] = "密码更新成功！";
+            
+            return new OkResult();
+        }
+
+        // 更新密保问题的AJAX处理器
+        public async Task<IActionResult> OnPostUpdateSecurityAsync()
+        {
+            if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
+                return Unauthorized();
+
+           if ((!string.IsNullOrWhiteSpace(qas.Q1) && string.IsNullOrWhiteSpace(qas.A1)) ||
+				(!string.IsNullOrWhiteSpace(qas.Q2) && string.IsNullOrWhiteSpace(qas.A2)) ||
+				(!string.IsNullOrWhiteSpace(qas.Q3) && string.IsNullOrWhiteSpace(qas.A3)))
+           {
+               return BadRequest("有的问题没有填写答案");
+           }
+            // 更新密码
+            UpdateSecurity(userId);
+			TempData["SuccessMessage"] = "密保问题已修改";
             
             return new OkResult();
         }
@@ -232,5 +256,84 @@ namespace WebLibrary.Pages.Profile
 
             cmd.ExecuteNonQuery();
         }
+
+        private QAs GetSecurityQAs()
+        {
+            var userId = User.FindFirst("UserId")?.Value;
+            using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
+            conn.Open();
+            using var questionCmd = new OracleCommand(
+                @"SELECT question_text1, question_text2, question_text3,
+                  answer_text1, answer_text2, answer_text3
+                  FROM user_answers
+                  WHERE user_id = :id", conn);
+            questionCmd.Parameters.Add("id", int.Parse(userId!));
+            using var reader = questionCmd.ExecuteReader();
+            if (reader.Read())
+            {
+                return new QAs()
+                {
+                    Q1 = reader["question_text1"] == DBNull.Value ? "" : reader["question_text1"].ToString(),
+                    Q2 = reader["question_text2"] == DBNull.Value ? "" : reader["question_text2"].ToString(),
+                    Q3 = reader["question_text2"] == DBNull.Value ? "" : reader["question_text3"].ToString(),
+                    A1 = reader["answer_text1"] == DBNull.Value ? "" : reader["answer_text1"].ToString(),
+                    A2 = reader["answer_text2"] == DBNull.Value ? "" : reader["answer_text2"].ToString(),
+                    A3 = reader["answer_text2"] == DBNull.Value ? "" : reader["answer_text3"].ToString()
+                };
+            }
+            else return new QAs();
+        }
+
+        public void UpdateSecurity(int userId)
+		{
+            using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
+            conn.Open();
+
+            using var CheckCmd = new OracleCommand(
+                "SELECT COUNT(*) FROM user_answers WHERE user_id = :id", conn);
+            CheckCmd.Parameters.Add("id", userId);
+            var exists = Convert.ToInt32(CheckCmd.ExecuteScalar()) > 0;
+            OracleCommand updateCmd;
+            if (exists)
+            {
+                updateCmd = new OracleCommand(@"
+                    UPDATE user_answers SET
+                    question_num = :num,
+                    question_text1 = :q1, answer_text1 = :a1,
+                    question_text2 = :q2, answer_text2 = :a2,
+                    question_text3 = :q3, answer_text3 = :a3
+                    WHERE user_id = :id", 
+                conn);
+            }
+            else
+            {
+                updateCmd = new OracleCommand(@"
+				    INSERT INTO user_answers(
+                        user_id, question_num,
+                        question_text1, answer_text1,
+                        question_text2, answer_text2,
+                        question_text3, answer_text3
+                    )
+                    VALUES (:id, :num, :q1, :a1, :q2, :a2, :q3, :a3)", 
+                conn);
+            }
+            updateCmd.BindByName = true;
+            int questionCount = 0;
+            if (!string.IsNullOrWhiteSpace(qas.Q1)) questionCount++;
+            if (!string.IsNullOrWhiteSpace(qas.Q2)) questionCount++;
+            if (!string.IsNullOrWhiteSpace(qas.Q3)) questionCount++;
+
+            updateCmd.Parameters.Add("id", userId);
+            updateCmd.Parameters.Add("num", questionCount);
+            updateCmd.Parameters.Add("q1", string.IsNullOrWhiteSpace(qas.Q1) ? DBNull.Value : qas.Q1);
+            updateCmd.Parameters.Add("a1", string.IsNullOrWhiteSpace(qas.A1) ? DBNull.Value : qas.A1);
+            updateCmd.Parameters.Add("q2", string.IsNullOrWhiteSpace(qas.Q2) ? DBNull.Value : qas.Q2);
+            updateCmd.Parameters.Add("a2", string.IsNullOrWhiteSpace(qas.A2) ? DBNull.Value : qas.A2);
+            updateCmd.Parameters.Add("q3", string.IsNullOrWhiteSpace(qas.Q3) ? DBNull.Value : qas.Q3);
+            updateCmd.Parameters.Add("a3", string.IsNullOrWhiteSpace(qas.A3) ? DBNull.Value : qas.A3);
+
+            updateCmd.ExecuteNonQuery();
+			
+      }
     }
 }
