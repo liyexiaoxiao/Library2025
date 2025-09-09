@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Oracle.ManagedDataAccess.Client;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using Scroll.Models;
+using Scroll.Services;
 
 namespace WebLibrary.Pages
 {
@@ -11,14 +13,20 @@ namespace WebLibrary.Pages
         private readonly IConfiguration _config;
         private readonly ILogger<homeModel> _logger;
 
-        public homeModel(IConfiguration config, ILogger<homeModel> logger)
+        private ICurated _curated;
+
+        public homeModel(IConfiguration config, ILogger<homeModel> logger, ICurated curated)
         {
             _config = config;
             _logger = logger;
+
+            _curated = curated;
         }
 
         public List<BookInfo> HotBooks { get; set; } = new List<BookInfo>();
         public Dictionary<string, List<BookInfo>> CategoryHotBooks { get; set; } = new Dictionary<string, List<BookInfo>>();
+
+        public List<BookList>? RecommendedBooks { get; set; }
         
         // 讲座相关数据
         public List<LectureInfo> Lectures { get; set; } = new List<LectureInfo>();
@@ -146,6 +154,10 @@ namespace WebLibrary.Pages
                             }
                         }
                     }
+
+                    // 推荐图书
+                    if (int.TryParse(User.FindFirst("UserId")?.Value, out var uid))
+                        RecommendedBooks = _curated.CuratedList(uid);
 
                     // 获取讲座数据
                     try
