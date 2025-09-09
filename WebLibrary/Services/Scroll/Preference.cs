@@ -10,6 +10,7 @@ namespace Scroll.Services
 {
     using UserType = Decimal;
     using CategoryType = Int64;
+    using HotnessType = Single;
     using CateNameType = String;
 
     public interface IPreference
@@ -43,6 +44,7 @@ namespace Scroll.Services
             return result;
         }
 
+        // 将专门用于 Rebuild 用户兴趣向量表
         public static DataTable GetUserCategoryVector(DataTable borrowTable)
         {
 
@@ -57,7 +59,7 @@ namespace Scroll.Services
             int vectorSize = maxCategoryId + 1;
 
             // 构建用户向量映射
-            Dictionary<UserType, CategoryType[]> userVectors = new Dictionary<UserType, CategoryType[]>();
+            Dictionary<UserType, Int64[]> userVectors = new Dictionary<UserType, Int64[]>();
 
             foreach (DataRow row in borrowTable.Rows)
             {
@@ -66,7 +68,7 @@ namespace Scroll.Services
 
                 if (!userVectors.ContainsKey(userId))
                 {
-                    userVectors[userId] = new CategoryType[vectorSize];
+                    userVectors[userId] = new Int64[vectorSize];
                 }
 
                 userVectors[userId][categoryId]++;
@@ -75,7 +77,79 @@ namespace Scroll.Services
             // 构造结果 DataTable
             DataTable result = new DataTable();
             result.Columns.Add("USER_ID", typeof(UserType));
-            result.Columns.Add("CATEGORY_VECTOR", typeof(CategoryType[]));
+            result.Columns.Add("CATEGORY_VECTOR", typeof(Int64[]));
+
+            foreach (var kvp in userVectors)
+            {
+                DataRow row = result.NewRow();
+                row["USER_ID"] = kvp.Key;
+                row["CATEGORY_VECTOR"] = kvp.Value;
+                result.Rows.Add(row);
+            }
+
+            return result;
+        }
+
+        // 时间权重计算函数
+        private static HotnessType CalculateTimeWeight(DateTime borrowDate, DateTime currentTime)
+        {
+            /*
+             * decayRate = 0.01
+             * 1个月前：权重保持约74%
+             * 3个月前：权重约41%
+             * 半年前：权重约18%
+             * 1年前：权重约3%
+             * 
+             * decayRate = 0.004
+             * 1个月前：权重保持约89%
+             * 3个月前：权重约70%
+             * 半年前：权重约48%
+             * 1年前：权重约23%
+             */
+            double decayRate = 0.004; // 衰减率
+            double daysDiff = (currentTime - borrowDate).TotalDays;
+            return (HotnessType)Math.Exp(-decayRate * daysDiff);
+        }
+
+        public static DataTable GetDecayedUserCategoryVector(DataTable borrowTable)
+        {
+            // 获取所有不同的 CATEGORY_ID（整数）
+            var categorySet = borrowTable.AsEnumerable()
+                .Select(row => row.Field<Int64>("CATEGORY_ID"))
+                .Distinct()
+                .OrderBy(id => id)
+                .ToList();
+            int maxCategoryId = (int)categorySet.Max();
+            int vectorSize = maxCategoryId + 1;
+
+            // 获取当前时间用于计算时间差
+            DateTime currentTime = DateTime.Now;
+
+            // 构建用户向量映射（使用float类型来支持小数权重）
+            Dictionary<UserType, HotnessType[]> userVectors = new Dictionary<UserType, HotnessType[]>();
+
+            foreach (DataRow row in borrowTable.Rows)
+            {
+                UserType userId = row.Field<UserType>("USER_ID");
+                CategoryType categoryId = Convert.ToInt64(row.Field<CategoryType>("CATEGORY_ID"));
+                DateTime borrowDate = row.Field<DateTime>("BORROW_DATE");
+    
+                if (!userVectors.ContainsKey(userId))
+                {
+                    userVectors[userId] = new HotnessType[vectorSize];
+                }
+    
+                // 计算时间权重
+                HotnessType weight = CalculateTimeWeight(borrowDate, currentTime);
+    
+                // 累加权重到对应的类别位置
+                userVectors[userId][categoryId] += weight;
+            }
+
+            // 构造结果 DataTable
+            DataTable result = new DataTable();
+            result.Columns.Add("USER_ID", typeof(UserType));
+            result.Columns.Add("CATEGORY_VECTOR", typeof(HotnessType[])); // 改为float[]以支持加权值
 
             foreach (var kvp in userVectors)
             {
@@ -126,7 +200,7 @@ namespace Scroll.Services
                 return new Dictionary<CateNameType, Int64>();
             }
 
-            var categoryVector = rows[0].Field<CategoryType[]>("CATEGORY_VECTOR");
+            var categoryVector = rows[0].Field<Int64[]>("CATEGORY_VECTOR");
 
             // 用户未曾借书
             if (categoryVector == null)

@@ -72,8 +72,8 @@ namespace WebLibrary.Pages.Profile
             
 
             // Recommend
-            // RecommendedBooks = _curated.CuratedList(uid);
-            RecommendedBooks = _top.TopList();
+            RecommendedBooks = _curated.CuratedList(uid);
+            //RecommendedBooks = _top.TopList();
             HistoryBooks = _preference.History(uid);
             InterestCates = _preference.Interest(uid);
             // Cover

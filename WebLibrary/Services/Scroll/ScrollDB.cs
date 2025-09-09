@@ -18,9 +18,13 @@ namespace Scroll.Database
         {
             _context = context;
         }
-
-        // 以下是需求函数
+        
         public DataTable GetMergedBookRecords()
+        {
+            return GetMergedBookRecords(DateTime.MinValue, DateTime.Now);
+        }
+        // 以下是需求函数
+        public DataTable GetMergedBookRecords(DateTime startDate, DateTime endDate)
         {
             string sql = @"
                 SELECT 
@@ -43,14 +47,25 @@ namespace Scroll.Database
                     BOOK B ON C.BOOK_ID = B.BOOK_ID
                 JOIN 
                     CATEGORY CT ON B.CATEGORY_ID = CT.CATEGORY_ID
+                WHERE
+                    BR.BORROW_DATE BETWEEN :startDate AND :endDate
             ";
 
             var connection = _context.GetConnection();
             using (var cmd = new OracleCommand(sql, connection))
             using (var adapter = new OracleDataAdapter(cmd))
             {
+                cmd.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date)).Value = startDate;
+                cmd.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date)).Value = endDate;
+
                 var table = new DataTable();
                 adapter.Fill(table);
+
+                foreach (DataRow row in table.Rows)
+                    if (row.IsNull("BOOK_RATING"))
+                        row["BOOK_RATING"] = 0.0;
+
+
                 return table;
             }
         }
