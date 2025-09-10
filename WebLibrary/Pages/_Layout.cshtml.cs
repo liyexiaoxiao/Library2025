@@ -40,12 +40,15 @@ namespace WebLibrary.Pages
                 if (!string.IsNullOrEmpty(userId) && !string.IsNullOrEmpty(role))
                 {
                     var count = _notificationStatusService.GetUnreadCount(userId, role);
+                    UnreadCount = count;
                     ViewData["UnreadCount"] = count;
                 }
                 else
                 {
+                    UnreadCount = 0;
                     ViewData["UnreadCount"] = 0;
                 }
+                
             }
         }
     }

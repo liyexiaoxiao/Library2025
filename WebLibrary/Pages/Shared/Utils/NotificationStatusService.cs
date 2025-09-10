@@ -32,6 +32,8 @@ namespace WebLibrary.Pages.Shared.Utils
             cmd.Parameters.Add("uid", userId);
             var count = Convert.ToInt32(cmd.ExecuteScalar());
 
+            Console.WriteLine(count);
+
             return count;
         }
     }

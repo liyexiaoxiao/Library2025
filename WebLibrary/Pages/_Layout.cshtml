@@ -1,15 +1,37 @@
-﻿@{
+﻿@using System.Security.Claims
+@inject WebLibrary.Pages.Shared.Utils.NotificationStatusService NotificationStatusService
+
+@{
     var path = Context.Request.Path.Value ?? "";
     var hideNav = path.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase)
                || path.Equals("/Account/Register", StringComparison.OrdinalIgnoreCase)
                || path.Equals("/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase);
 
-    // 直接通过User对象判断角色（无需依赖_LayoutModel）
     var isAdmin = User.Identity?.IsAuthenticated == true
-               && User.IsInRole("图书馆管理员"); // 使用IsInRole简化判断
+               && User.IsInRole("图书馆管理员");
 
-
-    int unreadCount = ViewData["UnreadCount"] != null ? (int)ViewData["UnreadCount"] : 0;
+    // 直接在布局里计算未读数（带保护）
+    int unreadCount = 0;
+    if (User?.Identity?.IsAuthenticated == true)
+    {
+        var userId = User.FindFirstValue("UserId");
+        var role = User.FindFirstValue(ClaimTypes.Role);
+        if (!string.IsNullOrEmpty(userId) && !string.IsNullOrEmpty(role))
+        {
+            try
+            {
+                unreadCount = NotificationStatusService.GetUnreadCount(userId, role);
+                
+            }
+            catch (Exception ex)
+            {
+                // 可替换为 ILogger 记录日志
+                Console.WriteLine("GetUnreadCount error: " + ex.Message);
+                unreadCount = 0;
+            }
+        }
+    }
+    
     var currentPath = path.ToLowerInvariant();
 }
 
@@ -87,8 +109,10 @@
                             <li class="nav-item">
                                 <a href="/Notification/ReceivedNotifications" class="nav-link gnav-bell position-relative me-3">
                                     <i class="bi bi-bell" style="font-size: 1.4rem;"></i>
+                                    
                                     @if (unreadCount > 0)
                                     {
+                                        
                                         <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
                                             <span class="visually-hidden">有未读通知</span>
                                         </span>
