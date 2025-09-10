@@ -5,6 +5,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Data;
 using Scroll.Models;
 using Scroll.Services;
+using System.Security.Claims;
 
 namespace WebLibrary.Pages
 {
@@ -32,6 +33,9 @@ namespace WebLibrary.Pages
         public List<LectureInfo> Lectures { get; set; } = new List<LectureInfo>();
         public List<LectureInfo> UpcomingLectures { get; set; } = new List<LectureInfo>();
         public Dictionary<int, bool> LectureDates { get; set; } = new Dictionary<int, bool>();
+
+        // 通知相关数据
+        public List<NotificationInfo> RecentNotifications { get; set; } = new List<NotificationInfo>();
 
         public class BookInfo
         {
@@ -62,6 +66,15 @@ namespace WebLibrary.Pages
             public byte[]? Picture { get; set; }
             public int MaxNum { get; set; }
             public int NowNum { get; set; }
+        }
+
+        public class NotificationInfo
+        {
+            public long Id { get; set; }
+            public string Content { get; set; } = string.Empty;
+            public DateTime CreateTime { get; set; }
+            public bool IsRead { get; set; }
+            public string SenderId { get; set; } = string.Empty;
         }
 
         public async Task OnGetAsync()
@@ -159,6 +172,9 @@ namespace WebLibrary.Pages
                     if (int.TryParse(User.FindFirst("UserId")?.Value, out var uid))
                         RecommendedBooks = _curated.CuratedList(uid);
 
+                    // 获取最近通知
+                    await LoadRecentNotificationsAsync(conn);
+
                     // 获取讲座数据
                     try
                     {
@@ -253,6 +269,72 @@ namespace WebLibrary.Pages
             {
                 _logger.LogError(ex, "获取热门图书列表时发生错误");
                 ModelState.AddModelError("", "获取热门图书列表时出错: " + ex.Message);
+            }
+        }
+
+        private async Task LoadRecentNotificationsAsync(OracleConnection conn)
+        {
+            try
+            {
+                var userId = User.FindFirst("UserId")?.Value;
+                var roleCn = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (userId == null || roleCn == null)
+                {
+                    _logger.LogInformation("用户未登录，跳过通知加载");
+                    return;
+                }
+
+                // 根据角色选择对应的通知表
+                string table = roleCn switch
+                {
+                    "学生" => "NOTIFICATIONS_STUDENT",
+                    "图书馆管理员" => "NOTIFICATIONS_LIBRARIAN",
+                    "其他教职工" => "NOTIFICATIONS_STAFF",
+                    _ => null
+                };
+
+                if (table == null)
+                {
+                    _logger.LogWarning("未知的用户角色: {Role}", roleCn);
+                    return;
+                }
+
+                using (var cmd = new OracleCommand())
+                {
+                    cmd.Connection = conn;
+                    cmd.BindByName = true;
+                    cmd.CommandText = $@"
+                        SELECT ID, CONTENT, CREATE_TIME, IS_READ, SENDER_ID
+                        FROM {table}
+                        WHERE USER_ID = :userId
+                        ORDER BY CREATE_TIME DESC
+                        FETCH FIRST 3 ROWS ONLY";
+
+                    cmd.Parameters.Add("userId", userId);
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            var notification = new NotificationInfo
+                            {
+                                Id = Convert.ToInt64(reader["ID"]),
+                                Content = reader["CONTENT"].ToString() ?? string.Empty,
+                                CreateTime = Convert.ToDateTime(reader["CREATE_TIME"]),
+                                IsRead = Convert.ToInt32(reader["IS_READ"]) == 1,
+                                SenderId = reader["SENDER_ID"]?.ToString() ?? string.Empty
+                            };
+                            RecentNotifications.Add(notification);
+                        }
+                    }
+                }
+
+                _logger.LogInformation("成功加载用户 {UserId} 的最近通知，共 {Count} 条", userId, RecentNotifications.Count);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "加载最近通知时发生错误");
             }
         }
     }

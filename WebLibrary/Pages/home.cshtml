@@ -55,8 +55,8 @@
                                         <h4>院藏资源</h4>
                                     </div>
                                     <ul class="service-list">
-                                        <li>院藏书目查询</li>
-                                        <li>讲座信息</li>
+                                        <li><a href="/Books/Search" class="service-link">院藏书目查询</a></li>
+                                        <li><a href="/Lecture/LectureActivities" class="service-link">讲座信息</a></li>
                                     </ul>
                                 </div>
 
@@ -195,7 +195,36 @@
                     <div class="white-rectangle">
                         <div class="rectangle-content">
                             <h3>最近通知</h3>
-                            <p class="text-muted">此处放置通知内容，后续增加</p>
+                            @if (Model.RecentNotifications.Any())
+                            {
+                                <div class="notification-list">
+                                    @foreach (var notification in Model.RecentNotifications)
+                                    {
+                                        <div class="notification-item @(notification.IsRead ? "read" : "unread")">
+                                            <div class="notification-content">
+                                                <p class="notification-text">@notification.Content</p>
+                                                <div class="notification-meta">
+                                                    <span class="notification-time">@notification.CreateTime.ToString("MM-dd HH:mm")</span>
+                                                    @if (!notification.IsRead)
+                                                    {
+                                                        <span class="badge bg-primary badge-sm">新</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="text-center mt-3">
+                                    <a href="/Notification/ReceivedNotifications" class="btn btn-outline-primary btn-sm">查看全部通知</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted">
+                                    <i class="bi bi-bell-slash" style="font-size: 2rem; opacity: 0.5;"></i>
+                                    <p class="mt-2">暂无通知</p>
+                                </div>
+                            }
                         </div>
                     </div>
                 </div>
@@ -206,12 +235,11 @@
     <section class="section-full section-white">
         <div class="section-inner">
             <div class="floor-guide-container">
-                <!-- 开放时间标题 -->
                 <div class="opening-hours-header">
                     <div class="clock-icon">
-                        <img src="/images/clock.png" alt="开放时间" />
+                        <img src="/images/clock.png" alt="一览书院" />
                     </div>
-                    <h3>开放时间</h3>
+                    <h3>一览书院</h3>
                 </div>
 
                 <!-- 导览标题 -->
@@ -222,7 +250,6 @@
 
                 <!-- 主要内容区域 -->
                 <div class="floor-guide-content">
-                    <!-- 左侧导航 -->
                     <div class="floor-nav">
                         <!-- 建筑区域选择 -->
                         <div class="building-tabs">
@@ -245,7 +272,6 @@
                         </div>
                     </div>
 
-                    <!-- 右侧楼层图 -->
                     <div class="floor-map">
                         <img id="floor-image" src="/images/1F.png" alt="楼层图" />
                     </div>
@@ -389,11 +415,9 @@
                 <button class="nav-btn" data-content="about">关于我们</button>
             </div>
 
-            <!-- 动态内容显示区域 -->
             <div class="footer-content">
                 <!-- 交通信息内容 -->
                 <div class="content-section active" id="traffic-content">
-                    <!-- 左侧位置信息 -->
                     <div class="footer-left">
                         <!-- 中山路院 -->
                         <div class="branch-info">
@@ -598,6 +622,58 @@
         color: #007bff;
         font-size: 0.75rem;
         font-weight: 500;
+    }
+
+    /* 通知样式 */
+    .notification-list {
+        max-height: 400px; /* 从300px增加到400px */
+        overflow-y: auto;
+    }
+
+    .notification-item {
+        padding: 1rem; /* 从0.75rem增加到1rem */
+        margin-bottom: 0.75rem; /* 从0.5rem增加到0.75rem */
+        border-radius: 0.375rem;
+        border-left: 3px solid #e9ecef;
+        background-color: #f8f9fa;
+        transition: all 0.2s ease;
+    }
+
+    .notification-item:hover {
+        background-color: #e9ecef;
+        transform: translateX(2px);
+    }
+
+    .notification-item.unread {
+        border-left-color: #007bff;
+        background-color: #e3f2fd;
+    }
+
+    .notification-item.unread:hover {
+        background-color: #bbdefb;
+    }
+
+    .notification-text {
+        margin-bottom: 0.75rem; /* 从0.5rem增加到0.75rem */
+        font-size: 0.9rem; /* 从0.875rem增加到0.9rem */
+        line-height: 1.5; /* 从1.4增加到1.5 */
+        color: #212529;
+    }
+
+    .notification-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.8rem; /* 从0.75rem增加到0.8rem */
+    }
+
+    .notification-time {
+        color: #6c757d;
+    }
+
+    .badge-sm {
+        font-size: 0.65rem; /* 从0.6rem增加到0.65rem */
+        padding: 0.25rem 0.5rem; /* 从0.2rem 0.4rem增加到0.25rem 0.5rem */
     }
 </style>
 

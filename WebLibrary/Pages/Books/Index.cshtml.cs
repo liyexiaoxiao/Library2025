@@ -7,7 +7,7 @@ namespace WebLibrary.Pages.Books
 {
     public class IndexModel : PageModel
     {
-        // ¾²Ì¬ÄÚ´æÁÐ±íÄ£ÄâÊý¾Ý¿â
+        // ï¿½ï¿½Ì¬ï¿½Ú´ï¿½ï¿½Ð±ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½Ý¿ï¿½
         public static List<BookItem> BookList { get; set; } = new List<BookItem>();
 
         [BindProperty]

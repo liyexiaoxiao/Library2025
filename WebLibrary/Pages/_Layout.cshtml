@@ -83,9 +83,6 @@
                                 }
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link gnav-link @((currentPath.StartsWith("/books") && !currentPath.StartsWith("/books/search")) ? "active" : null)" asp-area="" asp-page="/Books/Index"><span>图书管理</span></a>
-                            </li>
-                            <li class="nav-item">
                                 <a class="nav-link gnav-link @((currentPath == "/books/search" || currentPath.StartsWith("/books/search")) ? "active" : null)" asp-area="" asp-page="/Books/Search"><span>图书检索</span></a>
                             </li>
                             <li class="nav-item">
