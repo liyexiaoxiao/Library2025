@@ -100,7 +100,7 @@
                     <div class="white-rectangle">
                         <div class="rectangle-content">
                             <h3 class="text-center mb-3">活动日历</h3>
-                            
+
                             <!-- 日历头部 -->
                             <div class="calendar-header mb-3">
                                 <div class="d-flex justify-content-between align-items-center">
@@ -134,13 +134,13 @@
                                     var firstDayOfMonth = new DateTime(currentDate.Year, currentDate.Month, 1);
                                     var daysInMonth = DateTime.DaysInMonth(currentDate.Year, currentDate.Month);
                                     var firstDayOfWeek = (int)firstDayOfMonth.DayOfWeek;
-                                    
+
                                     // 填充前面的空白日期
                                     for (int i = 0; i < firstDayOfWeek; i++)
                                     {
                                         <div class="calendar-day empty"></div>
                                     }
-                                    
+
                                     // 填充当月日期
                                     for (int day = 1; day <= daysInMonth; day++)
                                     {
@@ -149,7 +149,7 @@
                                         var dayClass = "calendar-day";
                                         if (hasLecture) dayClass += " has-lecture";
                                         if (isToday) dayClass += " today";
-                                        
+
                                         <div class="@dayClass" data-day="@day">
                                             <span class="day-number">@day</span>
                                             @if (hasLecture)
@@ -261,76 +261,36 @@
                 <a href="/List/HotBookList" class="btn btn-outline-primary ms-auto">查看完整榜单</a>
             </div>
 
-            @if (Model.HotBooks.Any() || Model.CategoryHotBooks.Any())
+            @if (Model.HotBooks.Any())
             {
-                <!-- 全站热门图书 -->
-                <div class="mb-2">
-                    <div class="row">
-                        @for (int i = 0; i < Model.HotBooks.Count && i < 9; i++)
-                        {
-                            var book = Model.HotBooks[i];
-                            <div class="col-md-4 mb-2">
-                                <div class="card h-100 book-card">
-                                    <div class="card-body">
-                                        <div class="d-flex align-items-center mb-2">
-                                            <span class="badge bg-primary me-2 fs-6">@(i + 1)</span>
-                                            <h6 class="card-title mb-0 text-truncate">@book.Title</h6>
-                                        </div>
-                                        <div class="book-info">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-warning">
-                                                    评分 @book.BookRating.ToString("0.0")
-                                                </span>
-                                                <span class="text-muted">
-                                                    借阅次数： @book.BorrowCount
-                                                </span>
-                                            </div>
-                                        </div>
+                <!-- 全站热门图书 - 使用与热门榜相同的样式 -->
+                <div class="curated-list-container">
+                    @for (int i = 0; i < Model.HotBooks.Count && i < 10; i++)
+                    {
+                        var book = Model.HotBooks[i];
+                        <div class="book" data-book-id="@book.BookId">
+                            <div class="book-cover">
+                                <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img"
+                                    onerror="this.src='/images/default-book-cover.png'" />
+                                <div class="book-rank">第 @(i + 1) 名</div>
+                                <div class="book-info">
+                                    <div class="rating">
+                                        <span class="star">★</span>
+                                        <span>@string.Format("{0:0.0}", book.BookRating)</span>
                                     </div>
+                                    <div>@book.BorrowCount 借阅</div>
                                 </div>
                             </div>
-                        }
-                    </div>
-                </div>
-
-                <!-- 分类热门图书 -->
-                <div class="mt-5 pt-4">
-                    <h2 class="text-primary text-center mb-4">各板块热门图书</h2>
-                    <div class="row">
-                        @foreach (var category in Model.CategoryHotBooks)
-                        {
-                            <div class="col-md-4 mb-4">
-                                <div class="category-section">
-                                    <h4 class="text-info mb-3 text-center">@category.Key</h4>
-                                    <div class="d-flex flex-column">
-                                        @{
-                                            var booksToShow = category.Value.Take(3);
-                                        }
-                                        @foreach (var book in booksToShow)
-                                        {
-                                            <div class="mb-3">
-                                                <div class="card h-100 book-card">
-                                                    <div class="card-body">
-                                                        <h6 class="card-title text-truncate">@book.Title</h6>
-                                                        <div class="book-info">
-                                                            <div class="d-flex justify-content-between align-items-center">
-                                                                <span class="text-warning">
-                                                                    评分 @book.BookRating.ToString("0.0")
-                                                                </span>
-                                                                <span class="text-muted">
-                                                                    借阅次数： @book.BorrowCount
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        }
-                                    </div>
+                            <div class="bmeta">
+                                <div class="btitle">@book.Title</div>
+                                <div class="bauthor">@book.Author</div>
+                                <div class="bstats">
+                                    <span>@book.CategoryName</span>
+                                    <span style="color: #10b981;">可借阅</span>
                                 </div>
                             </div>
-                        }
-                    </div>
+                        </div>
+                    }
                 </div>
             }
             else
@@ -338,46 +298,23 @@
                 <div class="alert alert-warning">暂无热门图书数据</div>
             }
 
-            @if (Model.RecommendedBooks.Count != 0)
-            {
-                <div class="d-flex justify-content-between align-items-center mb-4 position-relative">
-                    <h2 class="text-primary position-absolute start-50 translate-middle-x">为您推荐</h2>
-                    <a href="/Profile/Recommend" class="btn btn-outline-primary ms-auto">查看更多</a>
-                </div>
-
-                // 推荐
-                <div class="mb-2">
-                    <div class="row">
-                        @for (int i = 0; i < Model.RecommendedBooks.Count && i < 9; i++)
-                        {
-                            var book = Model.RecommendedBooks[i];
-                            <div class="col-md-4 mb-2">
-                                <a href="/Books/BookDetail?id=@book.BookID" class="text-decoration-none text-dark">
-                                    <div class="card h-100 book-card">
-                                        <div class="card-body">
-                                            <div class="d-flex align-items-center mb-2">
-                                                <h6 class="card-title mb-0 text-truncate">@book.Title</h6>
-                                            </div>
-                                            <div class="book-info">
-                                                <div class="d-flex justify-content-between align-items-center">
-                                                    <span class="text-warning">
-                                                        评分 @book.Rating.ToString("0.0")
-                                                    </span>
-                                                    <span class="text-muted">
-                                                        借阅次数： @book.BorrowCount
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-                        }
-                    </div>
-                </div>
-            }
+            
         </div>
     </section>
+
+    <script>
+        // 图书卡片点击事件
+        document.querySelectorAll('.curated-list-container .book').forEach(book => {
+            book.addEventListener('click', () => {
+                const bookId = book.dataset.bookId;
+                window.location.href = `/Books/BookDetail?id=${bookId}`;
+            });
+
+            book.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') book.click();
+            });
+        });
+    </script>
 
     <section class="section-full section-dark">
         <div class="section-inner">
@@ -635,48 +572,48 @@
         console.log('开始更新日历:', currentYear, '年', currentMonthIndex + 1, '月');
         const monthYearElement = document.getElementById('currentMonthYear');
         const calendarBody = document.getElementById('calendarBody');
-        
+
         if (!monthYearElement || !calendarBody) {
             console.error('找不到日历元素');
             return;
         }
 
         monthYearElement.textContent = `${currentYear}年${currentMonthIndex + 1}月`;
-        
+
         // 清空日历
         calendarBody.innerHTML = '';
-        
+
         const firstDay = new Date(currentYear, currentMonthIndex, 1);
         const lastDay = new Date(currentYear, currentMonthIndex + 1, 0);
         const daysInMonth = lastDay.getDate();
         const firstDayOfWeek = firstDay.getDay();
-        
+
         // 添加空白日期
         for (let i = 0; i < firstDayOfWeek; i++) {
             const emptyDay = document.createElement('div');
             emptyDay.className = 'calendar-day empty';
             calendarBody.appendChild(emptyDay);
         }
-        
+
         // 添加当月日期
         for (let day = 1; day <= daysInMonth; day++) {
             const dayElement = document.createElement('div');
             const dayNumber = document.createElement('span');
             dayNumber.className = 'day-number';
             dayNumber.textContent = day;
-            
+
             dayElement.appendChild(dayNumber);
             dayElement.className = 'calendar-day';
             dayElement.setAttribute('data-day', day);
-            
+
             // 检查是否是今天
             const today = new Date();
-            if (currentYear === today.getFullYear() && 
-                currentMonthIndex === today.getMonth() && 
+            if (currentYear === today.getFullYear() &&
+                currentMonthIndex === today.getMonth() &&
                 day === today.getDate()) {
                 dayElement.classList.add('today');
             }
-            
+
             // 检查是否有讲座
             if (hasLectureOnDate(currentYear, currentMonthIndex, day)) {
                 dayElement.classList.add('has-lecture');
@@ -684,7 +621,7 @@
                 indicator.className = 'lecture-indicator';
                 dayElement.appendChild(indicator);
             }
-            
+
             calendarBody.appendChild(dayElement);
         }
     }
@@ -693,7 +630,7 @@
     function hasLectureOnDate(year, month, day) {
         const date = new Date(year, month, day);
         const dateString = date.toDateString();
-        
+
         // 从服务器端数据中检查是否有讲座
         const lectures = @Html.Raw(Json.Serialize(Model.Lectures));
         return lectures.some(lecture => {
@@ -829,7 +766,7 @@
         // 初始化日历
         console.log('初始化日历:', currentYear, '年', currentMonthIndex + 1, '月');
         updateCalendar();
-        
+
         // 添加调试按钮（可选）
         console.log('日历功能已加载，可以点击左右箭头进行翻页');
     });

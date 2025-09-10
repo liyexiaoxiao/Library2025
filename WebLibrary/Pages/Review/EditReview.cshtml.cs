@@ -19,10 +19,10 @@ namespace WebLibrary.Pages.Review
         }
 
         [BindProperty]
-        public ReviewInput Input { get; set; } = new ReviewInput();
+        public ReviewInput Input { get; set; } = new();
 
         public string BookTitle { get; set; } = "";
-        public string Author { get; set; } = ""; // 添加Author属性
+        public string Author { get; set; } = "";
 
         public class ReviewInput
         {
@@ -41,46 +41,38 @@ namespace WebLibrary.Pages.Review
         public async Task<IActionResult> OnGetAsync(int id)
         {
             var userId = User.FindFirst("UserId")?.Value;
-            if (userId == null)
-            {
-                return RedirectToPage("/Account/Login");
-            }
+            if (userId == null) return RedirectToPage("/Account/Login");
 
             try
             {
-                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                using var cmd = new OracleCommand(@"
+                    SELECT c.comment_id, c.content, c.rating, c.book_id, b.title, b.author
+                    FROM comments c
+                    JOIN book b ON c.book_id = b.book_id
+                    WHERE c.comment_id = :comment_id AND c.user_id = :user_id", conn);
+
+                cmd.Parameters.Add("comment_id", OracleDbType.Int32).Value = id;
+                cmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
                 {
-                    await conn.OpenAsync();
-
-                    using var cmd = new OracleCommand(
-                        @"SELECT c.comment_id, c.content, c.rating, c.book_id, b.title, b.author
-                          FROM comments c
-                          JOIN book b ON c.book_id = b.book_id
-                          WHERE c.comment_id = :comment_id AND c.user_id = :user_id", conn);
-
-                    cmd.Parameters.Add("comment_id", OracleDbType.Int32).Value = id;
-                    cmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
-
-                    using (var reader = await cmd.ExecuteReaderAsync())
+                    Input = new ReviewInput
                     {
-                        if (await reader.ReadAsync())
-                        {
-                            Input = new ReviewInput
-                            {
-                                CommentId = Convert.ToInt32(reader["comment_id"]),
-                                Content = reader["content"] == DBNull.Value ? "" : reader["content"].ToString(),
-                                Rating = Convert.ToInt32(reader["rating"]),
-                                BookId = Convert.ToInt32(reader["book_id"])
-                            };
-                            BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString();
-                            Author = reader["author"] == DBNull.Value ? "未知作者" : reader["author"].ToString();
-                        }
-                        else
-                        {
-                            _logger.LogWarning("未找到评论或用户无权限编辑，评论ID: {CommentId}, 用户ID: {UserId}", id, userId);
-                            return NotFound();
-                        }
-                    }
+                        CommentId = Convert.ToInt32(reader["comment_id"]),
+                        Content = reader["content"] == DBNull.Value ? "" : reader["content"].ToString()!,
+                        Rating = Convert.ToInt32(reader["rating"]),
+                        BookId = Convert.ToInt32(reader["book_id"])
+                    };
+                    BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString()!;
+                    Author = reader["author"] == DBNull.Value ? "未知作者" : reader["author"].ToString()!;
+                }
+                else
+                {
+                    return NotFound();
                 }
             }
             catch (Exception ex)
@@ -96,114 +88,86 @@ namespace WebLibrary.Pages.Review
         {
             if (!ModelState.IsValid)
             {
-                // 重新获取图书信息，因为Post请求中不包含这些信息
                 await LoadBookInfo();
                 return Page();
             }
 
             var userId = User.FindFirst("UserId")?.Value;
-            if (userId == null)
-            {
-                return RedirectToPage("/Account/Login");
-            }
+            if (userId == null) return RedirectToPage("/Account/Login");
 
             try
             {
-                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                using var transaction = await conn.BeginTransactionAsync();
+                try
                 {
-                    await conn.OpenAsync();
+                    // 更新评论
+                    using var updateCmd = new OracleCommand(@"
+                        UPDATE comments 
+                        SET content = :content, rating = :rating, comment_date = SYSDATE
+                        WHERE comment_id = :comment_id AND user_id = :user_id", conn);
 
-                    // 开始事务
-                    using (var transaction = await conn.BeginTransactionAsync())
+                    updateCmd.Parameters.Add("content", OracleDbType.NClob).Value = Input.Content;
+                    updateCmd.Parameters.Add("rating", OracleDbType.Int32).Value = Input.Rating;
+                    updateCmd.Parameters.Add("comment_id", OracleDbType.Int32).Value = Input.CommentId;
+                    updateCmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
+
+                    if (await updateCmd.ExecuteNonQueryAsync() != 1)
                     {
-                        try
-                        {
-                            // 1. 更新评论
-                            using var updateCmd = new OracleCommand(
-                                @"UPDATE comments 
-                                  SET content = :content, rating = :rating, comment_date = SYSDATE
-                                  WHERE comment_id = :comment_id AND user_id = :user_id",
-                                conn);
-
-                            updateCmd.Parameters.Add("content", OracleDbType.NClob).Value = Input.Content;
-                            updateCmd.Parameters.Add("rating", OracleDbType.Int32).Value = Input.Rating;
-                            updateCmd.Parameters.Add("comment_id", OracleDbType.Int32).Value = Input.CommentId;
-                            updateCmd.Parameters.Add("user_id", OracleDbType.Int32).Value = int.Parse(userId);
-
-                            int rowsAffected = await updateCmd.ExecuteNonQueryAsync();
-                            if (rowsAffected != 1)
-                            {
-                                await transaction.RollbackAsync();
-                                _logger.LogError("更新评论失败，影响行数: {RowsAffected}", rowsAffected);
-                                ModelState.AddModelError("", "更新评论失败");
-                                await LoadBookInfo(); // 重新加载图书信息
-                                return Page();
-                            }
-
-                            // 2. 更新图书评分
-                            using var updateRatingCmd = new OracleCommand(
-                                @"UPDATE book SET book_rating = 
-                                    (SELECT AVG(rating) FROM comments WHERE book_id = :book_id)
-                                  WHERE book_id = :book_id",
-                                conn);
-                            updateRatingCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
-
-                            await updateRatingCmd.ExecuteNonQueryAsync();
-
-                            // 提交事务
-                            await transaction.CommitAsync();
-                            _logger.LogInformation("评论更新成功，评论ID: {CommentId}, 用户ID: {UserId}",
-                                Input.CommentId, userId);
-                            return RedirectToPage("/Review/MyReviews");
-                        }
-                        catch (Exception ex)
-                        {
-                            await transaction.RollbackAsync();
-                            _logger.LogError(ex, "更新评论时出错");
-                            ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
-                            await LoadBookInfo(); // 重新加载图书信息
-                        }
+                        await transaction.RollbackAsync();
+                        ModelState.AddModelError("", "更新评论失败");
+                        await LoadBookInfo();
+                        return Page();
                     }
+
+                    // 更新图书评分
+                    using var updateRatingCmd = new OracleCommand(@"
+                        UPDATE book SET book_rating = 
+                            (SELECT AVG(rating) FROM comments WHERE book_id = :book_id)
+                        WHERE book_id = :book_id", conn);
+                    updateRatingCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+
+                    await updateRatingCmd.ExecuteNonQueryAsync();
+                    await transaction.CommitAsync();
+                    
+                    return RedirectToPage("/Review/MyReviews");
                 }
-            }
-            catch (OracleException ex)
-            {
-                _logger.LogError(ex, "Oracle数据库错误，错误代码: {ErrorCode}", ex.Number);
-                ModelState.AddModelError("", $"数据库错误(ORA-{ex.Number}): {ex.Message}");
-                await LoadBookInfo(); // 重新加载图书信息
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    _logger.LogError(ex, "更新评论时出错");
+                    ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
+                    await LoadBookInfo();
+                }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "更新评论时发生未知错误");
+                _logger.LogError(ex, "更新评论时发生错误");
                 ModelState.AddModelError("", "更新评论时出错: " + ex.Message);
-                await LoadBookInfo(); // 重新加载图书信息
+                await LoadBookInfo();
             }
 
             return Page();
         }
 
-        // 辅助方法：加载图书信息
         private async Task LoadBookInfo()
         {
             try
             {
-                using (var conn = new OracleConnection(_config.GetConnectionString("OracleDb")))
+                using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
+                await conn.OpenAsync();
+
+                using var cmd = new OracleCommand(
+                    "SELECT title, author FROM book WHERE book_id = :book_id", conn);
+                cmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
                 {
-                    await conn.OpenAsync();
-
-                    using var cmd = new OracleCommand(
-                        @"SELECT title, author FROM book WHERE book_id = :book_id", conn);
-
-                    cmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
-
-                    using (var reader = await cmd.ExecuteReaderAsync())
-                    {
-                        if (await reader.ReadAsync())
-                        {
-                            BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString();
-                            Author = reader["author"] == DBNull.Value ? "未知作者" : reader["author"].ToString();
-                        }
-                    }
+                    BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString()!;
+                    Author = reader["author"] == DBNull.Value ? "未知作者" : reader["author"].ToString()!;
                 }
             }
             catch (Exception ex)
