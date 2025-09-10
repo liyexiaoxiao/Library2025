@@ -1,24 +1,24 @@
 @echo off
-echo 正在启动图书馆管理系统...
+echo Starting Library Management System Web App...
 echo.
 
-REM 获取脚本所在目录的上级目录
+REM Get project root directory (one level up from scripts)
 cd /d "%~dp0.."
 
-REM 切换到项目目录
+REM Switch to project directory
 cd WebLibrary
 
-REM 启动ASP.NET Core应用
-echo 启动Web应用服务器...
+REM Start ASP.NET Core application
+echo Starting Web application server...
 start "WebLibrary" cmd /k "dotnet run"
 
-REM 等待应用启动
-echo 等待应用启动中...
+REM Wait for application to start
+echo Waiting for application to start...
 timeout /t 10 /nobreak >nul
 
 echo.
-echo Web应用已启动！
-echo 本地访问地址: http://localhost:5174
+echo Web application started!
+echo Local access URL: http://localhost:5174
 echo.
-echo 按任意键继续...
+echo Press any key to continue...
 pause >nul

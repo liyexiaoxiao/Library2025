@@ -1,19 +1,24 @@
 @echo off
-echo 正在启动ngrok内网穿透...
+echo Starting ngrok tunnel...
 echo.
 
-REM 检查ngrok是否在PATH中
-where ngrok >nul 2>&1
-if %errorlevel% neq 0 (
-    echo 错误：找不到ngrok命令，请确保ngrok已安装并添加到PATH环境变量
-    echo 或者手动指定ngrok.exe的完整路径
+REM Try to find ngrok in PATH first, then common locations
+where ngrok >nul 2>&1 && set "NGROK=ngrok" || (
+  if exist "D:\Tools\ngrok\ngrok.exe" (
+    set "NGROK=D:\Tools\ngrok\ngrok.exe"
+  ) else if exist "%USERPROFILE%\AppData\Local\Microsoft\WinGet\Links\ngrok.exe" (
+    set "NGROK=%USERPROFILE%\AppData\Local\Microsoft\WinGet\Links\ngrok.exe"
+  ) else (
+    echo ERROR: ngrok not found
+    echo Please install ngrok and add it to PATH or place it in D:\Tools\ngrok\
     pause
     exit /b 1
+  )
 )
 
-echo 启动ngrok隧道...
-echo 将端口5174映射到公网...
+echo Starting ngrok tunnel...
+echo Mapping port 5174 to public URL...
 echo.
 
-REM 启动ngrok
-ngrok http 5174
+REM Start ngrok
+%NGROK% http 5174
