@@ -1,9 +1,20 @@
 # 创建桌面快捷方式的PowerShell脚本
 
+# 获取脚本所在目录
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$deployBatPath = Join-Path $scriptDir "deploy.bat"
+
+# 检查deploy.bat是否存在
+if (-not (Test-Path $deployBatPath)) {
+    Write-Host "错误：找不到deploy.bat文件" -ForegroundColor Red
+    Read-Host "按回车键退出"
+    exit 1
+}
+
 $WshShell = New-Object -comObject WScript.Shell
 $Shortcut = $WshShell.CreateShortcut("$env:USERPROFILE\Desktop\图书馆系统部署.lnk")
-$Shortcut.TargetPath = "d:\School\G2\2nd_half\database\Library2025\scripts\deploy.bat"
-$Shortcut.WorkingDirectory = "d:\School\G2\2nd_half\database\Library2025\scripts"
+$Shortcut.TargetPath = $deployBatPath
+$Shortcut.WorkingDirectory = $scriptDir
 $Shortcut.Description = "图书馆管理系统一键部署"
 $Shortcut.IconLocation = "shell32.dll,21"  # 网络图标
 $Shortcut.Save()

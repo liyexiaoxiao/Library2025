@@ -1,5 +1,12 @@
 # 图书馆管理系统部署脚本使用说明
 
+## 特性
+
+✅ **便携性** - 使用相对路径，支持项目移动到任意位置  
+✅ **自动化** - 一键启动Web应用和内网穿透  
+✅ **多平台** - 支持批处理(.bat)和PowerShell(.ps1)  
+✅ **智能检测** - 自动检查依赖和环境  
+
 ## 脚本列表
 
 ### 1. deploy.bat (推荐)
@@ -10,8 +17,8 @@
 
 **使用方法：**
 ```
-双击运行 deploy.bat 或在命令行执行：
-d:\School\G2\2nd_half\database\Library2025\scripts\deploy.bat
+双击运行 deploy.bat 或在命令行执行（在scripts目录下）：
+deploy.bat
 ```
 
 ### 2. deploy.ps1
@@ -22,7 +29,8 @@ d:\School\G2\2nd_half\database\Library2025\scripts\deploy.bat
 
 **使用方法：**
 ```powershell
-PowerShell -ExecutionPolicy Bypass -File "d:\School\G2\2nd_half\database\Library2025\scripts\deploy.ps1"
+# 在scripts目录下执行：
+PowerShell -ExecutionPolicy Bypass -File "deploy.ps1"
 ```
 
 ### 3. start-app.bat
@@ -39,6 +47,32 @@ PowerShell -ExecutionPolicy Bypass -File "d:\School\G2\2nd_half\database\Library
 **停止所有服务**
 - 停止Web应用进程
 - 停止ngrok进程
+
+## 环境要求
+
+1. **.NET 8.0 SDK** - 运行ASP.NET Core应用
+2. **ngrok** - 内网穿透工具，需要：
+   - 已安装并添加到PATH环境变量中
+   - 已配置authtoken（免费账户）
+3. **Oracle数据库** - 确保数据库连接可用
+
+## 首次设置
+
+1. **安装ngrok并配置：**
+   ```bash
+   # 注册账户：https://dashboard.ngrok.com/signup
+   # 获取authtoken：https://dashboard.ngrok.com/get-started/your-authtoken
+   ngrok config add-authtoken YOUR_TOKEN
+   ```
+
+2. **测试环境：**
+   ```bash
+   # 检查.NET是否安装
+   dotnet --version
+   
+   # 检查ngrok是否可用
+   ngrok version
+   ```
 
 ## 使用流程
 
@@ -65,9 +99,10 @@ PowerShell -ExecutionPolicy Bypass -File "d:\School\G2\2nd_half\database\Library
 3. 检查数据库连接
 
 ### 如果ngrok启动失败：
-1. 检查authtoken是否配置正确
-2. 确保ngrok.exe在正确位置
+1. 检查ngrok是否在PATH环境变量中
+2. 检查authtoken是否配置正确
 3. 检查网络连接
+4. 尝试手动运行：`ngrok http 5174`
 
 ### 如果无法访问：
 1. 检查防火墙设置
@@ -83,6 +118,19 @@ PowerShell -ExecutionPolicy Bypass -File "d:\School\G2\2nd_half\database\Library
 
 ## 高级配置
 
-如需固定域名或其他高级配置，可编辑：
-- `D:\Tools\ngrok\config\ngrok.yml`
-- 各个脚本文件中的参数
+### 自定义ngrok配置
+如需固定域名或其他高级配置，可创建ngrok配置文件：
+```yaml
+# 在用户目录创建 ~/.ngrok2/ngrok.yml 或使用 --config 参数
+authtoken: YOUR_TOKEN
+tunnels:
+  web:
+    addr: 5174
+    proto: http
+    domain: your-custom-domain.ngrok.io
+```
+
+### 便携性说明
+- 所有脚本使用相对路径，支持项目整体移动
+- 只需确保ngrok在PATH环境变量中即可
+- 可以将整个项目复制到其他电脑使用

@@ -2,8 +2,11 @@
 echo 正在启动图书馆管理系统...
 echo.
 
+REM 获取脚本所在目录的上级目录
+cd /d "%~dp0.."
+
 REM 切换到项目目录
-cd /d "d:\School\G2\2nd_half\database\Library2025\WebLibrary"
+cd WebLibrary
 
 REM 启动ASP.NET Core应用
 echo 启动Web应用服务器...

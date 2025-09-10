@@ -5,10 +5,10 @@ Write-Host "   图书馆管理系统 - 一键部署" -ForegroundColor Green
 Write-Host "================================" -ForegroundColor Green
 Write-Host ""
 
-# 设置项目路径
-$projectPath = "d:\School\G2\2nd_half\database\Library2025\WebLibrary"
-$ngrokPath = "D:\Tools\ngrok\ngrok.exe"
-$ngrokConfig = "D:\Tools\ngrok\config\ngrok.yml"
+# 获取脚本所在目录的上级目录作为项目根目录
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = Split-Path -Parent $scriptDir
+$projectPath = Join-Path $projectRoot "WebLibrary"
 
 # 检查项目是否存在
 if (-not (Test-Path $projectPath)) {
@@ -17,9 +17,10 @@ if (-not (Test-Path $projectPath)) {
     exit 1
 }
 
-# 检查ngrok是否存在
-if (-not (Test-Path $ngrokPath)) {
-    Write-Host "错误：找不到ngrok，请确保已安装到 $ngrokPath" -ForegroundColor Red
+# 检查ngrok是否在PATH中
+$ngrokCommand = Get-Command "ngrok" -ErrorAction SilentlyContinue
+if (-not $ngrokCommand) {
+    Write-Host "错误：找不到ngrok命令，请确保ngrok已安装并添加到PATH环境变量" -ForegroundColor Red
     Read-Host "按回车键退出"
     exit 1
 }
@@ -51,4 +52,4 @@ Write-Host "正在创建公网隧道..." -ForegroundColor Yellow
 Write-Host ""
 
 # 启动ngrok
-& $ngrokPath http 5174 --config $ngrokConfig
+& "ngrok" http 5174

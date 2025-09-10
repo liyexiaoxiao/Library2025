@@ -1,10 +1,10 @@
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-# 配置路径
-$projectPath = "d:\School\G2\2nd_half\database\Library2025\WebLibrary"
-$ngrokPath = "D:\Tools\ngrok\ngrok.exe"
-$ngrokConfig = "D:\Tools\ngrok\config\ngrok.yml"
+# 获取脚本所在目录的上级目录作为项目根目录
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = Split-Path -Parent $scriptDir
+$projectPath = Join-Path $projectRoot "WebLibrary"
 
 # 全局变量
 $webAppProcess = $null
@@ -73,7 +73,7 @@ function Start-Services {
         Start-Sleep -Seconds 10
         
         # 启动ngrok
-        $global:ngrokProcess = Start-Process -FilePath $ngrokPath -ArgumentList "http", "5174", "--config", $ngrokConfig -PassThru -WindowStyle Hidden
+        $global:ngrokProcess = Start-Process -FilePath "ngrok" -ArgumentList "http", "5174" -PassThru -WindowStyle Hidden
         
         $notifyIcon.ShowBalloonTip(3000, "系统启动", "图书馆管理系统正在启动...", [System.Windows.Forms.ToolTipIcon]::Info)
         
