@@ -1,127 +1,110 @@
-# 图书馆管理系统部署脚本使用说明
+# Library Management System Deployment Scripts
 
-## 特性
+## Features
 
-✅ **便携性** - 使用相对路径，支持项目移动到任意位置  
-✅ **自动化** - 一键启动Web应用和内网穿透  
-✅ **多平台** - 支持批处理(.bat)和PowerShell(.ps1)  
-✅ **智能检测** - 自动检查依赖和环境  
+✅ **Portable** - Uses relative paths, supports moving project anywhere  
+✅ **Automated** - One-click start for Web App and ngrok tunnel  
+✅ **Multi-version** - English and Chinese versions available  
+✅ **Smart Detection** - Auto-detects dependencies and environment  
 
-## 脚本列表
+## Script List
 
-### 1. deploy.bat (推荐)
-**一键部署脚本** - 最简单的使用方式
-- 自动启动Web应用
-- 自动启动ngrok内网穿透
-- 显示访问地址
+### 1. deploy.bat (Recommended)
+**One-Click Deployment Script** - Simplest usage
+- Automatically starts Web application  
+- Automatically starts ngrok tunnel
+- Shows access URLs
+- **English interface** - No encoding issues
 
-**使用方法：**
+**Usage:**
 ```
-双击运行 deploy.bat 或在命令行执行（在scripts目录下）：
+Double-click deploy.bat or run in command line (in scripts directory):
 deploy.bat
 ```
 
-### 2. deploy.ps1
-**PowerShell版本的部署脚本** - 功能更强大
-- 包含错误检查和状态验证
-- 更好的用户反馈
-- 彩色输出
+### 2. Chinese Versions (may have encoding issues)
+- `deploy-gbk.bat` - GBK encoded Chinese version
+- `deploy-en.bat` - Full English version with detailed output
 
-**使用方法：**
-```powershell
-# 在scripts目录下执行：
-PowerShell -ExecutionPolicy Bypass -File "deploy.ps1"
-```
+### 3. stop.bat
+**Stop All Services**
+- Stops Web application processes
+- Stops ngrok processes
 
-### 3. start-app.bat
-**仅启动Web应用**
-- 只启动ASP.NET Core应用
-- 不启动ngrok
+## Environment Requirements
 
-### 4. start-ngrok.bat  
-**仅启动ngrok**
-- 只启动内网穿透
-- 需要Web应用已经运行
+1. **.NET 8.0 SDK** - To run ASP.NET Core application
+2. **ngrok** - Tunnel tool, requires:
+   - Installed and added to PATH environment variable
+   - Configured authtoken (free account)
+3. **Oracle Database** - Ensure database connection is available
 
-### 5. stop.bat
-**停止所有服务**
-- 停止Web应用进程
-- 停止ngrok进程
+## First Time Setup
 
-## 环境要求
-
-1. **.NET 8.0 SDK** - 运行ASP.NET Core应用
-2. **ngrok** - 内网穿透工具，需要：
-   - 已安装并添加到PATH环境变量中
-   - 已配置authtoken（免费账户）
-3. **Oracle数据库** - 确保数据库连接可用
-
-## 首次设置
-
-1. **安装ngrok并配置：**
+1. **Install and configure ngrok:**
    ```bash
-   # 注册账户：https://dashboard.ngrok.com/signup
-   # 获取authtoken：https://dashboard.ngrok.com/get-started/your-authtoken
+   # Register account: https://dashboard.ngrok.com/signup
+   # Get authtoken: https://dashboard.ngrok.com/get-started/your-authtoken
    ngrok config add-authtoken YOUR_TOKEN
    ```
 
-2. **测试环境：**
+2. **Test environment:**
    ```bash
-   # 检查.NET是否安装
+   # Check if .NET is installed
    dotnet --version
    
-   # 检查ngrok是否可用
+   # Check if ngrok is available
    ngrok version
    ```
 
-## 使用流程
+## Usage Flow
 
-### 首次使用：
-1. 确保ngrok已配置好authtoken
-2. 双击运行 `deploy.bat`
-3. 等待启动完成
-4. 复制显示的公网地址分享给他人
+### First Time Use:
+1. Ensure ngrok authtoken is configured
+2. Double-click `deploy.bat`
+3. Wait for startup to complete
+4. Copy the displayed public URL to share
 
-### 日常使用：
-- **启动：** 双击 `deploy.bat`
-- **停止：** 双击 `stop.bat` 或直接关闭窗口
+### Daily Use:
+- **Start:** Double-click `deploy.bat`
+- **Stop:** Double-click `stop.bat` or close the window
 
-### 访问地址：
-- **本地访问：** http://localhost:5174
-- **公网访问：** 脚本显示的ngrok地址（每次启动可能不同）
-- **管理面板：** http://127.0.0.1:4040
+### Access URLs:
+- **Local Access:** http://localhost:5174
+- **Public Access:** ngrok URL shown in script (changes each restart)
+- **Management Panel:** http://127.0.0.1:4040
 
-## 故障排除
+## Troubleshooting
 
-### 如果Web应用启动失败：
-1. 检查端口5174是否被占用
-2. 确保.NET 8.0 SDK已安装
-3. 检查数据库连接
+### If Web Application fails to start:
+1. Check if port 5174 is in use
+2. Ensure .NET 8.0 SDK is installed  
+3. Check database connection
 
-### 如果ngrok启动失败：
-1. 检查ngrok是否在PATH环境变量中
-2. 检查authtoken是否配置正确
-3. 检查网络连接
-4. 尝试手动运行：`ngrok http 5174`
+### If ngrok fails to start:
+1. Check if ngrok is in PATH environment variable
+2. Check if authtoken is configured correctly
+3. Check network connection
+4. Try manual run: `ngrok http 5174`
 
-### 如果无法访问：
-1. 检查防火墙设置
-2. 确认应用已完全启动（可能需要等待更长时间）
-3. 查看ngrok管理面板确认隧道状态
+### If cannot access:
+1. Check firewall settings
+2. Ensure application has fully started (may need longer wait)
+3. Check ngrok management panel for tunnel status
 
-## 注意事项
+## Notes
 
-1. **数据库连接：** 确保Oracle数据库可访问
-2. **免费限制：** ngrok免费版有连接数和时间限制
-3. **地址变化：** 每次重启ngrok，公网地址会改变
-4. **性能：** 通过ngrok访问可能比直连稍慢
+1. **Database Connection:** Ensure Oracle database is accessible
+2. **Free Limitations:** ngrok free tier has connection and time limits
+3. **URL Changes:** Public URL changes each time ngrok restarts
+4. **Performance:** Access through ngrok may be slower than direct connection
 
-## 高级配置
+## Advanced Configuration
 
-### 自定义ngrok配置
-如需固定域名或其他高级配置，可创建ngrok配置文件：
+### Custom ngrok Configuration
+For fixed domain or advanced features, create ngrok config file:
 ```yaml
-# 在用户目录创建 ~/.ngrok2/ngrok.yml 或使用 --config 参数
+# Create ~/.ngrok2/ngrok.yml or use --config parameter
 authtoken: YOUR_TOKEN
 tunnels:
   web:
@@ -130,7 +113,7 @@ tunnels:
     domain: your-custom-domain.ngrok.io
 ```
 
-### 便携性说明
-- 所有脚本使用相对路径，支持项目整体移动
-- 只需确保ngrok在PATH环境变量中即可
-- 可以将整个项目复制到其他电脑使用
+### Portability Notes
+- All scripts use relative paths, supports moving entire project
+- Only requires ngrok to be in PATH environment variable
+- Can copy entire project to other computers

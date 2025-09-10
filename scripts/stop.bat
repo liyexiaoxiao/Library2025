@@ -1,26 +1,16 @@
 @echo off
-echo 正在停止图书馆管理系统...
+echo Stopping Library Management System...
 echo.
 
-REM 停止所有相关进程
-echo 停止Web应用进程...
+echo Stopping Web App processes...
 taskkill /f /im dotnet.exe 2>nul
-if %errorlevel% equ 0 (
-    echo Web应用已停止
-) else (
-    echo 没有找到运行中的Web应用进程
-)
+if %errorlevel% equ 0 (echo Web App stopped) else (echo No Web App processes found)
 
 echo.
-echo 停止ngrok进程...
-taskkill /f /im ngrok.exe 2>nul
-if %errorlevel% equ 0 (
-    echo ngrok已停止
-) else (
-    echo 没有找到运行中的ngrok进程
-)
+echo Stopping ngrok processes...
+taskkill /f /im ngrok.exe 2>nul  
+if %errorlevel% equ 0 (echo ngrok stopped) else (echo No ngrok processes found)
 
 echo.
-echo 所有服务已停止！
-echo.
+echo All services stopped!
 pause
