@@ -1,8 +1,5 @@
 @page
 @model WebLibrary.Pages.Profile.ProfileModel
-@{
-
-}
 
 <!doctype html>
 <html lang="zh-CN">
@@ -14,32 +11,58 @@
 </head>
 
 <body>
-  <!-- 图书馆用户主页包装在专用容器中 -->
   <div class="library-profile-container">
     <div class="wrap">
-      <!-- Cover area -->
       <partial name="_SpaceCover" />
 
-      <!-- Main area - 全宽度布局 -->
       <div class="main">
         <div class="card">
-
           <partial name="_SpaceNav" />
 
-          <p style="color:var(--muted); text-align: center; padding: 40px 0; font-size: 16px;">您发表的书评会显示在这里。</p>
-          <div style="text-align: center; margin-top: 20px;">
-            <div style="display: inline-block; padding: 12px 24px; background: #f1f5f9; border-radius: 10px; color: var(--muted);">
-              ✏️ 还没有书评，阅读后分享您的感想吧！
-            </div>
+          <div class="reviews-content">
+            <h2>我的评论</h2>
+            
+            @if (Model.UserComments.Count > 0)
+            {
+                <div class="reviews-list">
+                  @foreach (var comment in Model.UserComments)
+                  {
+                      <div class="review-item">
+                          <div class="review-header">
+                              <h4 class="book-title">《@comment.BookTitle》</h4>
+                              <div class="rating-stars">
+                                  @for (int i = 1; i <= 5; i++)
+                                  {
+                                      <span class="star @(i <= comment.Rating ? "filled" : "")">★</span>
+                                  }
+                                  <span class="rating-text">(@comment.Rating 分)</span>
+                              </div>
+                          </div>
+                          
+                          <p class="comment-text">@comment.Content</p>
+                          
+                          <div class="review-date">
+                              <i class="icon-clock"></i>
+                              @comment.CommentDate.ToString("yyyy年MM月dd日 HH:mm")
+                          </div>
+                      </div>
+                  }
+                </div>
+            }
+            else
+            {
+                <div class="no-reviews">
+                    <div class="no-reviews-icon">📝</div>
+                    <h3>暂无评论</h3>
+                    <p>您还没有发表过任何书评</p>
+                </div>
+            }
           </div>
-
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 头像查看弹窗 -->
   <partial name="_SpaceAvatar" />
-
 </body>
 </html>
