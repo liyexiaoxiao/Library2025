@@ -37,7 +37,7 @@ namespace WebLibrary.Pages.Profile
         public List<BorrowList>? HistoryBooks { get; set; }
         public Dictionary<CateNameType, Int64> InterestCates { get; set; }
         // Reviews
-
+        public List<CommentInfo> UserComments { get; set; } = new();
         // Info
         [BindProperty] public User UserInfo { get; set; }
         [BindProperty] public string? NewPassword { get; set; }
@@ -69,17 +69,68 @@ namespace WebLibrary.Pages.Profile
             // Info
             UserInfo = GetUserProfile();
             qas = GetSecurityQAs();
-            
+
 
             // Recommend
             RecommendedBooks = _curated.CuratedList(uid);
             //RecommendedBooks = _top.TopList();
             HistoryBooks = _preference.History(uid);
             InterestCates = _preference.Interest(uid);
+            //Reviews
+            UserComments = GetUserComments(uid);
             // Cover
             UserBorrowCount = HistoryBooks.Count;
-            UserCommentCount = 233;
-            
+            UserCommentCount = UserComments.Count;
+
+        }
+
+        public class CommentInfo
+        {
+            public string Content { get; set; } = "";
+            public int Rating { get; set; }
+            public DateTime CommentDate { get; set; }
+            public string BookTitle { get; set; } = "";
+        }
+
+        // 添加获取评论数据的方法
+        private List<CommentInfo> GetUserComments(decimal userId)
+        {
+            var comments = new List<CommentInfo>();
+
+            try
+            {
+                using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
+                conn.Open();
+
+                using var cmd = new OracleCommand(@"
+            SELECT c.content, c.rating, c.comment_date, 
+                   b.title
+            FROM comments c
+            JOIN book b ON c.book_id = b.book_id
+            WHERE c.user_id = :user_id
+            ORDER BY c.comment_date DESC", conn);
+
+                cmd.Parameters.Add("user_id", OracleDbType.Int32).Value = userId;
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    comments.Add(new CommentInfo
+                    {
+                        Content = reader["content"] == DBNull.Value ? "" : reader["content"].ToString(),
+                        Rating = Convert.ToInt32(reader["rating"]),
+                        CommentDate = Convert.ToDateTime(reader["comment_date"]),
+                        BookTitle = reader["title"] == DBNull.Value ? "无标题" : reader["title"].ToString()
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                // 记录错误，但继续执行
+                Console.WriteLine($"获取用户评论时出错: {ex.Message}");
+            }
+
+            return comments;
         }
 
         // 更新个人信息的AJAX处理器
@@ -103,7 +154,7 @@ namespace WebLibrary.Pages.Profile
             // 更新个人信息
             UpdateUserProfile(userId);
             TempData["SuccessMessage"] = "个人信息更新成功！";
-            
+
             return new OkResult();
         }
 
@@ -132,7 +183,7 @@ namespace WebLibrary.Pages.Profile
             // 更新密码
             UpdatePassword(userId);
             TempData["SuccessMessage"] = "密码更新成功！";
-            
+
             return new OkResult();
         }
 
@@ -142,16 +193,16 @@ namespace WebLibrary.Pages.Profile
             if (!int.TryParse(User.FindFirst("UserId")?.Value, out var userId))
                 return Unauthorized();
 
-           if ((!string.IsNullOrWhiteSpace(qas.Q1) && string.IsNullOrWhiteSpace(qas.A1)) ||
-				(!string.IsNullOrWhiteSpace(qas.Q2) && string.IsNullOrWhiteSpace(qas.A2)) ||
-				(!string.IsNullOrWhiteSpace(qas.Q3) && string.IsNullOrWhiteSpace(qas.A3)))
-           {
-               return BadRequest("有的问题没有填写答案");
-           }
+            if ((!string.IsNullOrWhiteSpace(qas.Q1) && string.IsNullOrWhiteSpace(qas.A1)) ||
+                 (!string.IsNullOrWhiteSpace(qas.Q2) && string.IsNullOrWhiteSpace(qas.A2)) ||
+                 (!string.IsNullOrWhiteSpace(qas.Q3) && string.IsNullOrWhiteSpace(qas.A3)))
+            {
+                return BadRequest("有的问题没有填写答案");
+            }
             // 更新密码
             UpdateSecurity(userId);
-			TempData["SuccessMessage"] = "密保问题已修改";
-            
+            TempData["SuccessMessage"] = "密保问题已修改";
+
             return new OkResult();
         }
 
@@ -185,7 +236,7 @@ namespace WebLibrary.Pages.Profile
             using var cmd = new OracleCommand(
                 "SELECT user_name, email, phone, user_type, status, credit_score, is_limited " +
                 "FROM Users " +
-                "WHERE user_id=:id", 
+                "WHERE user_id=:id",
                 conn);
             cmd.Parameters.Add("id", userId);
             using var r = cmd.ExecuteReader();
@@ -232,7 +283,7 @@ namespace WebLibrary.Pages.Profile
                 "user_name = :un, " +
                 "email = :em, " +
                 "phone = :ph " +
-                "WHERE user_id = :id", 
+                "WHERE user_id = :id",
                 conn);
             cmd.BindByName = true;
             cmd.Parameters.Add("un", UserInfo.UserName);
@@ -285,7 +336,7 @@ namespace WebLibrary.Pages.Profile
         }
 
         public void UpdateSecurity(int userId)
-		{
+        {
             using var conn = new OracleConnection(_conf.GetConnectionString("OracleDb"));
             conn.Open();
 
@@ -302,7 +353,7 @@ namespace WebLibrary.Pages.Profile
                     question_text1 = :q1, answer_text1 = :a1,
                     question_text2 = :q2, answer_text2 = :a2,
                     question_text3 = :q3, answer_text3 = :a3
-                    WHERE user_id = :id", 
+                    WHERE user_id = :id",
                 conn);
             }
             else
@@ -314,7 +365,7 @@ namespace WebLibrary.Pages.Profile
                         question_text2, answer_text2,
                         question_text3, answer_text3
                     )
-                    VALUES (:id, :num, :q1, :a1, :q2, :a2, :q3, :a3)", 
+                    VALUES (:id, :num, :q1, :a1, :q2, :a2, :q3, :a3)",
                 conn);
             }
             updateCmd.BindByName = true;
@@ -333,7 +384,7 @@ namespace WebLibrary.Pages.Profile
             updateCmd.Parameters.Add("a3", string.IsNullOrWhiteSpace(qas.A3) ? DBNull.Value : qas.A3);
 
             updateCmd.ExecuteNonQuery();
-			
-      }
+
+        }
     }
 }

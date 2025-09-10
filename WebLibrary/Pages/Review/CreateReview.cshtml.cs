@@ -18,6 +18,15 @@ namespace WebLibrary.Pages.Review
             _logger = logger;
         }
 
+        [BindProperty(SupportsGet = true)]
+        public int? BookId { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public string? BookTitle { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public string? BookAuthor { get; set; }
+
         [BindProperty]
         public ReviewInput Input { get; set; } = new();
 
@@ -36,6 +45,18 @@ namespace WebLibrary.Pages.Review
             [Required(ErrorMessage = "评论内容不能为空")]
             [StringLength(500, ErrorMessage = "评论内容不能超过500个字符")]
             public string Content { get; set; } = "";
+        }
+
+        public IActionResult OnGet()
+        {
+            // 如果有传递过来的书籍信息，则自动填充
+            if (BookId.HasValue && BookId > 0 && !string.IsNullOrEmpty(BookTitle))
+            {
+                Input.BookId = BookId.Value;
+                Input.BookTitle = BookTitle;
+            }
+            
+            return Page();
         }
 
         public JsonResult OnGetBookSearch(string query)

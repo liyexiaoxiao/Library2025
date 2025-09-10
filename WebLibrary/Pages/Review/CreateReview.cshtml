@@ -170,6 +170,21 @@
             // 初始化评分星标
             setRating(3);
             
+            // 如果有预选的书籍信息，自动填充
+            var preSelectedBookId = '@(Model.BookId)';
+            var preSelectedBookTitle = '@Html.Raw(Model.BookTitle)';
+            var preSelectedBookAuthor = '@Html.Raw(Model.BookAuthor)';
+            
+            if (preSelectedBookId && preSelectedBookId !== '0' && preSelectedBookTitle) {
+                $('#bookTitleInput').val(preSelectedBookTitle);
+                $('#bookIdInput').val(preSelectedBookId);
+                $('#selectedBookTitle').text(preSelectedBookTitle);
+                $('#selectedBookAuthor').text('作者: ' + (preSelectedBookAuthor || '未知作者'));
+                $('#selectedBookCard').show();
+                $('#bookTitleInput').hide();
+                $('label[for="Input.BookTitle"]').text("已选图书");
+            }
+            
             // 图书搜索功能
             $('#bookTitleInput').on('input', function() {
                 var query = $(this).val();

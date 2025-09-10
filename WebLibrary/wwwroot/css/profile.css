@@ -1421,3 +1421,138 @@ grid-template-columns: 1fr;
     font-size: 0.875rem;
   }
 }
+
+
+/* 评论页面样式 */
+.reviews-content {
+    padding: 20px;
+}
+
+.reviews-content h2 {
+    color: #1f2937;
+    margin-bottom: 24px;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.review-item {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.book-title {
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.rating-stars {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.star {
+    color: #d1d5db;
+    font-size: 1.2rem;
+}
+
+.star.filled {
+    color: #f59e0b;
+}
+
+.rating-text {
+    color: #6b7280;
+    font-size: 0.9rem;
+    margin-left: 8px;
+}
+
+.comment-text {
+    color: #374151;
+    line-height: 1.6;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+}
+
+.review-date {
+    color: #6b7280;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.icon-clock {
+    font-style: normal;
+}
+
+/* 无评论状态 */
+.no-reviews {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6b7280;
+}
+
+.no-reviews-icon {
+    font-size: 3rem;
+    margin-bottom: 16px;
+}
+
+.no-reviews h3 {
+    margin-bottom: 8px;
+    color: #374151;
+    font-weight: 500;
+}
+
+.no-reviews p {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .reviews-content {
+        padding: 16px;
+    }
+    
+    .review-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .rating-stars {
+        margin-top: 4px;
+    }
+    
+    .review-item {
+        padding: 16px;
+    }
+    
+    .no-reviews {
+        padding: 40px 16px;
+    }
+    
+    .no-reviews-icon {
+        font-size: 2.5rem;
+    }
+}
+

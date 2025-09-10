@@ -16,6 +16,7 @@ namespace WebLibrary.Pages.Books
         public int? Id { get; set; }
 
         public Book? Book { get; set; }
+        public List<Comment> Comments { get; set; } = new();
 
         public async Task<IActionResult> OnGetAsync(int? id)
         {
@@ -52,6 +53,34 @@ namespace WebLibrary.Pages.Books
                 else
                 {
                     TempData["ErrorMessage"] = "未找到该图书。";
+                }
+
+                // 获取该图书的评论
+                if (Book != null)
+                {
+                    using var commentCmd = new OracleCommand(@"
+                        SELECT c.comment_id, c.content, c.rating, c.comment_date, 
+                               u.user_id, u.user_name
+                        FROM comments c
+                        JOIN users u ON c.user_id = u.user_id
+                        WHERE c.book_id = :book_id
+                        ORDER BY c.comment_date DESC", conn);
+                    
+                    commentCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = id;
+                    
+                    using var commentReader = await commentCmd.ExecuteReaderAsync();
+                    while (await commentReader.ReadAsync())
+                    {
+                        Comments.Add(new Comment
+                        {
+                            CommentId = Convert.ToInt32(commentReader["comment_id"]),
+                            Content = commentReader["content"] == DBNull.Value ? "" : commentReader["content"].ToString(),
+                            Rating = Convert.ToInt32(commentReader["rating"]),
+                            CommentDate = Convert.ToDateTime(commentReader["comment_date"]),
+                            UserId = Convert.ToInt32(commentReader["user_id"]),
+                            Username = commentReader["user_name"] == DBNull.Value ? "匿名用户" : commentReader["user_name"].ToString()
+                        });
+                    }
                 }
             }
             catch (Exception ex)
@@ -180,6 +209,16 @@ namespace WebLibrary.Pages.Books
                 TempData["ErrorMessage"] = $"预约失败: {ex.Message}";
             }
             return RedirectToPage(new { id = bookId });
+        }
+
+        public class Comment
+        {
+            public int CommentId { get; set; }
+            public string Content { get; set; } = "";
+            public int Rating { get; set; }
+            public DateTime CommentDate { get; set; }
+            public int UserId { get; set; }
+            public string Username { get; set; } = "";
         }
     }
 }
