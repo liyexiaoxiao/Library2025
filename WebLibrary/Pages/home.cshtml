@@ -296,8 +296,7 @@
                         var book = Model.HotBooks[i];
                         <div class="book" data-book-id="@book.BookId">
                             <div class="book-cover">
-                                <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img"
-                                    onerror="this.src='/images/default-book-cover.png'" />
+                                <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img" onerror="this.style.display='none'" />
                                 <div class="book-rank">第 @(i + 1) 名</div>
                                 <div class="book-info">
                                     <div class="rating">

@@ -5,7 +5,6 @@
     int pageSize = 10;
     int categoryPageSize = 5; // 分类每页5本
     int totalBooks = Model.HotBooks?.Count ?? 0;
-    int currentPage = 1;
 }
 
 <!doctype html>
@@ -49,7 +48,7 @@
                           var book = Model.HotBooks[i];
                           <div class="book" data-book-id="@book.BookId" data-page="@((i / pageSize) + 1)">
                             <div class="book-cover">
-                              <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img" onerror="this.src='/images/default-book-cover.png'" />
+                              <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img" onerror="this.style.display='none'" />
                               <div class="book-rank">第 @(i + 1) 名</div>
                               <div class="book-info">
                                 <div class="rating">
@@ -94,7 +93,7 @@
                                   var book = category.Value[j];
                                   <div class="book" data-book-id="@book.BookId" data-category="@categoryIndex" data-page="@((j / categoryPageSize) + 1)">
                                     <div class="book-cover">
-                                      <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img" onerror="this.src='/images/default-book-cover.png'" />
+                                      <img src="/api/bookcover/@book.BookId" alt="@book.Title" class="book-cover-img" onerror="this.style.display='none'" />
                                       <div class="book-info">
                                         <div class="rating">
                                           <span class="star">★</span>
