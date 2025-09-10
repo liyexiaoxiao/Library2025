@@ -61,7 +61,7 @@ VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid, :username)";
             conn.Open();
 
             using var fetchCmd = conn.CreateCommand();
-            fetchCmd.CommandText = "SELECT USER_ID FROM USERS WHERE ROLE = :roleCn";
+            fetchCmd.CommandText = "SELECT USER_ID FROM USERS WHERE USER_TYPE = :roleCn";
             fetchCmd.Parameters.Add("roleCn", roleCn);
             using var reader = fetchCmd.ExecuteReader();
 
@@ -71,9 +71,9 @@ VALUES (:userid, :msgcontent, 0, SYSDATE, :senderid, :username)";
                 using var insertCmd = conn.CreateCommand();
                 insertCmd.CommandText = $@"
 INSERT INTO {table} (USER_ID, CONTENT, IS_READ, CREATE_TIME, SENDER_ID,USER_NAME)
-VALUES (:uid, :content, 0, SYSDATE, :senderid,:username)";
-                insertCmd.Parameters.Add("uid", uid);
-                insertCmd.Parameters.Add("content", content);
+VALUES (:r_uid, :r_content, 0, SYSDATE, :senderid,:username)";
+                insertCmd.Parameters.Add("r_uid", uid);
+                insertCmd.Parameters.Add("r_content", content);
                 insertCmd.Parameters.Add("senderid", senderId);
                 insertCmd.Parameters.Add("username", receiverName);
                 insertCmd.ExecuteNonQuery();
