@@ -73,7 +73,6 @@ namespace WebLibrary.Pages.Admin
 
             if (!ModelState.IsValid)
             {
-                // 添加详细错误日志
                 var errors = string.Join("; ", ModelState
                     .Where(x => x.Value.Errors.Count > 0)
                     .Select(x => $"{x.Key}: {string.Join(",", x.Value.Errors.Select(e => e.ErrorMessage))}"));
@@ -98,6 +97,7 @@ namespace WebLibrary.Pages.Admin
                 }
             }
 
+            /* 1. 先插入 BOOK（占位 0，下面立即更新） */
             const string sql = @"
 INSERT INTO ADMINISTRATOR.BOOK
  (BOOK_ID, TITLE, AUTHOR, ISBN, PUBLISHER,
@@ -107,7 +107,7 @@ VALUES
  (BOOK_SEQ.NEXTVAL,
   :title, :author, :isbn, :publisher,
   :pubDate, :catId, :descr,
-  :total, :avail)
+  0, 0)
 RETURNING BOOK_ID INTO :bookId";
             int bookId;
             using (var cmd = new OracleCommand(sql, conn) { BindByName = true })
@@ -119,22 +119,34 @@ RETURNING BOOK_ID INTO :bookId";
                 cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
                 cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
                 cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
-                cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
-                cmd.Parameters.Add("avail", NewBook.TotalCopies!.Value);
                 var bookIdParam = cmd.Parameters.Add("bookId", OracleDbType.Decimal, 0, ParameterDirection.Output);
                 cmd.ExecuteNonQuery();
                 bookId = (int)(OracleDecimal)bookIdParam.Value;
             }
 
+            /* 2. 批量插入副本 */
             for (int i = 0; i < NewBook.TotalCopies!.Value; i++)
             {
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = @"
-INSERT INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
-VALUES (BOOK_COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE)";
+INSERT INTO ADMINISTRATOR.COPY
+(COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
+VALUES (BOOK_COPY_SEQ.NEXTVAL, :bookId, 'AVAILABLE', :loc, :creator, SYSDATE)";
                 cmd.Parameters.Add("bookId", bookId);
-                cmd.Parameters.Add("shelfLocation", "默认位置");
-                cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM");
+                cmd.Parameters.Add("loc", "默认位置");
+                cmd.Parameters.Add("creator", GetCurrentUserId());
+                cmd.ExecuteNonQuery();
+            }
+
+            /* 3. 实时回填 BOOK 两列 */
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"
+UPDATE ADMINISTRATOR.BOOK
+   SET TOTAL_COPIES     = (SELECT COUNT(*) FROM ADMINISTRATOR.COPY WHERE BOOK_ID = :id),
+       AVAILABLE_COPIES = (SELECT COUNT(*) FROM ADMINISTRATOR.COPY WHERE BOOK_ID = :id AND STATUS = 'AVAILABLE')
+ WHERE BOOK_ID = :id";
+                cmd.Parameters.Add("id", bookId);
                 cmd.ExecuteNonQuery();
             }
 
@@ -144,18 +156,16 @@ VALUES (BOOK_COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE
         /* ---------------- 编辑 ---------------- */
         public IActionResult OnPostEdit()
         {
-            // 跳过筛选字段的验证
+            /* -------------- 1. 原有验证 -------------- */
             ModelState.Remove("SearchTerm");
             ModelState.Remove("StatusFilter");
             ModelState.Remove("CategoryFilter");
 
             if (!ModelState.IsValid || NewBook.BookId <= 0)
             {
-                // 添加详细错误日志
-                var errors = string.Join("; ", ModelState
-                    .Where(x => x.Value.Errors.Count > 0)
-                    .Select(x => $"{x.Key}: {string.Join(",", x.Value.Errors.Select(e => e.ErrorMessage))}"));
-
+                var errors = string.Join("; ",
+                    ModelState.Values.SelectMany(v => v.Errors)
+                                   .Select(e => e.ErrorMessage));
                 ReloadWithError($"验证失败: {errors}", "edit");
                 return Page();
             }
@@ -163,28 +173,27 @@ VALUES (BOOK_COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 获取原始副本数
-            int originalTotalCopies = 0;
-            using (var getTotalCmd = conn.CreateCommand())
+            /* -------------- 2. 取原始 TOTAL_COPIES -------------- */
+            int originalTotal;
+            using (var cmd = conn.CreateCommand())
             {
-                getTotalCmd.CommandText = "SELECT TOTAL_COPIES FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
-                getTotalCmd.Parameters.Add("id", NewBook.BookId);
-                var result = getTotalCmd.ExecuteScalar();
-                if (result == null)
+                cmd.BindByName = true;
+                cmd.CommandText = "SELECT TOTAL_COPIES FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
+                cmd.Parameters.Add("id", NewBook.BookId);
+                var r = cmd.ExecuteScalar();
+                if (r == null || r == DBNull.Value)
                 {
                     ReloadWithError("未找到要编辑的图书。", "edit");
                     return Page();
                 }
-                originalTotalCopies = Convert.ToInt32(result);
+                originalTotal = Convert.ToInt32(r);
             }
 
-            // ISBN 唯一性检查
+            /* -------------- 3. ISBN 重复校验 -------------- */
             using (var dup = conn.CreateCommand())
             {
                 dup.BindByName = true;
-                dup.CommandText = @"
-SELECT 1 FROM ADMINISTRATOR.BOOK
- WHERE ISBN = :isbn AND BOOK_ID <> :id";
+                dup.CommandText = "SELECT 1 FROM ADMINISTRATOR.BOOK WHERE ISBN = :isbn AND BOOK_ID <> :id";
                 dup.Parameters.Add("isbn", NewBook.ISBN);
                 dup.Parameters.Add("id", NewBook.BookId);
                 if (dup.ExecuteScalar() != null)
@@ -194,74 +203,103 @@ SELECT 1 FROM ADMINISTRATOR.BOOK
                 }
             }
 
-            // 计算副本变化量
-            int change = NewBook.TotalCopies!.Value - originalTotalCopies;
+            int change = NewBook.TotalCopies!.Value - originalTotal;
 
-            // 更新图书信息
-            const string sql = @"
-UPDATE ADMINISTRATOR.BOOK
-   SET TITLE            = :title,
-       AUTHOR           = :author,
-       ISBN             = :isbn,
-       PUBLISHER        = :publisher,
-       PUBLICATION_DATE = :pubDate,
-       CATEGORY_ID      = :catId,
-       DESCRIPTION      = :descr,
-       TOTAL_COPIES     = :total,
-       AVAILABLE_COPIES = AVAILABLE_COPIES + :change
- WHERE BOOK_ID = :id";
-
-            using (var cmd = new OracleCommand(sql, conn) { BindByName = true })
+            /* -------------- 4. 减少副本 -------------- */
+            if (change < 0)
             {
-                cmd.Parameters.Add("title", NewBook.Title);
-                cmd.Parameters.Add("author", NewBook.Author);
-                cmd.Parameters.Add("isbn", NewBook.ISBN);
-                cmd.Parameters.Add("publisher", (object?)NewBook.Publisher ?? DBNull.Value);
-                cmd.Parameters.Add("pubDate", NewBook.PublicationDate ?? (object)DBNull.Value);
-                cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
-                cmd.Parameters.Add("descr", (object?)NewBook.Description ?? DBNull.Value);
-                cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
-                cmd.Parameters.Add("change", change);
-                cmd.Parameters.Add("id", NewBook.BookId);
-                cmd.ExecuteNonQuery();
+                int toRemove = -change;
+                using var cmd = conn.CreateCommand();
+                cmd.BindByName = true;
+                cmd.CommandText = @"
+DELETE FROM ADMINISTRATOR.COPY
+WHERE COPY_ID IN (
+    SELECT COPY_ID FROM (
+        SELECT COPY_ID
+          FROM ADMINISTRATOR.COPY
+         WHERE BOOK_ID = :bookId
+           AND STATUS = 'AVAILABLE'
+           AND COPY_ID NOT IN (SELECT COPY_ID FROM ADMINISTRATOR.BORROWRECORD)
+         ORDER BY COPY_ID
+    )
+    WHERE ROWNUM <= :cnt)";
+                cmd.Parameters.Add("bookId", NewBook.BookId);
+                cmd.Parameters.Add("cnt", toRemove);
+                int deleted = cmd.ExecuteNonQuery();
+                if (deleted < toRemove)
+                {
+                    ReloadWithError("无法减少副本：部分副本已被借出或不存在足够可删除副本。", "edit");
+                    return Page();
+                }
             }
 
-            // 调整物理副本数量
+            /* -------------- 5. 增加副本（含序列安全校验）-------------- */
             if (change > 0)
             {
-                // 增加副本
+                /* 5.1 拿到当前最大 COPY_ID */
+                int maxId;
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "SELECT NVL(MAX(COPY_ID),0) FROM ADMINISTRATOR.COPY";
+                    maxId = Convert.ToInt32(cmd.ExecuteScalar());
+                }
+
+                /* 5.2 把序列调到 maxId+1*/
+                int nextSeq = maxId + 1;
+                using (var cmd = new OracleCommand("ALTER SEQUENCE BOOK_COPY_SEQ RESTART START WITH " + nextSeq, conn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                /* 5.3 循环插入新副本 */
                 for (int i = 0; i < change; i++)
                 {
                     using var cmd = conn.CreateCommand();
                     cmd.CommandText = @"
-INSERT INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
-VALUES (COPY_SEQ.NEXTVAL, :bookId, 'Y', :shelfLocation, :createdBy, SYSDATE)";
+INSERT INTO ADMINISTRATOR.COPY
+(COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
+VALUES
+(BOOK_COPY_SEQ.NEXTVAL, :bookId, 'AVAILABLE', :loc, :creater, SYSDATE)";
                     cmd.Parameters.Add("bookId", NewBook.BookId);
-                    cmd.Parameters.Add("shelfLocation", "默认位置");
-                    cmd.Parameters.Add("createdBy", User.Identity.Name ?? "SYSTEM");
+                    cmd.Parameters.Add("loc", "默认位置");
+                    cmd.Parameters.Add("creater", GetCurrentUserId());
                     cmd.ExecuteNonQuery();
                 }
             }
-            else if (change < 0)
+
+            /* -------------- 6. 更新图书主表 -------------- */
+            const string upd = @"
+UPDATE ADMINISTRATOR.BOOK
+   SET TITLE = :title,
+       AUTHOR = :author,
+       ISBN = :isbn,
+       PUBLISHER = :publisher,
+       PUBLICATION_DATE = :pubDate,
+       CATEGORY_ID = :catId,
+       DESCRIPTION = :descr,
+       TOTAL_COPIES = :total,
+       AVAILABLE_COPIES = (
+           SELECT COUNT(*) FROM ADMINISTRATOR.COPY
+            WHERE BOOK_ID = :id AND STATUS = 'AVAILABLE')
+ WHERE BOOK_ID = :id";
+            using (var cmd = new OracleCommand(upd, conn) { BindByName = true })
             {
-                // 减少副本 - 仅删除可删除的副本（未被借出的）
-                int copiesToRemove = -change;
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = @"
-DELETE FROM ADMINISTRATOR.COPY 
-WHERE COPY_ID IN (
-    SELECT COPY_ID 
-    FROM ADMINISTRATOR.COPY 
-    WHERE BOOK_ID = :bookId 
-      AND STATUS = 'Y' 
-      AND ROWNUM <= :count
-)";
-                cmd.Parameters.Add("bookId", NewBook.BookId);
-                cmd.Parameters.Add("count", copiesToRemove);
+                cmd.Parameters.Add("title", NewBook.Title);
+                cmd.Parameters.Add("author", NewBook.Author);
+                cmd.Parameters.Add("isbn", NewBook.ISBN);
+                cmd.Parameters.Add("publisher",
+                    string.IsNullOrEmpty(NewBook.Publisher) ? DBNull.Value : NewBook.Publisher);
+                cmd.Parameters.Add("pubDate",
+                    NewBook.PublicationDate.HasValue ? (object)NewBook.PublicationDate.Value : DBNull.Value);
+                cmd.Parameters.Add("catId", NewBook.CategoryId!.Value);
+                cmd.Parameters.Add("descr",
+                    string.IsNullOrEmpty(NewBook.Description) ? DBNull.Value : NewBook.Description);
+                cmd.Parameters.Add("total", NewBook.TotalCopies!.Value);
+                cmd.Parameters.Add("id", NewBook.BookId);
                 cmd.ExecuteNonQuery();
             }
 
-            return RedirectToPage();
+            return RedirectToPage(new { SearchTerm, CategoryFilter, StatusFilter, CurrentPage });
         }
 
         /* ---------------- 删除 ---------------- */
@@ -270,15 +308,25 @@ WHERE COPY_ID IN (
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 先删除副本
+            // 1. 只删「从未被借出」的副本
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = "DELETE FROM ADMINISTRATOR.COPY WHERE BOOK_ID = :id";
+                cmd.BindByName = true;
+                cmd.CommandText = @"
+DELETE FROM ADMINISTRATOR.COPY
+WHERE BOOK_ID = :id
+  AND COPY_ID NOT IN (SELECT COPY_ID FROM ADMINISTRATOR.BORROWRECORD)";
                 cmd.Parameters.Add("id", id);
-                cmd.ExecuteNonQuery();
+                int deleted = cmd.ExecuteNonQuery();
+
+                if (deleted == 0)
+                {
+                    ReloadWithError("该图书所有副本都已有借阅记录，无法删除。", null);
+                    return Page();
+                }
             }
 
-            // 再删除图书
+            // 2. 再删图书（此时 COPY 表已空）
             using (var cmd = conn.CreateCommand())
             {
                 cmd.BindByName = true;
@@ -289,8 +337,6 @@ WHERE COPY_ID IN (
 
             return RedirectToPage();
         }
-
-
         /* ---------------- 新增分类 ---------------- */
         public IActionResult OnPostCreateCategory(string categoryName)
         {
@@ -470,6 +516,17 @@ SELECT b.BOOK_ID, b.TITLE, b.AUTHOR, b.ISBN, b.PUBLISHER,
             ErrorModal = modal;
             LoadCategories();
             LoadBooks();
+        }
+
+        private int GetCurrentUserId()
+        {
+            // 尝试从 Claims 中读取 UserId
+            var userIdClaim = User.FindFirst("UserId")?.Value;
+            if (int.TryParse(userIdClaim, out int userId))
+                return userId;
+
+            // 如果未登录或解析失败，返回系统默认账号 ID（如 1）
+            return 1;
         }
     }
 }

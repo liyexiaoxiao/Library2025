@@ -90,36 +90,21 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1) 批量插入
             using var cmd = conn.CreateCommand();
-            cmd.ArrayBindCount = NewCopyCount;
             cmd.BindByName = true;
-
-            var bookIds = new int[NewCopyCount];
-            var statuses = new string[NewCopyCount];
-            var locations = new string[NewCopyCount];
-            var creators = new string[NewCopyCount];
-
-            for (int i = 0; i < NewCopyCount; i++)
-            {
-                bookIds[i] = BookId;
-                statuses[i] = STATUS_AVAILABLE;
-                locations[i] = "默认位置";
-                creators[i] = User.Identity?.Name ?? "SYSTEM";
-            }
-
             cmd.CommandText = @"
-INSERT INTO ADMINISTRATOR.COPY
-(COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT)
-SELECT COPY_SEQ.NEXTVAL, :bookId, :status, :location, :createdBy, SYSDATE
-FROM   DUAL";
-            cmd.Parameters.Add("bookId", OracleDbType.Int32).Value = bookIds;
-            cmd.Parameters.Add("status", OracleDbType.Varchar2).Value = statuses;
-            cmd.Parameters.Add("location", OracleDbType.Varchar2).Value = locations;
-            cmd.Parameters.Add("createdBy", OracleDbType.Varchar2).Value = creators;
+INSERT ALL
+";
+            for (int i = 0; i < NewCopyCount; i++)
+                cmd.CommandText += " INTO ADMINISTRATOR.COPY (COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT) VALUES (COPY_SEQ.NEXTVAL, :bookId, :status, :location, :createdBy, SYSDATE)";
+
+            cmd.CommandText += " SELECT 1 FROM DUAL";
+            cmd.Parameters.Add("bookId", BookId);
+            cmd.Parameters.Add("status", STATUS_AVAILABLE);
+            cmd.Parameters.Add("location", "默认位置");
+            cmd.Parameters.Add("createdBy", User.Identity?.Name ?? "SYSTEM");
             cmd.ExecuteNonQuery();
 
-            // 2) 同步图书表
             SyncTotalAndAvailableCopies(conn);
             return RedirectToPage("/Admin/BookCopies", new { bookId = BookId });
         }

@@ -15,7 +15,7 @@
 
 <h2 class="mb-4">图书管理</h2>
 
-<!-- ===== 搜索/筛选区域 ===== -->
+<!-- ===== 搜索/筛选 ===== -->
 <div class="card mb-4">
     <div class="card-body">
         <form method="get" class="row g-3">
@@ -101,12 +101,10 @@
                                 <form method="post" asp-page-handler="Delete" asp-route-id="@b.BookId"
                                       class="d-inline ms-1"
                                       onsubmit="return confirm('确认删除？');">
-                                    <!-- 添加隐藏字段传递筛选参数 -->
                                     <input type="hidden" asp-for="SearchTerm" />
                                     <input type="hidden" asp-for="StatusFilter" />
                                     <input type="hidden" asp-for="CategoryFilter" />
                                     <input type="hidden" asp-for="CurrentPage" />
-
                                     <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
                                 </form>
                             </td>
@@ -173,8 +171,6 @@
                 <div id="createErrorBox" class="alert alert-danger d-none"></div>
                 <form asp-page-handler="Create" method="post" class="row g-3">
                     @Html.AntiForgeryToken()
-
-                    <!-- 添加隐藏字段传递筛选参数 -->
                     <input type="hidden" asp-for="SearchTerm" />
                     <input type="hidden" asp-for="StatusFilter" />
                     <input type="hidden" asp-for="CategoryFilter" />
@@ -190,7 +186,10 @@
                     </div>
                     <div class="col-md-6">
                         <label asp-for="NewBook.ISBN" class="form-label"></label>
-                        <input asp-for="NewBook.ISBN" class="form-control" required />
+                        <input asp-for="NewBook.ISBN" class="form-control"
+                               pattern="^(978|979)\d{10}$"
+                               title="ISBN 须为 13 位数字，且以 978 或 979 开头"
+                               required />
                     </div>
                     <div class="col-md-6">
                         <label asp-for="NewBook.Publisher" class="form-label"></label>
@@ -202,7 +201,7 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="NewBook.CategoryId" class="form-label"></label>
-                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required>
+                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required">
                             <option value="">-- 请选择分类 --</option>
                         </select>
                     </div>
@@ -215,7 +214,10 @@
                         <textarea asp-for="NewBook.Description" class="form-control" rows="4"></textarea>
                     </div>
                     <div class="col-12 text-end">
-                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="submit" class="btn btn-primary"
+                                onclick="this.disabled=true;this.form.submit();">
+                            保存
+                        </button>
                         <button type="button" class="btn btn-secondary ms-2" data-bs-dismiss="modal">取消</button>
                     </div>
                 </form>
@@ -234,16 +236,12 @@
             </div>
             <div class="modal-body">
                 <div id="editErrorBox" class="alert alert-danger d-none"></div>
-
                 <form asp-page-handler="Edit" method="post" class="row g-3">
                     @Html.AntiForgeryToken()
-
-                    <!-- 添加隐藏字段传递筛选参数 -->
                     <input type="hidden" asp-for="SearchTerm" />
                     <input type="hidden" asp-for="StatusFilter" />
                     <input type="hidden" asp-for="CategoryFilter" />
                     <input type="hidden" asp-for="CurrentPage" />
-
                     <input asp-for="NewBook.BookId" type="hidden" />
 
                     <div class="col-md-6">
@@ -256,7 +254,10 @@
                     </div>
                     <div class="col-md-6">
                         <label asp-for="NewBook.ISBN" class="form-label"></label>
-                        <input asp-for="NewBook.ISBN" class="form-control" required />
+                        <input asp-for="NewBook.ISBN" class="form-control"
+                               pattern="^(978|979)\d{10}$"
+                               title="ISBN 须为 13 位数字，且以 978 或 979 开头"
+                               required />
                     </div>
                     <div class="col-md-6">
                         <label asp-for="NewBook.Publisher" class="form-label"></label>
@@ -268,7 +269,7 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="NewBook.CategoryId" class="form-label"></label>
-                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required>
+                        <select asp-for="NewBook.CategoryId" asp-items="Model.CategoryOptions" class="form-select" required">
                             <option value="">-- 请选择分类 --</option>
                         </select>
                     </div>
@@ -280,9 +281,11 @@
                         <label asp-for="NewBook.Description" class="form-label"></label>
                         <textarea asp-for="NewBook.Description" class="form-control" rows="4"></textarea>
                     </div>
-
                     <div class="col-12 text-end">
-                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="submit" class="btn btn-primary"
+                                onclick="this.disabled=true;this.form.submit();">
+                            保存
+                        </button>
                         <button type="button" class="btn btn-secondary ms-2" data-bs-dismiss="modal">取消</button>
                     </div>
                 </form>
@@ -300,53 +303,51 @@
             const d = e.target.dataset;
             const m = document.getElementById('editBookModal');
 
-            // 修复字段绑定
             m.querySelector('[name="NewBook.BookId"]').value = d.id;
             m.querySelector('[name="NewBook.Title"]').value = d.title ?? '';
             m.querySelector('[name="NewBook.Author"]').value = d.author ?? '';
             m.querySelector('[name="NewBook.ISBN"]').value = d.isbn ?? '';
             m.querySelector('[name="NewBook.Publisher"]').value = d.publisher ?? '';
-
-            // 修复分类ID绑定
             m.querySelector('[name="NewBook.CategoryId"]').value = d.categoryid ?? '';
-
-            // 修复总副本数绑定
             m.querySelector('[name="NewBook.TotalCopies"]').value = d.totalcopies ?? '';
-
-            // 修复描述绑定
             m.querySelector('[name="NewBook.Description"]').value = d.description ?? '';
 
-            // 日期处理
             if (d.pubdate) {
                 const date = new Date(d.pubdate);
-                const formattedDate = new Date(date.getTime() - (date.getTimezoneOffset() * 60000))
-                    .toISOString()
-                    .split('T')[0];
-                m.querySelector('[name="NewBook.PublicationDate"]').value = formattedDate;
+                const formatted = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+                m.querySelector('[name="NewBook.PublicationDate"]').value = formatted;
             } else {
                 m.querySelector('[name="NewBook.PublicationDate"]').value = '';
             }
 
-            // 清除之前的错误信息
             document.getElementById('editErrorBox').classList.add('d-none');
         });
+                
 
-        // 后端错误回显
+        // 错误回显 + 自动弹窗
         const errMsg = '@Html.Raw(JsonSerializer.Serialize(Model.ErrorMessage ?? ""))';
         const errorFrom = '@Html.Raw(JsonSerializer.Serialize(Model.ErrorModal ?? ""))';
 
-        if (errMsg) {
-            if (errorFrom === "create") {
-                const box = document.getElementById('createErrorBox');
-                box.textContent = errMsg;
+        if (errMsg && errMsg !== '""') {
+            const modalId = errorFrom === '"create"' ? 'createBookModal' : 'editBookModal';
+            const boxId = errorFrom === '"create"' ? 'createErrorBox' : 'editErrorBox';
+            const box = document.getElementById(boxId);
+            if (box) {
+                box.textContent = errMsg.replace(/"/g, '');
                 box.classList.remove('d-none');
-                new bootstrap.Modal(document.getElementById('createBookModal')).show();
-            } else if (errorFrom === "edit") {
-                const box = document.getElementById('editErrorBox');
-                box.textContent = errMsg;
-                box.classList.remove('d-none');
-                new bootstrap.Modal(document.getElementById('editBookModal')).show();
             }
+            new bootstrap.Modal(document.getElementById(modalId)).show();
         }
+
+        // Modal 关闭时清空表单与错误
+        document.querySelectorAll('.modal').forEach(modalEl => {
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                const form = modalEl.querySelector('form');
+                if (form) form.reset();
+                const errorBox = modalEl.querySelector('.alert-danger');
+                if (errorBox) errorBox.classList.add('d-none');
+            });
+        });
     </script>
+
 }

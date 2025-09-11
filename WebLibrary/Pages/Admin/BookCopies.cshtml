@@ -7,13 +7,6 @@
 <div class="d-flex justify-content-between mb-3">
     <h5 class="text-primary">图书副本列表 - @Model.Book.Title</h5>
     <div>
-        <form method="post" asp-page-handler="AddCopy" class="d-inline me-2">
-            <input type="hidden" name="bookId" value="@Model.BookId" />
-            <button type="submit" class="btn btn-primary btn-sm"
-                    onclick="return confirm('确认新增一个副本？');">
-                + 新增副本
-            </button>
-        </form>
         <a href="/Admin/BookManagement" class="btn btn-secondary btn-sm">返回图书管理</a>
     </div>
 </div>
