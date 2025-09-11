@@ -308,15 +308,29 @@ UPDATE ADMINISTRATOR.BOOK
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1. 只删「从未被借出」的副本
+            /* 1. 统计当前借出副本数 */
+            int loanedCount;
             using (var cmd = conn.CreateCommand())
             {
-                cmd.BindByName = true;
+                cmd.CommandText = "SELECT COUNT(*) FROM ADMINISTRATOR.COPY WHERE BOOK_ID = :bookId AND STATUS = 'BORROWED'";
+                cmd.Parameters.Add("bookId", id);
+                loanedCount = Convert.ToInt32(cmd.ExecuteScalar());
+            }
+
+            if (loanedCount > 0)
+            {
+                ReloadWithError($"无法删除：该图书仍有 {loanedCount} 个副本处于借出状态，请先处理归还。", null);
+                return Page();
+            }
+            
+            /* 2. 删除从未被借出的副本 */
+            using (var cmd = conn.CreateCommand())
+            {
                 cmd.CommandText = @"
 DELETE FROM ADMINISTRATOR.COPY
-WHERE BOOK_ID = :id
+WHERE BOOK_ID = :bookId
   AND COPY_ID NOT IN (SELECT COPY_ID FROM ADMINISTRATOR.BORROWRECORD)";
-                cmd.Parameters.Add("id", id);
+                cmd.Parameters.Add("bookId", id);
                 int deleted = cmd.ExecuteNonQuery();
 
                 if (deleted == 0)
@@ -326,10 +340,9 @@ WHERE BOOK_ID = :id
                 }
             }
 
-            // 2. 再删图书（此时 COPY 表已空）
+            /* 3. 再删图书本身 */
             using (var cmd = conn.CreateCommand())
             {
-                cmd.BindByName = true;
                 cmd.CommandText = "DELETE FROM ADMINISTRATOR.BOOK WHERE BOOK_ID = :id";
                 cmd.Parameters.Add("id", id);
                 cmd.ExecuteNonQuery();
@@ -337,6 +350,7 @@ WHERE BOOK_ID = :id
 
             return RedirectToPage();
         }
+        
         /* ---------------- 新增分类 ---------------- */
         public IActionResult OnPostCreateCategory(string categoryName)
         {
