@@ -122,11 +122,7 @@ namespace WebLibrary.Pages.Borrow
                     //com_update_available_copy.Parameters.Add("bookId", int.Parse(bookId.ToString()!));
                     //com_update_available_copy.ExecuteNonQuery();
                     
-                    //����borrow_count
-                    using var cmd_update_borrow_count = new Oracle.ManagedDataAccess.Client.OracleCommand(
-                        "UPDATE BOOK SET BORROW_COUNT = NVL(BORROW_COUNT, 0) + 1 WHERE BOOK_ID = :bookId", conn);
-                    cmd_update_borrow_count.Parameters.Add("bookId", bookId);
-                    cmd_update_borrow_count.ExecuteNonQuery();
+                    
 
                     TempData["Message"] = $"借书成功！{message}应在{finalDays}天内归还图书。";
                 }
