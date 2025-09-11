@@ -31,10 +31,7 @@
                           <div class="review-header">
                               <h4 class="book-title">《@comment.BookTitle》</h4>
                               <div class="rating-stars">
-                                  @for (int i = 1; i <= 5; i++)
-                                  {
-                                      <span class="star @(i <= comment.Rating ? "filled" : "")">★</span>
-                                  }
+                                  <span class="stars">@(new string('★', comment.Rating) + new string('☆', 5 - comment.Rating))</span>
                                   <span class="rating-text">(@comment.Rating 分)</span>
                               </div>
                           </div>
