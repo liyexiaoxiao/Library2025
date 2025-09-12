@@ -4,6 +4,14 @@
     ViewData["Title"] = "分类管理";
 }
 
+@if (Model.ErrorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
 <div class="d-flex justify-content-between mb-3">
     <h5 class="text-success">分类列表</h5>
     <button class="btn btn-success"
@@ -87,5 +95,21 @@
             document.getElementById('CategoryId').value = id;
             document.getElementById('CategoryName').value = name;
         }
-    </script>
+	</script>
+	<script>
+		const errMsg = '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ErrorMessage ?? ""))';
+		const errorFrom = '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ErrorModal ?? ""))';
+
+		if (errMsg && errMsg !== '""') {
+			// 不需要弹任何模态框时，errorFrom 设 "none" 或 ""
+			if (errorFrom !== '"delete"' && errorFrom !== '"create"' && errorFrom !== '"edit"') return;
+
+			const modalId = errorFrom === '"create"' ? 'createCategoryModal' :
+							errorFrom === '"edit"'   ? 'editCategoryModal'   : '';
+			if (!modalId) return;          // 不弹窗
+			new bootstrap.Modal(document.getElementById(modalId)).show();
+		}
+	</script>
+
 }
+

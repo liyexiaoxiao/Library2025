@@ -54,10 +54,30 @@ namespace WebLibrary.Pages.Admin
         {
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "DELETE FROM ADMINISTRATOR.CATEGORY WHERE CATEGORY_ID = :id";
-            cmd.Parameters.Add("id", id);
-            cmd.ExecuteNonQuery();
+
+            /* 1. 检查是否被 BOOK 引用 */
+            int refCount;
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT COUNT(*) FROM ADMINISTRATOR.BOOK WHERE CATEGORY_ID = :id";
+                cmd.Parameters.Add("id", id);
+                refCount = Convert.ToInt32(cmd.ExecuteScalar());
+            }
+
+            if (refCount > 0)
+            {
+                ReloadWithError($"无法删除：该分类下仍有 {refCount} 本图书，请先调整或删除相关图书。", "delete");
+                return Page();          // 留在当前页
+            }
+
+            /* 2. 未被引用，真正删除 */
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "DELETE FROM ADMINISTRATOR.CATEGORY WHERE CATEGORY_ID = :id";
+                cmd.Parameters.Add("id", id);
+                cmd.ExecuteNonQuery();
+            }
+
             return RedirectToPage();
         }
 
@@ -78,11 +98,23 @@ namespace WebLibrary.Pages.Admin
                 });
             }
         }
+
+        private void ReloadWithError(string msg, string? modal)
+        {
+            ErrorMessage = msg;
+            ErrorModal = modal;          // 传 null 或 "delete" 均可
+            LoadCategories();
+        }
+
+        public string? ErrorMessage { get; set; }
+        public string? ErrorModal { get; set; }
     }
 
-    public class Category
+}
+
+public class Category
     {
         public int CategoryId { get; set; }
         public string CategoryName { get; set; } = string.Empty;
     }
-}
+
