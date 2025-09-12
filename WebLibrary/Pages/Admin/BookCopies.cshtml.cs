@@ -51,15 +51,33 @@ namespace WebLibrary.Pages.Admin
             using var conn = new OracleConnection(_cfg.GetConnectionString("OracleDb"));
             conn.Open();
 
-            // 1) 设为已注销
-            using var cmd = conn.CreateCommand();
-            cmd.BindByName = true;
-            cmd.CommandText = "UPDATE ADMINISTRATOR.COPY SET STATUS = :status WHERE COPY_ID = :copyId";
-            cmd.Parameters.Add("status", STATUS_DISCARDED);
-            cmd.Parameters.Add("copyId", copyId);
-            cmd.ExecuteNonQuery();
+            /* 1. 检查是否已借出 */
+            int loanedCount;
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.BindByName = true;
+                cmd.CommandText = "SELECT COUNT(*) FROM ADMINISTRATOR.COPY WHERE COPY_ID = :copyId AND STATUS = :borrowed";
+                cmd.Parameters.Add("copyId", copyId);
+                cmd.Parameters.Add("borrowed", STATUS_BORROWED);
+                loanedCount = Convert.ToInt32(cmd.ExecuteScalar());
+            }
 
-            // 2) 同步图书表
+            if (loanedCount > 0)
+            {
+                ReloadWithError("该副本当前处于借出状态，无法删除。", "delete");
+                return Page();                 // 留在当前页
+            }
+
+            /* 2. 软删除：改为注销 */
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.BindByName = true;
+                cmd.CommandText = "UPDATE ADMINISTRATOR.COPY SET STATUS = :status WHERE COPY_ID = :copyId";
+                cmd.Parameters.Add("status", STATUS_DISCARDED);
+                cmd.Parameters.Add("copyId", copyId);
+                cmd.ExecuteNonQuery();
+            }
+
             SyncTotalAndAvailableCopies(conn);
             return RedirectToPage("/Admin/BookCopies", new { bookId = BookId });
         }
@@ -218,6 +236,17 @@ SELECT COPY_ID, BOOK_ID, STATUS, SHELF_LOCATION, CREATED_BY, CREATED_AT
                     CreatedAt = rdr.IsDBNull("CREATED_AT") ? (DateTime?)null : rdr.GetDateTime("CREATED_AT")
                 });
             }
+        }
+
+        public string? ErrorMessage { get; set; }
+        public string? ErrorModal { get; set; }
+
+        private void ReloadWithError(string msg, string? modal)
+        {
+            ErrorMessage = msg;
+            ErrorModal = modal;   // "delete" 或 null
+            LoadBook();
+            LoadBookCopies();
         }
     }
 }

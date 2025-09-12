@@ -4,6 +4,14 @@
     ViewData["Title"] = "图书副本列表";
 }
 
+@if (Model.ErrorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
 <div class="d-flex justify-content-between mb-3">
     <h5 class="text-primary">图书副本列表 - @Model.Book.Title</h5>
     <div>
@@ -72,3 +80,18 @@
         }
     </tbody>
 </table>
+
+@section Scripts {
+    <script>
+        const errMsg = '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ErrorMessage ?? ""))';
+        const errorFrom = '@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ErrorModal ?? ""))';
+
+        if (errMsg && errMsg !== '""') {
+            // 只识别需要弹窗的场合
+            const modalId = errorFrom === '"create"' ? 'createCopyModal' :
+                            errorFrom === '"edit"'   ? 'editCopyModal'   : '';
+            if (!modalId) return;        // "delete" 或其他 -> 不弹窗
+            new bootstrap.Modal(document.getElementById(modalId)).show();
+        }
+    </script>
+}
