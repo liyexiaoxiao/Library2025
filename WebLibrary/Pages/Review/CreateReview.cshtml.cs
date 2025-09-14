@@ -55,28 +55,28 @@ namespace WebLibrary.Pages.Review
                 Input.BookId = BookId.Value;
                 Input.BookTitle = BookTitle;
             }
-            
+
             return Page();
         }
 
         public JsonResult OnGetBookSearch(string query)
         {
             var books = new List<BookSearchResult>();
-            
+
             try
             {
                 using var conn = new OracleConnection(_config.GetConnectionString("OracleDb"));
                 conn.Open();
-                
+
                 using var cmd = new OracleCommand(@"
                     SELECT book_id, title, author 
                     FROM book 
                     WHERE UPPER(title) LIKE UPPER(:query) || '%'
                     ORDER BY title
                     FETCH FIRST 10 ROWS ONLY", conn);
-                
+
                 cmd.Parameters.Add("query", OracleDbType.Varchar2).Value = query;
-                
+
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read())
                 {
@@ -92,7 +92,7 @@ namespace WebLibrary.Pages.Review
             {
                 _logger.LogError(ex, "搜索图书时出错");
             }
-            
+
             return new JsonResult(books);
         }
 
@@ -115,7 +115,7 @@ namespace WebLibrary.Pages.Review
                     using var verifyCmd = new OracleCommand(
                         "SELECT COUNT(*) FROM book WHERE book_id = :book_id", conn);
                     verifyCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
-                    
+
                     if (Convert.ToInt32(verifyCmd.ExecuteScalar()) == 0)
                     {
                         ModelState.AddModelError("Input.BookTitle", "选择的图书不存在");
@@ -141,7 +141,7 @@ namespace WebLibrary.Pages.Review
 
                     // 计算并更新图书平均评分
                     using var avgCmd = new OracleCommand(
-                        "SELECT AVG(rating) FROM Comments WHERE book_id = :book_id", conn);
+                    "SELECT ROUND(AVG(rating), 1) FROM Comments WHERE book_id = :book_id", conn);
                     avgCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
 
                     var avgResult = avgCmd.ExecuteScalar();
