@@ -97,14 +97,14 @@ namespace WebLibrary.Pages.Review
 
                     // 更新图书评分
                     using var updateCmd = new OracleCommand(@"
-                        UPDATE book SET book_rating = 
-                            CASE 
-                                WHEN (SELECT COUNT(*) FROM comments WHERE book_id = :book_id) = 0 THEN NULL
-                                ELSE GREATEST(1, LEAST(5, 
-                                    (SELECT AVG(rating) FROM comments WHERE book_id = :book_id)
-                                ))
-                            END
-                        WHERE book_id = :book_id", conn);
+                    UPDATE book SET book_rating = 
+                    CASE 
+                    WHEN (SELECT COUNT(*) FROM comments WHERE book_id = :book_id) = 0 THEN NULL
+                    ELSE GREATEST(1, LEAST(5, 
+                    ROUND((SELECT AVG(rating) FROM comments WHERE book_id = :book_id), 1)
+                    ))
+                    END
+                    WHERE book_id = :book_id", conn);
                     updateCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = bookId;
                     await updateCmd.ExecuteNonQueryAsync();
 

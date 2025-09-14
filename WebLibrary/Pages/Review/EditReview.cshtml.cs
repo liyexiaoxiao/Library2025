@@ -124,14 +124,14 @@ namespace WebLibrary.Pages.Review
 
                     // 更新图书评分
                     using var updateRatingCmd = new OracleCommand(@"
-                        UPDATE book SET book_rating = 
-                            (SELECT AVG(rating) FROM comments WHERE book_id = :book_id)
-                        WHERE book_id = :book_id", conn);
+                    UPDATE book SET book_rating = 
+                    (SELECT ROUND(AVG(rating), 1) FROM comments WHERE book_id = :book_id)
+                    WHERE book_id = :book_id", conn);
                     updateRatingCmd.Parameters.Add("book_id", OracleDbType.Int32).Value = Input.BookId;
 
                     await updateRatingCmd.ExecuteNonQueryAsync();
                     await transaction.CommitAsync();
-                    
+
                     return RedirectToPage("/Review/MyReviews");
                 }
                 catch (Exception ex)
